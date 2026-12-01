@@ -501,6 +501,7 @@ function ListaFaturas({ onVerAluno }) {
   const [faturas, setFaturas] = useState([]);
   const [busca, setBusca] = useState('');
   const [filtroStatus, setFiltroStatus] = useState('todas');
+  const [filtroPlano, setFiltroPlano] = useState('todos');
   const [pagina, setPagina] = useState(1);
   const [modalPagar, setModalPagar] = useState(null);
   const [modalGerar, setModalGerar] = useState(false);
@@ -528,6 +529,8 @@ function ListaFaturas({ onVerAluno }) {
   const filtradas = faturas.filter(f => {
     const st = statusFatura(f);
     if (filtroStatus !== 'todas' && st !== filtroStatus) return false;
+    if (filtroPlano === 'avulsa' && f.plano_id) return false;
+    if (filtroPlano !== 'todos' && filtroPlano !== 'avulsa' && f.plano_id !== filtroPlano) return false;
     if (busca && !(f.Aluno?.nome || '').toLowerCase().includes(busca.toLowerCase())) return false;
     return true;
   });
@@ -553,6 +556,12 @@ function ListaFaturas({ onVerAluno }) {
     if (cmp === 0 && sortCol === 'status') cmp = (a.Aluno?.nome || '').localeCompare(b.Aluno?.nome || '');
     return sortDir === 'asc' ? cmp : -cmp;
   });
+  // Planos que aparecem nas faturas (inclui planos já desativados)
+  const planosDasFaturas = Object.values(faturas.reduce((acc, f) => {
+    if (f.plano_id && !acc[f.plano_id]) acc[f.plano_id] = { id: f.plano_id, nome: f.Plano?.nome || 'Plano sem nome' };
+    return acc;
+  }, {})).sort((a, b) => a.nome.localeCompare(b.nome));
+  const temAvulsa = faturas.some(f => !f.plano_id);
   const totalPaginas = Math.max(1, Math.ceil(ordenadas.length / POR_PAG));
   const slice = ordenadas.slice((pagina - 1) * POR_PAG, pagina * POR_PAG);
 
@@ -577,6 +586,11 @@ function ListaFaturas({ onVerAluno }) {
           <select value={filtroStatus} onChange={e => { setFiltroStatus(e.target.value); setPagina(1); }} style={{ ...estiloInput, width: 150 }}>
             <option value="todas">Todos os status</option>
             {Object.entries(STATUS_FATURA_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+          <select value={filtroPlano} onChange={e => { setFiltroPlano(e.target.value); setPagina(1); }} style={{ ...estiloInput, width: 200 }}>
+            <option value="todos">Todos os planos</option>
+            {planosDasFaturas.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}
+            {temAvulsa && <option value="avulsa">Avulsa (sem plano)</option>}
           </select>
         </div>
         <button style={btnVerde} onClick={() => setModalGerar(true)}>+ Gerar Antecipada</button>

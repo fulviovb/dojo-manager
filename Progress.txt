@@ -1824,6 +1824,9 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
 [x] Recibo de pagamento da taxa do exame (24/11/2026): link "recibo" em cada
     pagamento de taxa na ficha do candidato → /exame/:id/recibo/:pagamento_id
     (imprimível, assinatura da escola, saldo se parcial). Estornado não gera.
+- [x] Faturas: filtro por plano (combo) — 30/11/2026. Lista os planos que
+    aparecem nas faturas (inclui desativados) + "Avulsa (sem plano)".
+    Filtro no frontend por plano_id, combinado com busca e status.
 
 === NOTAS ===
 - Handoff: ~/escola-manager-discovery/handoffs/2026-05-19-escola-artes-marciais/handoff.md

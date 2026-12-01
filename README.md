@@ -613,7 +613,9 @@ do aluno na coluna Nome. Ordenação padrão é por **Status** — Vencida prime
 depois Pendente (em aberto), por último Paga —, com nome do aluno como
 critério de desempate dentro do mesmo status. Fatura avulsa (ex: taxa de
 matrícula) não tem Plano vinculado — a coluna "Plano" cai pra `descricao`
-nesses casos.
+nesses casos. Além da busca por aluno e do filtro de status, há uma combo
+**Plano** que lista os planos presentes nas faturas (inclusive desativados)
+e a opção "Avulsa (sem plano)"; filtro feito no frontend por `plano_id`.
 
 ### Exames
 
