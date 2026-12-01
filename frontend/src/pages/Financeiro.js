@@ -467,7 +467,11 @@ function ModalGerarAntecipada({ onFechar, onGerada }) {
   const [assinaturaId, setAssinaturaId] = useState('');
   const [msg, setMsg] = useState('');
 
-  useEffect(() => { axios.get('/assinaturas?status=ativa').then(r => setAssinaturas(r.data)); }, []);
+  useEffect(() => {
+    axios.get('/assinaturas?status=ativa').then(r => setAssinaturas([...r.data].sort((x, y) =>
+      (x.Aluno?.nome || '').localeCompare(y.Aluno?.nome || '', 'pt-BR', { sensitivity: 'base' })
+      || (x.Plano?.nome || '').localeCompare(y.Plano?.nome || '', 'pt-BR', { sensitivity: 'base' }))));
+  }, []);
 
   const gerar = async () => {
     if (!assinaturaId) return;

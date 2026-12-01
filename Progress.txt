@@ -1827,6 +1827,8 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
 - [x] Faturas: filtro por plano (combo) — 30/11/2026. Lista os planos que
     aparecem nas faturas (inclui desativados) + "Avulsa (sem plano)".
     Filtro no frontend por plano_id, combinado com busca e status.
+- [x] Gerar Antecipada: lista de assinaturas ordenada por nome do aluno
+    (pt-BR, ignora acento/maiúscula; desempate pelo plano) — 01/12/2026.
 
 === NOTAS ===
 - Handoff: ~/escola-manager-discovery/handoffs/2026-05-19-escola-artes-marciais/handoff.md
