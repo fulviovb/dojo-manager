@@ -142,20 +142,25 @@ function FormularioAluno({ form, setForm, erro, onSubmit, onCancelar, isEdicao, 
   );
 }
 
+// Filtros/ordenação da lista ficam guardados fora do componente: ao abrir um
+// aluno a tela é desmontada e, ao clicar em Voltar, volta como estava.
+// Zera ao recarregar a página.
+const estadoLista = { busca: '', filtro: 'ativos', filtroTurma: '', sortCol: 'nome', sortDir: 'asc' };
+
 export default function Alunos({ onVerAluno }) {
   const [alunos, setAlunos] = useState([]);
   const [modalNovo, setModalNovo] = useState(false);
   const [alunoEditando, setAlunoEditando] = useState(null);
   const [form, setForm] = useState(FORM_VAZIO);
   const [erro, setErro] = useState('');
-  const [busca, setBusca] = useState('');
-  const [filtro, setFiltro] = useState('ativos'); // 'ativos' | 'inativos' | 'todos'
+  const [busca, setBusca] = useState(estadoLista.busca);
+  const [filtro, setFiltro] = useState(estadoLista.filtro); // 'ativos' | 'inativos' | 'todos'
   const [graduacoes, setGraduacoes] = useState([]);
   const [turmas, setTurmas] = useState([]);
-  const [filtroTurma, setFiltroTurma] = useState('');
+  const [filtroTurma, setFiltroTurma] = useState(estadoLista.filtroTurma);
   const [alunosDaTurma, setAlunosDaTurma] = useState(null); // Set de aluno_id ou null (sem filtro)
-  const [sortCol, setSortCol] = useState('nome');
-  const [sortDir, setSortDir] = useState('asc');
+  const [sortCol, setSortCol] = useState(estadoLista.sortCol);
+  const [sortDir, setSortDir] = useState(estadoLista.sortDir);
 
   const carregar = () => {
     const ativoParam = filtro === 'inativos' ? '&ativo=false' : filtro === 'todos' ? '&ativo=todos' : '';
@@ -163,6 +168,8 @@ export default function Alunos({ onVerAluno }) {
   };
   useEffect(carregar, [filtro]);
   useEffect(() => { axios.get('/graduacoes').then(r => setGraduacoes(r.data)); }, []);
+  useEffect(() => { Object.assign(estadoLista, { busca, filtro, filtroTurma, sortCol, sortDir }); },
+    [busca, filtro, filtroTurma, sortCol, sortDir]);
   useEffect(() => { axios.get('/turmas').then(r => setTurmas(r.data)); }, []);
   useEffect(() => {
     if (!filtroTurma) { setAlunosDaTurma(null); return; }

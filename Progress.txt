@@ -1833,6 +1833,9 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
     (/turmas); ao escolher, busca /matriculas?turma_id= (matrículas ativas) e
     combina com busca e Ativos/Inativos/Todos. Corrigido isolamento: GET
     /matriculas agora só retorna matrículas de turmas da escola do usuário.
+- [x] Alunos: ao abrir um aluno e clicar em Voltar, a lista volta com os
+    mesmos filtros (busca, Ativos/Inativos/Todos, turma) e ordenação —
+    03/12/2026. Estado guardado em objeto de módulo; zera ao recarregar (F5).
 
 === NOTAS ===
 - Handoff: ~/escola-manager-discovery/handoffs/2026-05-19-escola-artes-marciais/handoff.md
