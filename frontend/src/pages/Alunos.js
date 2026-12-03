@@ -151,6 +151,9 @@ export default function Alunos({ onVerAluno }) {
   const [busca, setBusca] = useState('');
   const [filtro, setFiltro] = useState('ativos'); // 'ativos' | 'inativos' | 'todos'
   const [graduacoes, setGraduacoes] = useState([]);
+  const [turmas, setTurmas] = useState([]);
+  const [filtroTurma, setFiltroTurma] = useState('');
+  const [alunosDaTurma, setAlunosDaTurma] = useState(null); // Set de aluno_id ou null (sem filtro)
   const [sortCol, setSortCol] = useState('nome');
   const [sortDir, setSortDir] = useState('asc');
 
@@ -160,6 +163,16 @@ export default function Alunos({ onVerAluno }) {
   };
   useEffect(carregar, [filtro]);
   useEffect(() => { axios.get('/graduacoes').then(r => setGraduacoes(r.data)); }, []);
+  useEffect(() => { axios.get('/turmas').then(r => setTurmas(r.data)); }, []);
+  useEffect(() => {
+    if (!filtroTurma) { setAlunosDaTurma(null); return; }
+    let ativo = true;
+    setAlunosDaTurma(new Set());
+    axios.get(`/matriculas?turma_id=${filtroTurma}`).then(r => {
+      if (ativo) setAlunosDaTurma(new Set(r.data.map(m => m.aluno_id)));
+    });
+    return () => { ativo = false; };
+  }, [filtroTurma]);
 
   const artesPorAluno = useMemo(() => {
     const mapa = {};
@@ -232,6 +245,7 @@ export default function Alunos({ onVerAluno }) {
   };
 
   const filtrados = alunos
+    .filter(a => !alunosDaTurma || alunosDaTurma.has(a.id))
     .filter(a =>
       a.nome.toLowerCase().includes(busca.toLowerCase()) ||
       (a.email || '').toLowerCase().includes(busca.toLowerCase()) ||
@@ -275,6 +289,10 @@ export default function Alunos({ onVerAluno }) {
               </button>
             ))}
           </div>
+          <select value={filtroTurma} onChange={e => setFiltroTurma(e.target.value)} style={{ ...estiloInput, width: 260 }}>
+            <option value="">Todas as turmas</option>
+            {turmas.map(t => <option key={t.id} value={t.id}>{t.nome}</option>)}
+          </select>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <span style={{ fontSize: 13, color: '#888', whiteSpace: 'nowrap' }}>{filtrados.length} aluno{filtrados.length !== 1 ? 's' : ''}</span>

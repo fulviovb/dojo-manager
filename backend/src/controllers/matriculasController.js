@@ -12,7 +12,8 @@ const listar = async (req, res) => {
       where,
       include: [
         { model: Usuario, as: 'Aluno', attributes: ['id', 'nome', 'email', 'foto_url', 'data_nascimento'] },
-        { model: Turma, attributes: ['id', 'nome'] },
+        // Isolamento por escola: só matrículas de turmas da escola do usuário.
+        { model: Turma, attributes: ['id', 'nome'], where: { escola_id: req.usuario.escola_id }, required: true },
         { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor'] },
       ],
       order: [[{ model: Usuario, as: 'Aluno' }, 'nome', 'ASC']],

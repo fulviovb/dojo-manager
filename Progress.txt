@@ -1829,6 +1829,10 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
     Filtro no frontend por plano_id, combinado com busca e status.
 - [x] Gerar Antecipada: lista de assinaturas ordenada por nome do aluno
     (pt-BR, ignora acento/maiúscula; desempate pelo plano) — 01/12/2026.
+- [x] Alunos: filtro por turma (combo) — 03/12/2026. Turmas ativas da escola
+    (/turmas); ao escolher, busca /matriculas?turma_id= (matrículas ativas) e
+    combina com busca e Ativos/Inativos/Todos. Corrigido isolamento: GET
+    /matriculas agora só retorna matrículas de turmas da escola do usuário.
 
 === NOTAS ===
 - Handoff: ~/escola-manager-discovery/handoffs/2026-05-19-escola-artes-marciais/handoff.md
