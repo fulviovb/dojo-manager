@@ -4,8 +4,9 @@ import { Modal, formatData, formatarMoeda, estiloInput, btnVerde, btnCinza, card
 import { SERVER_ORIGIN } from '../components/Avatar';
 
 // Aba "Bolsas": acompanhamento das bolsas JÁ RECEBIDAS (gastos comprovados e
-// prestação de contas). A suplementação só aceita gasto do 2º semestre —
-// o backend valida; aqui só orientamos o usuário.
+// prestação de contas). Bolsa e suplementação aceitam gastos do período de
+// execução, 01/03 a 31/12 do ano (Resolução CIE 005/2025, Art. 31) — o
+// backend valida; aqui só orientamos o usuário.
 
 const SITUACAO = {
   em_andamento: { label: 'Em andamento', cor: '#ef6c00', bg: '#fff3e0' },
@@ -13,9 +14,8 @@ const SITUACAO = {
   aprovada: { label: 'Aprovada', cor: '#2e7d32', bg: '#e8f5e9' },
   pendencia: { label: 'Com pendência', cor: '#c62828', bg: '#ffebee' },
 };
-// A verba de cada gasto é calculada pelo backend (alocarGastos): 2º semestre
-// cobre a suplementação primeiro; o resto (e o 1º semestre) cobre a bolsa.
-const ehSegundoSemestre = (data) => !!data && data.slice(5) >= '07-01';
+// A verba de cada gasto é calculada pelo backend (alocarGastos): por data,
+// os gastos cobrem a bolsa primeiro e depois a suplementação.
 const CHIP_VERBA = {
   suplementacao: { label: 'Suplementação', bg: '#ede7f6', cor: '#5e35b1' },
   bolsa: { label: 'Bolsa', bg: '#e3f2fd', cor: '#1565c0' },
@@ -23,7 +23,7 @@ const CHIP_VERBA = {
 };
 function ChipsVerba({ alocacao, valor }) {
   if (!alocacao) return null;
-  const partes = ['suplementacao', 'bolsa', 'excedente'].filter(k => alocacao[k] > 0);
+  const partes = ['bolsa', 'suplementacao', 'excedente'].filter(k => alocacao[k] > 0);
   const inteiro = partes.length === 1 && Math.abs(alocacao[partes[0]] - parseFloat(valor)) < 0.005;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'flex-start' }}>
@@ -349,8 +349,8 @@ function ModalGasto({ bolsa, gasto, categorias, onFechar, onSalvo }) {
   const [tocado, setTocado] = useState({}); // campos que o usuário digitou
   const [visualizar, setVisualizar] = useState(null); // { url, imagem }
   const set = (k) => (e) => { setTocado(t => ({ ...t, [k]: true })); setForm(f => ({ ...f, [k]: e.target.value })); };
-  const periodoAno = bolsa.periodo_ano;
-  const foraDoAno = form.data_despesa && (form.data_despesa < periodoAno.inicio || form.data_despesa > periodoAno.fim);
+  const periodo = bolsa.periodo_execucao;
+  const foraDoPeriodo = form.data_despesa && (form.data_despesa < periodo.inicio || form.data_despesa > periodo.fim);
 
   // Ao escolher o arquivo: lê e preenche valor/data que o usuário ainda não
   // digitou. Se ele já digitou algo diferente, só sugere (botão "usar").
@@ -411,20 +411,18 @@ function ModalGasto({ bolsa, gasto, categorias, onFechar, onSalvo }) {
           <div style={{ flex: 1 }}>
             <label style={rotulo}>Data de emissão / do gasto</label>
             <input type="date" value={form.data_despesa} onChange={set('data_despesa')} style={estiloInput}
-              min={periodoAno.inicio} max={periodoAno.fim} />
+              min={periodo.inicio} max={periodo.fim} />
           </div>
         </div>
-        {form.data_despesa && (foraDoAno ? (
+        {form.data_despesa && (foraDoPeriodo ? (
           <div style={{ fontSize: 12, color: '#c62828', marginTop: -4 }}>
-            ✕ Data fora de {bolsa.ano} — só valem gastos do ano da bolsa ({formatData(periodoAno.inicio)} a {formatData(periodoAno.fim)}).
+            ✕ Data fora do período de execução — só valem gastos de {formatData(periodo.inicio)} a {formatData(periodo.fim)} (Resolução CIE 005/2025, Art. 31).
           </div>
         ) : (
           <div style={{ fontSize: 12, color: '#555', background: '#f5f7fa', borderRadius: 4, padding: '6px 10px', marginTop: -4 }}>
-            {ehSegundoSemestre(form.data_despesa)
-              ? (temSup
-                ? <>📅 <strong>2º semestre</strong> — conta primeiro para a <strong>suplementação</strong>; o que passar dela vai para a bolsa.</>
-                : <>📅 2º semestre — conta para a <strong>bolsa</strong> (este atleta não recebeu suplementação).</>)
-              : <>📅 <strong>1º semestre</strong> — conta só para a <strong>bolsa</strong> (suplementação exige gasto do 2º semestre).</>}
+            {temSup
+              ? <>📅 Dentro do período de execução — conta para a <strong>bolsa</strong> e, quando ela estiver coberta, para a <strong>suplementação</strong>.</>
+              : <>📅 Dentro do período de execução — conta para a <strong>bolsa</strong>.</>}
           </div>
         ))}
         <div><label style={rotulo}>Observação</label><input value={form.observacao} onChange={set('observacao')} style={estiloInput} /></div>
@@ -624,12 +622,12 @@ function FichaBolsa({ bolsaId, categorias, onFechar, onAlterado }) {
   if (!bolsa) return <Modal titulo="Carregando..." onFechar={onFechar}><p>Carregando...</p></Modal>;
   const r = bolsa.resumo;
   const sit = SITUACAO[bolsa.situacao_prestacao];
-  const gastos = bolsa.Despesas.filter(g => filtroFonte === 'todas' || (filtroFonte === '2' ? ehSegundoSemestre(g.data_despesa) : !ehSegundoSemestre(g.data_despesa)));
+  const gastos = bolsa.Despesas.filter(g => filtroFonte === 'todas' || (g.alocacao?.[filtroFonte] || 0) > 0);
   // Navegação do visualizador: comprovantes dos gastos visíveis, na ordem da lista.
   const comComprovante = gastos.filter(g => g.comprovante_url);
   const itensVisualizador = comComprovante.map(g => ({
     url: urlArquivo(g.comprovante_url),
-    titulo: `${formatarMoeda(g.valor)} · ${formatData(g.data_despesa)} · ${ehSegundoSemestre(g.data_despesa) ? '2º' : '1º'} semestre`,
+    titulo: `${formatarMoeda(g.valor)} · ${formatData(g.data_despesa)}`,
     subtitulo: [catLabel(g.categoria), g.descricao].filter(Boolean).join(' — '),
   }));
 
@@ -648,17 +646,17 @@ function FichaBolsa({ bolsaId, categorias, onFechar, onAlterado }) {
 
       <div style={{ display: 'flex', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
         <div style={{ ...cardEstilo, padding: 14, flex: '1 1 240px', border: '1px solid #eee' }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#888', textTransform: 'uppercase', marginBottom: 6 }}>Bolsa (gastos de qualquer data de {bolsa.ano})</div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: '#888', textTransform: 'uppercase', marginBottom: 6 }}>Bolsa (gastos de 01/03 a 31/12/{bolsa.ano})</div>
           <CelulaVerba valor={bolsa.valor_bolsa} resumo={r} fonte="bolsa" />
         </div>
         <div style={{ ...cardEstilo, padding: 14, flex: '1 1 240px', border: '1px solid #eee' }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#888', textTransform: 'uppercase', marginBottom: 6 }}>Suplementação (gastos do 2º semestre)</div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: '#888', textTransform: 'uppercase', marginBottom: 6 }}>Suplementação (gastos de 01/03 a 31/12/{bolsa.ano})</div>
           <CelulaVerba valor={bolsa.valor_suplementacao} resumo={r} fonte="suplementacao" />
         </div>
       </div>
       <div style={{ fontSize: 12, color: '#555', marginTop: -6, marginBottom: 12 }}>
-        Total lançado {formatarMoeda(r.total_lancado)} ({formatarMoeda(r.lancado_segundo_semestre)} no 2º semestre).
-        A divisão é automática: gastos do 2º semestre cobrem primeiro a suplementação; o que sobra deles e os do 1º semestre cobrem a bolsa.
+        Total lançado {formatarMoeda(r.total_lancado)}.
+        A divisão é automática: por ordem de data, os gastos cobrem primeiro a bolsa e o que passar dela cobre a suplementação.
       </div>
       {r.excedente > 0 && (
         <div style={{ fontSize: 13, color: '#555', background: '#f5f5f5', border: '1px solid #e0e0e0', borderRadius: 4, padding: '8px 12px', marginBottom: 14 }}>
@@ -675,9 +673,10 @@ function FichaBolsa({ bolsaId, categorias, onFechar, onAlterado }) {
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
         <strong style={{ fontSize: 14 }}>Gastos ({bolsa.Despesas.length})</strong>
         <select value={filtroFonte} onChange={e => setFiltroFonte(e.target.value)} style={{ ...estiloInput, width: 170, padding: '5px 8px' }}>
-          <option value="todas">Ano inteiro</option>
-          <option value="1">Só 1º semestre</option>
-          <option value="2">Só 2º semestre</option>
+          <option value="todas">Todos os gastos</option>
+          <option value="bolsa">Contam para a bolsa</option>
+          <option value="suplementacao">Contam para a suplementação</option>
+          <option value="excedente">Excedente</option>
         </select>
         <button onClick={() => setGastoEmEdicao({})} style={{ ...btnVerde, marginLeft: 'auto' }}>+ Novo gasto</button>
       </div>
@@ -771,7 +770,7 @@ export default function BolsasIncentivo() {
   const faltaComprovarBolsa = soma(b => b.resumo.falta_comprovar_bolsa);
   const qtdSemComprovante = soma(b => b.resumo.qtd_sem_comprovante);
   const valorSemComprovante = soma(b => b.resumo.sem_comprovante);
-  const fimSup = lista[0]?.periodo_suplementacao?.fim;
+  const fimSup = lista[0]?.periodo_execucao?.fim;
   const dias = fimSup ? diasAte(fimSup) : null;
 
   return (

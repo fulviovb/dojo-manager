@@ -7,10 +7,9 @@ const sequelize = require('../config/database');
 // de 2026 aparecerem na ficha de inscrição de 2027. Por isso guarda o próprio
 // nome e só aponta opcionalmente pro aluno (há bolsistas sem cadastro de aluno).
 //
-// Dois valores: a bolsa (1º repasse) e a suplementação (2º semestre, nem todo
-// atleta recebe). A suplementação tem que ser comprovada com gastos feitos NO
-// 2º SEMESTRE do ano — gasto do 1º semestre não conta pra ela, mesmo que
-// cubra a soma dos dois valores.
+// Dois valores: a bolsa (1º repasse) e a suplementação (repasse out–nov, nem
+// todo atleta recebe). As duas são comprovadas com gastos do período de
+// execução do projeto, 01/03 a 31/12 do ano (Resolução CIE 005/2025, Art. 31).
 const BolsaIncentivo = sequelize.define('BolsaIncentivo', {
   id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
   escola_id: { type: DataTypes.UUID, allowNull: false },

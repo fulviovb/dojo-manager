@@ -38,20 +38,20 @@ const apagarArquivo = (url) => {
 const num = (v) => Math.round(parseFloat(v || 0) * 100) / 100;
 const bool = (v) => v === true || v === 'true';
 
-// Regra de prestação de contas: todo gasto tem que ser do ANO da bolsa.
-// A suplementação só pode ser coberta por gasto do 2º SEMESTRE; a bolsa, por
-// gasto de qualquer data do ano. Não há escolha manual de verba: os gastos
-// do 2º semestre cobrem primeiro a suplementação, e o que sobrar deles + os
-// gastos do 1º semestre cobrem a bolsa (alocação que maximiza a cobertura).
-const periodoSuplementacao = (ano) => ({ inicio: `${ano}-07-01`, fim: `${ano}-12-31` });
-const periodoAno = (ano) => ({ inicio: `${ano}-01-01`, fim: `${ano}-12-31` });
-const ehSegundoSemestre = (data, ano) => data >= `${ano}-07-01` && data <= `${ano}-12-31`;
+// Regra de prestação de contas (Resolução CIE 005/2025, Arts. 27 e 31; a
+// Resolução CIE 003/2026, Art. 19, manda a suplementação seguir os mesmos
+// critérios): só valem comprovantes de despesas do PERÍODO DE EXECUÇÃO do
+// projeto, 01/03 a 31/12 do ano da bolsa — vale para a bolsa e para a
+// suplementação (não há exigência de 2º semestre). Não há escolha manual de
+// verba: por ordem de data, os gastos cobrem primeiro a bolsa (1º repasse) e
+// o que passar dela cobre a suplementação. Nota dividida entre as duas é ok.
+const periodoExecucao = (ano) => ({ inicio: `${ano}-03-01`, fim: `${ano}-12-31` });
 
 function validarDespesa(bolsa, { data_despesa, valor }) {
   if (!data_despesa) return 'Informe a data do gasto';
   if (!(num(valor) > 0)) return 'Informe um valor maior que zero';
-  const { inicio, fim } = periodoAno(bolsa.ano);
-  if (data_despesa < inicio || data_despesa > fim) return `O gasto precisa ser de ${bolsa.ano} (bolsa ${bolsa.ano})`;
+  const { inicio, fim } = periodoExecucao(bolsa.ano);
+  if (data_despesa < inicio || data_despesa > fim) return `O gasto precisa estar no período de execução: 01/03/${bolsa.ano} a 31/12/${bolsa.ano}`;
   return null;
 }
 
@@ -60,10 +60,9 @@ function cobertura(bolsa, gastos) {
   const valorBolsa = num(bolsa.valor_bolsa);
   const valorSup = bolsa.valor_suplementacao == null ? 0 : num(bolsa.valor_suplementacao);
   const total = num(gastos.reduce((s, d) => s + num(d.valor), 0));
-  const segundoSem = num(gastos.filter(d => ehSegundoSemestre(d.data_despesa, bolsa.ano)).reduce((s, d) => s + num(d.valor), 0));
-  const sup = num(Math.min(valorSup, segundoSem));
-  const bol = num(Math.min(valorBolsa, total - sup));
-  return { total, segundoSem, sup, bol, excedente: num(Math.max(0, total - sup - bol)) };
+  const bol = num(Math.min(valorBolsa, total));
+  const sup = num(Math.min(valorSup, total - bol));
+  return { total, sup, bol, excedente: num(Math.max(0, total - sup - bol)) };
 }
 
 // Duas medidas: "lançado" (todo gasto cadastrado) e "comprovado" (só gasto
@@ -79,7 +78,6 @@ function resumo(bolsa) {
     valor_total: num(valorBolsa + (valorSup || 0)),
     total_lancado: lanc.total,
     total_comprovado: comp.total,
-    lancado_segundo_semestre: lanc.segundoSem,
     // Quanto de cada verba está coberto (lançado / comprovado).
     lancado_bolsa: lanc.bol,
     comprovado_bolsa: comp.bol,
@@ -97,26 +95,19 @@ function resumo(bolsa) {
   };
 }
 
-// Para cada gasto, quanto dele vai pra suplementação, bolsa ou excedente —
-// orientação de onde declarar cada nota na prestação. 2º semestre enche a
-// suplementação primeiro (os com comprovante antes, depois por data); o
-// restante enche a bolsa por data.
+// Para cada gasto, quanto dele vai pra bolsa, suplementação ou excedente —
+// orientação de onde declarar cada nota na prestação. Por data: enche a bolsa
+// primeiro e depois a suplementação; o que sobrar é excedente.
 function alocarGastos(bolsa, despesas) {
-  let restaSup = bolsa.valor_suplementacao == null ? 0 : num(bolsa.valor_suplementacao);
   let restaBolsa = num(bolsa.valor_bolsa);
-  const aloc = new Map(despesas.map(d => [d.id, { suplementacao: 0, bolsa: 0, excedente: 0 }]));
+  let restaSup = bolsa.valor_suplementacao == null ? 0 : num(bolsa.valor_suplementacao);
+  const aloc = new Map();
   const porData = (a, b) => (a.data_despesa < b.data_despesa ? -1 : a.data_despesa > b.data_despesa ? 1 : 0);
-  const segundo = despesas.filter(d => ehSegundoSemestre(d.data_despesa, bolsa.ano))
-    .sort((a, b) => (!!b.comprovante_url - !!a.comprovante_url) || porData(a, b));
-  const sobra = new Map(despesas.map(d => [d.id, num(d.valor)]));
-  for (const d of segundo) {
-    const v = num(Math.min(restaSup, sobra.get(d.id)));
-    aloc.get(d.id).suplementacao = v; restaSup = num(restaSup - v); sobra.set(d.id, num(sobra.get(d.id) - v));
-  }
   for (const d of [...despesas].sort(porData)) {
-    const v = num(Math.min(restaBolsa, sobra.get(d.id)));
-    aloc.get(d.id).bolsa = v; restaBolsa = num(restaBolsa - v);
-    aloc.get(d.id).excedente = num(sobra.get(d.id) - v);
+    let sobra = num(d.valor);
+    const bolsa_ = num(Math.min(restaBolsa, sobra)); restaBolsa = num(restaBolsa - bolsa_); sobra = num(sobra - bolsa_);
+    const sup = num(Math.min(restaSup, sobra)); restaSup = num(restaSup - sup); sobra = num(sobra - sup);
+    aloc.set(d.id, { bolsa: bolsa_, suplementacao: sup, excedente: sobra });
   }
   return aloc;
 }
@@ -134,7 +125,7 @@ const serializar = (b) => {
   const json = b.toJSON();
   const aloc = alocarGastos(b, b.Despesas || []);
   json.Despesas = (json.Despesas || []).map(d => ({ ...d, alocacao: aloc.get(d.id) }));
-  return { ...json, resumo: resumo(b), periodo_suplementacao: periodoSuplementacao(b.ano), periodo_ano: periodoAno(b.ano) };
+  return { ...json, resumo: resumo(b), periodo_execucao: periodoExecucao(b.ano) };
 };
 
 // ── Relatório de prestação de contas ──────────────────────────────────────
@@ -209,7 +200,7 @@ const listar = async (req, res) => {
     });
     res.json(bolsas.map(b => {
       const { Despesas, ...resto } = b.toJSON();
-      return { ...resto, resumo: resumo(b), periodo_suplementacao: periodoSuplementacao(b.ano) };
+      return { ...resto, resumo: resumo(b), periodo_execucao: periodoExecucao(b.ano) };
     }));
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Erro interno' }); }
 };

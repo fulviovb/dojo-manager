@@ -3,7 +3,7 @@ const sequelize = require('../config/database');
 
 // Gasto comprovado de uma BolsaIncentivo. A verba (bolsa × suplementação)
 // NÃO é escolhida: é calculada pela data (ver alocarGastos no controller —
-// 2º semestre cobre a suplementação primeiro, o resto cobre a bolsa).
+// por data, enche a bolsa primeiro e depois a suplementação).
 // `fonte` é legado (nov/2026, escolha manual) — ignorado, novos gastos null.
 const DespesaBolsaIncentivo = sequelize.define('DespesaBolsaIncentivo', {
   id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },

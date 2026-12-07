@@ -8,9 +8,10 @@ import ExcelJS from 'exceljs';
 // (?ano=, opcional &atleta= com o filtro da tela) — neste caso abre com um
 // resumo geral e depois uma seção por atleta, cada uma em página nova.
 //
-// Regra (mesma do backend, alocarGastos/cobertura): todo gasto é do ano da
-// bolsa; suplementação só é coberta por gasto do 2º semestre; a sobra do 2º
-// semestre + os gastos do 1º cobrem a bolsa.
+// Regra (mesma do backend, alocarGastos/cobertura): todo gasto é do período
+// de execução, 01/03 a 31/12 do ano da bolsa (Resolução CIE 005/2025, Art. 31),
+// para as duas verbas; os gastos cobrem primeiro a bolsa e o que passar dela
+// cobre a suplementação.
 
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const SITUACAO = {
@@ -26,7 +27,6 @@ const num = (v) => Math.round(parseFloat(v || 0) * 100) / 100;
 const moeda = (v) => (v == null ? '—' : num(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
 const pct = (parte, todo) => (todo > 0 ? `${Math.round((parte / todo) * 1000) / 10}%`.replace('.', ',') : '—');
 const data = (iso) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '—');
-const segundoSemestre = (iso) => !!iso && iso.slice(5) >= '07-01';
 // Dias restantes contando hoje (mesma conta da aba Bolsas recebidas).
 const diasEntre = (de, ate) => Math.round((new Date(`${ate}T12:00:00`) - new Date(`${de}T12:00:00`)) / 86400000) + 1;
 
@@ -35,9 +35,8 @@ function cobertura(bolsa, gastos) {
   const valorBolsa = num(bolsa.valor_bolsa);
   const valorSup = bolsa.valor_suplementacao == null ? 0 : num(bolsa.valor_suplementacao);
   const total = num(gastos.reduce((s, g) => s + num(g.valor), 0));
-  const seg = num(gastos.filter(g => segundoSemestre(g.data_despesa)).reduce((s, g) => s + num(g.valor), 0));
-  const sup = num(Math.min(valorSup, seg));
-  const bol = num(Math.min(valorBolsa, total - sup));
+  const bol = num(Math.min(valorBolsa, total));
+  const sup = num(Math.min(valorSup, total - bol));
   return { total, sup, bol, coberto: num(sup + bol) };
 }
 
@@ -54,8 +53,8 @@ function analisar(bolsa, categorias, hoje) {
   const decl = cobertura(bolsa, gastos.filter(g => g.prestado_contas));
 
   const verbas = [
-    { nome: 'Bolsa', regra: `qualquer data de ${bolsa.ano}`, recebido: valorBolsa, gasto: lanc.bol, comprovado: comp.bol, declarado: decl.bol },
-    ...(temSup ? [{ nome: 'Suplementação', regra: '2º semestre', recebido: valorSup, gasto: lanc.sup, comprovado: comp.sup, declarado: decl.sup }] : []),
+    { nome: 'Bolsa', regra: `01/03 a 31/12/${bolsa.ano}`, recebido: valorBolsa, gasto: lanc.bol, comprovado: comp.bol, declarado: decl.bol },
+    ...(temSup ? [{ nome: 'Suplementação', regra: `01/03 a 31/12/${bolsa.ano}`, recebido: valorSup, gasto: lanc.sup, comprovado: comp.sup, declarado: decl.sup }] : []),
   ].map(v => ({ ...v, aGastar: num(v.recebido - v.gasto), aComprovar: num(v.recebido - v.comprovado), aPrestar: num(v.recebido - v.declarado) }));
   const total = {
     nome: 'Total', recebido, gasto: lanc.coberto, comprovado: comp.coberto, declarado: decl.coberto,
@@ -71,10 +70,11 @@ function analisar(bolsa, categorias, hoje) {
     return acc;
   }, {})).sort((a, b) => b.valor - a.valor);
 
+  // Só os meses do período de execução (mar–dez).
   const porMes = MESES.map((m, i) => {
     const doMes = gastos.filter(g => Number(g.data_despesa.slice(5, 7)) === i + 1);
-    return { mes: m, valor: num(doMes.reduce((s, g) => s + num(g.valor), 0)), qtd: doMes.length, segundo: i >= 6 };
-  });
+    return { mes: m, valor: num(doMes.reduce((s, g) => s + num(g.valor), 0)), qtd: doMes.length };
+  }).slice(2);
 
   const semComprovante = gastos.filter(g => !g.comprovante_url);
   const naoDeclarados = gastos.filter(g => !g.prestado_contas);
@@ -85,9 +85,9 @@ function analisar(bolsa, categorias, hoje) {
   // Pendências, da mais grave para a mais leve.
   const pendencias = [];
   if (temSup && supAGastar > 0) {
-    pendencias.push({ nivel: 'critico', texto: `Faltam ${moeda(supAGastar)} de gastos do 2º semestre para cobrir a suplementação — ${diasPrazo > 0 ? `prazo até ${data(fimAno)} (${diasPrazo} dias)` : `prazo encerrado em ${data(fimAno)}`}.` });
+    pendencias.push({ nivel: 'critico', texto: `Faltam ${moeda(supAGastar)} de gastos para cobrir a suplementação — ${diasPrazo > 0 ? `prazo até ${data(fimAno)} (${diasPrazo} dias)` : `prazo encerrado em ${data(fimAno)}`}.` });
   }
-  if (verbas[0].aGastar > 0) pendencias.push({ nivel: 'critico', texto: `Faltam ${moeda(verbas[0].aGastar)} de gastos para cobrir a bolsa (qualquer data de ${bolsa.ano}).` });
+  if (verbas[0].aGastar > 0) pendencias.push({ nivel: 'critico', texto: `Faltam ${moeda(verbas[0].aGastar)} de gastos para cobrir a bolsa — prazo até ${data(fimAno)}.` });
   if (semComprovante.length) {
     pendencias.push({ nivel: 'alerta', texto: `${semComprovante.length} gasto(s) sem comprovante, somando ${moeda(semComprovante.reduce((s, g) => s + num(g.valor), 0))}: ${semComprovante.map(g => `${data(g.data_despesa)} ${moeda(g.valor)}`).join('; ')}.` });
   }
@@ -264,9 +264,9 @@ function SecaoAtleta({ bolsa, a, quebraPagina, escola, hoje }) {
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead><tr><th style={th}>Mês</th><th style={thR}>Qtd</th><th style={thR}>Valor</th><th style={{ ...th, width: 90 }} /></tr></thead>
             <tbody>
-              {a.porMes.map((m, i) => (
-                <tr key={m.mes} style={i === 6 ? { borderTop: `2px solid ${COR.tinta}` } : undefined}>
-                  <td style={{ ...td, color: m.valor ? COR.tinta : COR.mudo }}>{m.mes}/{String(bolsa.ano).slice(2)}{i === 6 && <span style={{ fontSize: 9, color: COR.mudo, marginLeft: 4 }}>2º sem.</span>}</td>
+              {a.porMes.map(m => (
+                <tr key={m.mes}>
+                  <td style={{ ...td, color: m.valor ? COR.tinta : COR.mudo }}>{m.mes}/{String(bolsa.ano).slice(2)}</td>
                   <td style={tdR}>{m.qtd || ''}</td><td style={{ ...tdR, color: m.valor ? COR.tinta : COR.mudo }}>{m.valor ? moeda(m.valor) : '—'}</td>
                   <td style={td}><BarraValor valor={m.valor} max={maxMes} titulo={`${m.mes}: ${moeda(m.valor)}`} /></td>
                 </tr>
@@ -286,11 +286,11 @@ function SecaoAtleta({ bolsa, a, quebraPagina, escola, hoje }) {
           {a.gastos.length === 0 && <tr><td colSpan={7} style={{ ...td, color: COR.mudo }}>Nenhum gasto lançado.</td></tr>}
           {a.gastos.map((g, i) => {
             const al = g.alocacao || {};
-            const partes = [al.suplementacao > 0 && `Supl. ${moeda(al.suplementacao)}`, al.bolsa > 0 && `Bolsa ${moeda(al.bolsa)}`, al.excedente > 0 && `Exced. ${moeda(al.excedente)}`].filter(Boolean);
+            const partes = [al.bolsa > 0 && `Bolsa ${moeda(al.bolsa)}`, al.suplementacao > 0 && `Supl. ${moeda(al.suplementacao)}`, al.excedente > 0 && `Exced. ${moeda(al.excedente)}`].filter(Boolean);
             return (
               <tr key={g.id} style={{ breakInside: 'avoid' }}>
                 <td style={{ ...td, color: COR.mudo }}>{i + 1}</td>
-                <td style={{ ...td, whiteSpace: 'nowrap' }}>{data(g.data_despesa)}<div style={{ fontSize: 10, color: COR.mudo }}>{segundoSemestre(g.data_despesa) ? '2º' : '1º'} sem.</div></td>
+                <td style={{ ...td, whiteSpace: 'nowrap' }}>{data(g.data_despesa)}</td>
                 <td style={td}>{a.catLabel(g.categoria)}{g.descricao && <div style={{ fontSize: 11, color: COR.texto2 }}>{g.descricao}</div>}{g.observacao && <div style={{ fontSize: 10, color: COR.mudo }}>Obs.: {g.observacao}</div>}</td>
                 <td style={{ ...tdR, fontWeight: 600 }}>{moeda(g.valor)}</td>
                 <td style={{ ...td, fontSize: 11, whiteSpace: 'nowrap' }}>{partes.map(p => <div key={p}>{p}</div>)}</td>
@@ -308,8 +308,8 @@ function SecaoAtleta({ bolsa, a, quebraPagina, escola, hoje }) {
       </table>
 
       <div style={{ fontSize: 10, color: COR.mudo, marginTop: 14, lineHeight: 1.5 }}>
-        Regra aplicada: todo gasto deve ser de {bolsa.ano}. A suplementação só pode ser coberta por gastos do 2º semestre (01/07 a 31/12);
-        os gastos do 2º semestre cobrem primeiro a suplementação, e o que sobra deles, junto com os gastos do 1º semestre, cobre a bolsa.
+        Regra aplicada: bolsa e suplementação só aceitam gastos do período de execução, 01/03 a 31/12/{bolsa.ano} (Resolução CIE 005/2025, Art. 31);
+        por ordem de data, os gastos cobrem primeiro a bolsa e o que passar dela cobre a suplementação.
         "Gasto" = lançado no sistema; "Comprovado" = com comprovante anexado; "Declarado" = marcado como lançado na prestação de contas da prefeitura.
       </div>
 
@@ -420,14 +420,14 @@ async function exportarXLS(itens, ano) {
 
   const gastos = wb.addWorksheet('Gastos');
   cabecalho(gastos, [
-    { header: 'Atleta', key: 'atleta', width: 32 }, { header: 'Data', key: 'data', width: 12 }, { header: 'Semestre', key: 'sem', width: 9 },
+    { header: 'Atleta', key: 'atleta', width: 32 }, { header: 'Data', key: 'data', width: 12 },
     { header: 'Tipo de gasto', key: 'cat', width: 44 }, { header: 'Descrição', key: 'desc', width: 36 }, { header: 'Valor', key: 'valor', width: 12, moeda: true },
-    { header: 'Conta p/ suplementação', key: 'aSup', width: 18, moeda: true }, { header: 'Conta p/ bolsa', key: 'aBol', width: 14, moeda: true },
+    { header: 'Conta p/ bolsa', key: 'aBol', width: 14, moeda: true }, { header: 'Conta p/ suplementação', key: 'aSup', width: 18, moeda: true },
     { header: 'Excedente', key: 'aExc', width: 11, moeda: true }, { header: 'Comprovante', key: 'comp', width: 12 },
     { header: 'Declarado', key: 'decl', width: 11 }, { header: 'Declarado em', key: 'declEm', width: 13 }, { header: 'Observação', key: 'obs', width: 30 },
   ]);
   itens.forEach(({ bolsa, a }) => a.gastos.forEach(g => gastos.addRow({
-    atleta: bolsa.nome, data: data(g.data_despesa), sem: segundoSemestre(g.data_despesa) ? '2º' : '1º',
+    atleta: bolsa.nome, data: data(g.data_despesa),
     cat: a.catLabel(g.categoria), desc: g.descricao || '', valor: num(g.valor),
     aSup: g.alocacao?.suplementacao || 0, aBol: g.alocacao?.bolsa || 0, aExc: g.alocacao?.excedente || 0,
     comp: g.comprovante_url ? 'Sim' : 'Falta', decl: g.prestado_contas ? 'Sim' : 'Não',

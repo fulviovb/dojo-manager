@@ -1836,6 +1836,15 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
 - [x] Alunos: ao abrir um aluno e clicar em Voltar, a lista volta com os
     mesmos filtros (busca, Ativos/Inativos/Todos, turma) e ordenação —
     03/12/2026. Estado guardado em objeto de módulo; zera ao recarregar (F5).
+- [x] Bolsas recebidas: regra de período corrigida pelas resoluções —
+    07/12/2026. Resolução CIE 003/2026 (suplementação) não exige 2º semestre;
+    o Art. 19 remete à Resolução CIE 005/2025, cujo Art. 31 só aceita
+    comprovantes de 01/03 a 31/12 do ano. Agora bolsa E suplementação usam
+    esse período (validação + input date); por data, gastos cobrem primeiro
+    a bolsa e o excesso cobre a suplementação. Filtro de gastos passou a ser
+    por verba (bolsa/suplementação/excedente); relatório de prestação sem
+    coluna Semestre e "gastos por mês" de mar a dez. Falta total das 11
+    bolsas 2026 caiu de R$ 14.694,50 para R$ 10.463,16.
 
 === NOTAS ===
 - Handoff: ~/escola-manager-discovery/handoffs/2026-05-19-escola-artes-marciais/handoff.md
