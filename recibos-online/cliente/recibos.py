@@ -23,13 +23,20 @@ UN = ['', 'Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis', 'Sete', 'Oito', 'Nov
 DZ = ['', '', 'Vinte', 'Trinta', 'Quarenta', 'Cinquenta', 'Sessenta', 'Setenta', 'Oitenta', 'Noventa']
 CT = ['', 'Cento', 'Duzentos', 'Trezentos', 'Quatrocentos', 'Quinhentos', 'Seiscentos', 'Setecentos', 'Oitocentos', 'Novecentos']
 
-def extenso(n):  # inteiros 1..999
+def extenso(n):  # inteiros 1..999999
+    if n >= 1000:
+        mil, resto = divmod(n, 1000)
+        t = 'Mil' if mil == 1 else f'{extenso(mil)} Mil'
+        if not resto: return t
+        return f"{t}{' e ' if resto < 100 or resto % 100 == 0 else ' '}{extenso(resto)}"
     if n == 100: return 'Cem'
     p = []
     if n >= 100: p.append(CT[n // 100]); n %= 100
     if n >= 20: p.append(DZ[n // 10]); n %= 10
     if n: p.append(UN[n])
     return ' e '.join(p)
+
+moeda = lambda v: f'{v:,}'.replace(',', '.') + ',00'
 
 sem_acento = lambda t: unicodedata.normalize('NFD', t).encode('ascii', 'ignore').decode()
 
@@ -79,7 +86,7 @@ body { font-family: Carlito, Calibri, sans-serif; color: #000 }
 .num { right: 67pt; top: 94.5pt; font-size: 12pt; font-weight: bold; background: #808080; padding: 1pt 0 }
 .logo { left: 37.5pt; top: 119.5pt; width: 74.5pt; height: 85.5pt }
 .tit { left: 177pt; top: 236pt; font-size: 28pt; font-weight: bold }
-.caixa { left: 324pt; top: 217pt; width: 108pt; background: #808080; font-size: 28pt; font-weight: bold; line-height: 58pt; padding-top: 7.2pt; height: 50.8pt }
+.caixa { left: 324pt; top: 217pt; min-width: 108pt; white-space: nowrap; box-sizing: content-box; background: #808080; font-size: 28pt; font-weight: bold; line-height: 58pt; padding-top: 7.2pt; height: 50.8pt }
 .receb { left: 36pt; top: 290.2pt; font-family: 'Liberation Serif', 'Times New Roman', serif; font-size: 12pt; line-height: 15pt; width: 760pt }
 .tr { font-size: 16pt }
 .nm { text-decoration: underline }
@@ -106,7 +113,7 @@ def pagina(r, rodape, assinatura_b64=None, carimbo=None, previa=False):
 <div class="num">RECIBO N°: {e(r['numero'])}</div>
 <img class="logo" src="data:image/jpeg;base64,{LOGO}">
 <div class="tit">RECIBO</div>
-<div class="caixa">R${r['valor']},00</div>
+<div class="caixa">R${moeda(r['valor'])}</div>
 <div class="receb"><b class="tr">Recebi (emos) de (a/o): </b><b class="nm">{e(r['nome'])}</b>, Morador (a) na cidade de {e(r['cidade'])} Paraná.<br>Inscrito sob o CPF:{e(r['cpf'])}</div>
 <div class="imp"><b class="rot">A importância de: </b><b class="u">{e(r['valor_extenso'])}</b>.</div>
 <div class="ref"><b class="rot">Referente à:&nbsp; </b><b class="u">{e(r['referente_prefixo'])}</b>{e(r['referente_texto'])}</div>

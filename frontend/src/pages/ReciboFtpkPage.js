@@ -19,7 +19,7 @@ const CSS = `
 .rf-num { right: 67pt; top: 94.5pt; font-size: 12pt; font-weight: bold; background: #808080; padding: 1pt 0 }
 .rf-logo { left: 37.5pt; top: 119.5pt; width: 74.5pt; height: 85.5pt }
 .rf-tit { left: 177pt; top: 236pt; font-size: 28pt; font-weight: bold }
-.rf-caixa { left: 324pt; top: 217pt; width: 108pt; background: #808080; font-size: 28pt; font-weight: bold; line-height: 58pt; padding-top: 7.2pt; height: 50.8pt }
+.rf-caixa { left: 324pt; top: 217pt; min-width: 108pt; white-space: nowrap; box-sizing: content-box; background: #808080; font-size: 28pt; font-weight: bold; line-height: 58pt; padding-top: 7.2pt; height: 50.8pt }
 .rf-receb { left: 36pt; top: 290.2pt; font-family: 'Liberation Serif', 'Times New Roman', serif; font-size: 12pt; line-height: 15pt; width: 760pt }
 .rf-receb .tr { font-size: 16pt } .rf-receb .nm { text-decoration: underline }
 .rf-imp { left: 36pt; top: 344.2pt; font-size: 16pt }
@@ -55,7 +55,7 @@ function Pagina({ item, simulacao, urlPublica }) {
       <div className="rf-num">RECIBO N°: {c.numero}</div>
       <img className="rf-logo" src={logoFtpk} alt="" />
       <div className="rf-tit">RECIBO</div>
-      <div className="rf-caixa">R${c.valor},00</div>
+      <div className="rf-caixa">R${Number(c.valor).toLocaleString('pt-BR')},00</div>
       <div className="rf-receb"><b className="tr">Recebi (emos) de (a/o): </b><b className="nm">{c.nome}</b>, Morador (a) na cidade de {c.cidade} Paraná.<br />Inscrito sob o CPF:{c.cpf}</div>
       <div className="rf-imp"><b>A importância de: </b><b className="u">{c.valor_extenso}</b>.</div>
       <div className="rf-ref"><b className="rot">Referente à:&nbsp; </b><b className="u">{c.referente_prefixo}</b>{c.referente_texto}</div>
