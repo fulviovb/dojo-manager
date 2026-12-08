@@ -8,7 +8,7 @@ const Competicao = sequelize.define('Competicao', {
   nome: { type: DataTypes.STRING, allowNull: false },
   etapa: { type: DataTypes.STRING },
   nivel: {
-    type: DataTypes.ENUM('municipal', 'estadual', 'nacional', 'panamericano', 'mundial'),
+    type: DataTypes.ENUM('municipal', 'estadual', 'nacional', 'internacional', 'panamericano', 'mundial'),
     allowNull: false,
   },
   entidade: { type: DataTypes.STRING },

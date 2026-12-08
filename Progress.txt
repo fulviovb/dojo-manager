@@ -1888,3 +1888,7 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
 - Referência de stack: ~/competicao-manager/
 - Check-in é PRIORIDADE #1 — começar por T-01 → T-02 → T-04 → T-05 → T-10
 - MVP (T-01 a T-15) concluído; trabalho atual é refinamento pós-MVP (ver FASE 2 a FASE 6)
+- [x] Nível de competição "Internacional" — 08/12/2026. Entre Nacional e
+    Pan-americano (peso 4 nos relatórios; evento 'internacional' no projeto
+    do incentivo). Script 2026-12-nivel-internacional.js amplia o ENUM e
+    reclassificou as 6 competições "Open".

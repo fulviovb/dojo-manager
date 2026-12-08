@@ -600,7 +600,7 @@ function ListaEsportes() {
 // ── Aba: Calendário (competições futuras) ─────────────────────────────────
 // Mesma tabela das Conquistas: o resultado depois cai na mesma competição.
 // Alimenta objetivos e "competições previstas" do formulário do projeto.
-const NIVEL_LABEL = { municipal: 'Municipal', estadual: 'Estadual', nacional: 'Nacional', panamericano: 'Pan-americano', mundial: 'Mundial' };
+const NIVEL_LABEL = { municipal: 'Municipal', estadual: 'Estadual', nacional: 'Nacional', internacional: 'Internacional', panamericano: 'Pan-americano', mundial: 'Mundial' };
 const COMP_VAZIA = { nome: '', ano: new Date().getFullYear() + 1, etapa: '', nivel: 'estadual', entidade: '', cidade: '', estado: '', pais: 'Brasil', data_inicio: '', data_fim: '', periodo_texto: '' };
 
 function ListaCalendario() {

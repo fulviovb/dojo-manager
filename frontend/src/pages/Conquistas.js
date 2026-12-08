@@ -7,8 +7,8 @@ const btnCinza = { background: 'none', border: '1px solid #ccc', padding: '6px 1
 const btnVerde = { background: '#2e7d32', color: '#fff', border: 'none', padding: '7px 14px', borderRadius: 4, cursor: 'pointer', fontSize: 13, fontWeight: 600 };
 const btnPerigo = { background: '#c62828', color: '#fff', border: 'none', padding: '5px 10px', borderRadius: 4, cursor: 'pointer', fontSize: 12 };
 
-const NIVEL_LABEL = { municipal: 'Municipal', estadual: 'Estadual', nacional: 'Nacional', panamericano: 'Panamericano', mundial: 'Mundial' };
-const NIVEL_COR = { municipal: '#607d8b', estadual: '#1565c0', nacional: '#2e7d32', panamericano: '#ef6c00', mundial: '#c62828' };
+const NIVEL_LABEL = { municipal: 'Municipal', estadual: 'Estadual', nacional: 'Nacional', internacional: 'Internacional', panamericano: 'Panamericano', mundial: 'Mundial' };
+const NIVEL_COR = { municipal: '#607d8b', estadual: '#1565c0', nacional: '#2e7d32', internacional: '#6a1b9a', panamericano: '#ef6c00', mundial: '#c62828' };
 const MEDALHA = { 1: '🥇', 2: '🥈', 3: '🥉' };
 
 function localCompeticao(c) {

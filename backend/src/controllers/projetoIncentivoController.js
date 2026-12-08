@@ -9,7 +9,7 @@ const { conquistasDo, LIMITE_CURRICULO, arteDoEsporte, montarCurriculo, montarFo
 // calendário de competições futuras (tabela `competicoes`, a mesma das
 // Conquistas).
 
-const NIVEIS = ['municipal', 'estadual', 'nacional', 'panamericano', 'mundial'];
+const NIVEIS = ['municipal', 'estadual', 'nacional', 'internacional', 'panamericano', 'mundial'];
 const METAS = ['campeao', 'podio', 'top5', 'participar', 'livre'];
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 // Projeto protocolado num ano é executado no ano seguinte (Resolução: protocolo
@@ -211,7 +211,7 @@ const importarLocaisDasTurmas = async (req, res) => {
 
 // Conquistas do participante nos anos válidos pra comprovante de resultado,
 // já no formato dos campos do comprovante (sugestão de preenchimento).
-const NIVEL_PARA_EVENTO = { municipal: 'outros', estadual: 'estadual', nacional: 'nacional', panamericano: 'internacional', mundial: 'internacional' };
+const NIVEL_PARA_EVENTO = { municipal: 'outros', estadual: 'estadual', nacional: 'nacional', internacional: 'internacional', panamericano: 'internacional', mundial: 'internacional' };
 const sugestoesResultado = async (req, res) => {
   try {
     const p = await buscarParticipante(req.params.id, req.usuario.escola_id);

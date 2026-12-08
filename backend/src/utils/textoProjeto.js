@@ -5,8 +5,8 @@
 const { Op } = require('sequelize');
 
 const NIVEL_LABEL = { municipal: 'municipal', estadual: 'estadual', nacional: 'nacional', panamericano: 'pan-americano', mundial: 'mundial' };
-const NIVEL_PLURAL = { municipal: 'municipais', estadual: 'estaduais', nacional: 'nacionais', panamericano: 'pan-americanos', mundial: 'mundiais' };
-const NIVEL_PESO = { mundial: 5, panamericano: 4, nacional: 3, estadual: 2, municipal: 1 };
+const NIVEL_PLURAL = { municipal: 'municipais', estadual: 'estaduais', nacional: 'nacionais', internacional: 'internacionais', panamericano: 'pan-americanos', mundial: 'mundiais' };
+const NIVEL_PESO = { mundial: 6, panamericano: 5, internacional: 4, nacional: 3, estadual: 2, municipal: 1 };
 // Campo do formulário da prefeitura aceita no máximo 500 caracteres.
 const LIMITE_CURRICULO = 500;
 const DIAS = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];

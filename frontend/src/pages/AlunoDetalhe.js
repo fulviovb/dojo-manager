@@ -638,8 +638,8 @@ function SecaoFrequencia({ frequencia }) {
 
 // ── Seção: Conquistas ──────────────────────────────────────────────────────────
 
-const NIVEL_LABEL = { municipal: 'Municipal', estadual: 'Estadual', nacional: 'Nacional', panamericano: 'Panamericano', mundial: 'Mundial' };
-const NIVEL_COR = { municipal: '#607d8b', estadual: '#1565c0', nacional: '#2e7d32', panamericano: '#ef6c00', mundial: '#c62828' };
+const NIVEL_LABEL = { municipal: 'Municipal', estadual: 'Estadual', nacional: 'Nacional', internacional: 'Internacional', panamericano: 'Panamericano', mundial: 'Mundial' };
+const NIVEL_COR = { municipal: '#607d8b', estadual: '#1565c0', nacional: '#2e7d32', internacional: '#6a1b9a', panamericano: '#ef6c00', mundial: '#c62828' };
 const MEDALHA = { 1: '🥇', 2: '🥈', 3: '🥉' };
 
 function localCompeticao(c) {

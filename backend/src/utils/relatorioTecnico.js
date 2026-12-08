@@ -8,7 +8,7 @@ const { localDaSala, arteDoEsporte } = require('./textoProjeto');
 
 // O campo da prefeitura cortou o texto em 496 caracteres (testado 11/2026).
 const LIMITE_RELATORIO = 496;
-const NIVEL_PESO = { mundial: 5, panamericano: 4, nacional: 3, estadual: 2, municipal: 1 };
+const NIVEL_PESO = { mundial: 6, panamericano: 5, internacional: 4, nacional: 3, estadual: 2, municipal: 1 };
 const DIA_CURTO = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const RECURSO_CURTO = {
   inscricoes_competicoes: 'inscrições',
