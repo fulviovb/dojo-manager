@@ -1,0 +1,61 @@
+# recibos-online
+
+Satélite para um terceiro (ex.: o tesoureiro da FTPK) **validar e assinar eletronicamente** recibos
+que ele emite para nós. Roda em `https://ftpk.duckdns.org/recibos` (o Caddy encaminha só `/recibos*`;
+o resto do domínio é o inscricao-online).
+
+## Princípios
+- Quem valida é o signatário, logado com senha que **só ele** definiu (convite de uso único, 7 dias).
+- A assinatura é **desenhada por ele** no quadro da tela (sem upload de arquivo) e fica guardada até
+  ele trocar. Cada validação registra a assinatura daquele momento, data/hora, IP, navegador e o
+  hash SHA-256 do conteúdo.
+- O sistema local (API key) **não** consegue validar, recusar nem definir assinatura.
+- Se o conteúdo de um recibo mudar depois de validado, a validação é anulada e ele volta a pendente.
+- `/recibos/verificar?codigo=...` é público: confirma autenticidade (CPF mascarado).
+- `data/auditoria.log` é append-only.
+
+## Cliente local (`cliente/recibos.py`)
+`cliente/config.json` (fora do git): `{"url": "https://ftpk.duckdns.org", "api_key": "<RECIBOS_API_KEY>"}`.
+Os dados (CPFs, valores) ficam em `cliente/dados-*.json`, também fora do git.
+
+```bash
+python3 -I cliente/recibos.py enviar cliente/dados-ftpk-2026.json   # sobe/atualiza recibos
+python3 -I cliente/recibos.py convite "Juliano de Campos" "Tesoureiro FTPK"
+python3 -I cliente/recibos.py status
+python3 -I cliente/recibos.py gerar  cliente/dados-ftpk-2026.json <pasta>   # só os validados
+python3 -I cliente/recibos.py previa cliente/dados-ftpk-2026.json <pasta>   # sem assinatura, marca PRÉVIA
+```
+`gerar` confere o hash local × validado antes de gerar cada PDF.
+
+## Deploy na VM (junto do checkin-online)
+Em `~/dojo-manager/checkin-online/deploy/` (compose compartilhado com o Caddy):
+
+`recibos.env` (não versionado):
+```
+API_KEY=<openssl rand -hex 32>
+SESSION_SECRET=<openssl rand -hex 32>
+PUBLIC_URL=https://ftpk.duckdns.org
+```
+`docker-compose.yml`, em `services:`:
+```yaml
+  recibos-online:
+    build:
+      context: ../../recibos-online
+    restart: unless-stopped
+    env_file:
+      - recibos.env
+    environment:
+      - TZ=America/Sao_Paulo
+    volumes:
+      - recibos-data:/app/data
+    expose:
+      - "4200"
+```
+e `recibos-data:` em `volumes:`. No `Caddyfile`, dentro do bloco `{$DOMAIN_INSCRICAO}`, antes do
+`reverse_proxy inscricao-online:4100`:
+```
+	handle /recibos* {
+		reverse_proxy recibos-online:4200
+	}
+```
+Depois: `git pull && docker compose up -d --build recibos-online && docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile`.

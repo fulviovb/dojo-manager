@@ -1,0 +1,16 @@
+{
+  "name": "recibos-online",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Módulo satélite de validação e assinatura eletrônica de recibos por terceiros (ex.: tesoureiro da FTPK). Sem banco, armazena em arquivo.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.0.3",
+    "express": "^4.18.2"
+  }
+}

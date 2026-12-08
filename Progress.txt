@@ -1845,6 +1845,15 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
     por verba (bolsa/suplementação/excedente); relatório de prestação sem
     coluna Semestre e "gastos por mês" de mar a dez. Falta total das 11
     bolsas 2026 caiu de R$ 14.694,50 para R$ 10.463,16.
+- [x] recibos-online (satélite, ftpk.duckdns.org/recibos) — 08/12/2026.
+    Tesoureiro da FTPK valida/assina eletronicamente os recibos que a
+    federação emite para nós: conta via convite de uso único (senha só dele),
+    assinatura desenhada na tela (sem upload), validação/recusa por recibo
+    com hash SHA-256 + IP + data; conteúdo alterado anula a validação;
+    /recibos/verificar público (CPF mascarado). Cliente local
+    recibos-online/cliente/recibos.py (enviar/convite/status/gerar/previa)
+    gera PDF no layout do modelo FTPK só dos validados. Dados com CPF fora
+    do git (cliente/dados-*.json).
 
 === NOTAS ===
 - Handoff: ~/escola-manager-discovery/handoffs/2026-05-19-escola-artes-marciais/handoff.md
