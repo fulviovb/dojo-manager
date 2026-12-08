@@ -41,11 +41,31 @@ const criar = async (req, res) => {
   } catch (e) { res.status(500).json({ erro: 'Erro interno' }); }
 };
 
+// CNPJ: aceita com ou sem máscara, guarda só os 14 dígitos; vazio limpa.
+function cnpjValido(d) {
+  if (!/^\d{14}$/.test(d) || /^(\d)\1{13}$/.test(d)) return false;
+  const dv = (n) => {
+    const pesos = n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const r = pesos.reduce((s, p, i) => s + p * Number(d[i]), 0) % 11;
+    return r < 2 ? 0 : 11 - r;
+  };
+  return dv(12) === Number(d[12]) && dv(13) === Number(d[13]);
+}
+
+const CAMPOS_EDITAVEIS = ['nome', 'logo_url', 'threshold_falta_vermelho', 'cnpj'];
+
 const atualizar = async (req, res) => {
   try {
+    if (req.params.id !== req.usuario.escola_id) return res.status(403).json({ erro: 'Acesso negado a esta escola' });
     const escola = await Escola.findByPk(req.params.id);
     if (!escola) return res.status(404).json({ erro: 'Escola não encontrada' });
-    await escola.update(req.body);
+    const dados = Object.fromEntries(CAMPOS_EDITAVEIS.filter((c) => req.body[c] !== undefined).map((c) => [c, req.body[c]]));
+    if (dados.cnpj !== undefined) {
+      const digitos = String(dados.cnpj || '').replace(/\D/g, '');
+      if (digitos && !cnpjValido(digitos)) return res.status(400).json({ erro: 'CNPJ inválido' });
+      dados.cnpj = digitos || null;
+    }
+    await escola.update(dados);
     res.json(escola);
   } catch (e) { res.status(500).json({ erro: 'Erro interno' }); }
 };

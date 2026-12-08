@@ -4,6 +4,8 @@ import { SERVER_ORIGIN } from '../components/Avatar';
 import { btnPrimario } from '../components/exame/ui';
 import { moeda, formatData, FORMAS } from '../utils/gestaoExame';
 
+const formatarCnpj = (d) => (d ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : '');
+
 // Recibo de um pagamento da taxa do exame — mesmo padrão de ReciboPage
 // (mensalidade): nova aba, imprimível.
 export default function ReciboExamePage({ exameId, pagamentoId }) {
@@ -42,6 +44,7 @@ export default function ReciboExamePage({ exameId, pagamentoId }) {
             <div style={{ marginTop: 24, textAlign: 'right' }}>
               {r.escola_assinatura_url && <img src={`${SERVER_ORIGIN}${r.escola_assinatura_url}`} alt="Assinatura" style={{ height: 100, display: 'inline-block' }} />}
               <div style={{ borderTop: '1px solid #ccc', paddingTop: 4, fontSize: 12, color: '#888' }}>{r.escola_nome}</div>
+              {r.escola_cnpj && <div style={{ fontSize: 12, color: '#888' }}>CNPJ {formatarCnpj(r.escola_cnpj)}</div>}
             </div>
           </div>
           <div className="acoes-recibo" style={{ marginTop: 20 }}>

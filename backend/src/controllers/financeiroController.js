@@ -131,6 +131,7 @@ const reciboMensalidade = async (req, res) => {
       periodicidade: m.Plano?.periodicidade || null,
       escola_nome: escola?.nome || '',
       escola_assinatura_url: escola?.assinatura_url || null,
+      escola_cnpj: escola?.cnpj || null,
     });
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Erro interno' }); }
 };

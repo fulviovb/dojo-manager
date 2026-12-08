@@ -7,6 +7,8 @@ const Escola = sequelize.define('Escola', {
   slug: { type: DataTypes.STRING, allowNull: false, unique: true },
   logo_url: { type: DataTypes.STRING },
   assinatura_url: { type: DataTypes.STRING },
+  // Só dígitos (14). Aparece nos recibos de mensalidade e de exame.
+  cnpj: { type: DataTypes.STRING(14) },
   threshold_falta_vermelho: { type: DataTypes.INTEGER, defaultValue: 40 },
   ativa: { type: DataTypes.BOOLEAN, defaultValue: true },
 }, { tableName: 'escolas' });

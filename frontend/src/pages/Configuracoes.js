@@ -27,6 +27,8 @@ export default function Configuracoes() {
   const [turmasAtivas, setTurmasAtivas] = useState([]);
   const [professores, setProfessores] = useState([]);
   const [msgEscola, setMsgEscola] = useState('');
+  const [cnpj, setCnpj] = useState('');
+  const [msgCnpj, setMsgCnpj] = useState('');
   const [formArte, setFormArte] = useState('');
   const [formFaixa, setFormFaixa] = useState({ arte_marcial_id: '', nome: '', cor: '#ffffff', cor_secundaria: '', ordem: 1 });
   const [duasCoresNova, setDuasCoresNova] = useState(false);
@@ -50,7 +52,7 @@ export default function Configuracoes() {
   const [qrCodes, setQrCodes] = useState({});
 
   const carregar = () => {
-    axios.get('/escolas').then(r => { if (r.data[0]) { setEscola(r.data[0]); setThreshold(r.data[0].threshold_falta_vermelho); } });
+    axios.get('/escolas').then(r => { if (r.data[0]) { setEscola(r.data[0]); setThreshold(r.data[0].threshold_falta_vermelho); setCnpj(r.data[0].cnpj || ''); } });
     axios.get('/artes-marciais').then(r => setArtes(r.data));
     axios.get('/criterios-graduacao').then(r => setCriterios(r.data));
     axios.get('/salas').then(r => setSalas(r.data));
@@ -104,6 +106,15 @@ export default function Configuracoes() {
       setMsgEscola('Salvo!');
       setTimeout(() => setMsgEscola(''), 2000);
     } catch { setMsgEscola('Erro ao salvar.'); }
+  };
+
+  const salvarCnpj = async () => {
+    try {
+      const r = await axios.put('/escolas/' + escola.id, { cnpj });
+      setEscola(r.data); setCnpj(r.data.cnpj || '');
+      setMsgCnpj('Salvo!');
+      setTimeout(() => setMsgCnpj(''), 2000);
+    } catch (ex) { setMsgCnpj(ex.response?.data?.erro || 'Erro ao salvar.'); }
   };
 
   const addArte = async (e) => {
@@ -247,6 +258,13 @@ export default function Configuracoes() {
             style={{ ...estiloInput, width: 80 }} />
           <button style={estiloBtnPrimario} onClick={salvarThreshold}>Salvar</button>
           {msgEscola && <span style={{ color: '#2e7d32', fontSize: 13 }}>{msgEscola}</span>}
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
+          <label style={{ fontSize: 14 }}>CNPJ (aparece nos recibos):</label>
+          <input value={cnpj} onChange={e => setCnpj(e.target.value)} placeholder="00.000.000/0000-00"
+            style={{ ...estiloInput, width: 190 }} />
+          <button style={estiloBtnPrimario} onClick={salvarCnpj}>Salvar</button>
+          {msgCnpj && <span style={{ color: msgCnpj === 'Salvo!' ? '#2e7d32' : '#c62828', fontSize: 13 }}>{msgCnpj}</span>}
         </div>
       </Secao>
 

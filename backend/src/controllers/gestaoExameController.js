@@ -709,7 +709,7 @@ const reciboTaxa = async (req, res) => {
       valor: Number(pag.valor), forma: pag.forma, data_pagamento: pag.data,
       parcial: cent(pag.valor) < cent(taxa.devido), saldo: p.status_inscricao === 'desistiu' ? 0 : taxa.saldo,
       exame_nome: exame.nome, exame_data: exame.data, arte_marcial: arte?.nome || '', faixa_pretendida: p.FaixaPretendida?.nome || '',
-      escola_nome: escola?.nome || '', escola_assinatura_url: escola?.assinatura_url || null,
+      escola_nome: escola?.nome || '', escola_assinatura_url: escola?.assinatura_url || null, escola_cnpj: escola?.cnpj || null,
     });
   } catch (e) { responderErro(res, e); }
 };

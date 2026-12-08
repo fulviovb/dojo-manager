@@ -12,6 +12,8 @@ function formatarMoeda(v) {
   return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+const formatarCnpj = (d) => (d ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : '');
+
 const btnPrimario = { background: '#1e2a38', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: 4, cursor: 'pointer', fontSize: 13 };
 
 // Página própria (aberta em nova aba a partir do botão "Recibo" em Financeiro)
@@ -54,6 +56,7 @@ export default function ReciboPage({ mensalidadeId }) {
                 <img src={`${SERVER_ORIGIN}${recibo.escola_assinatura_url}`} alt="Assinatura" style={{ height: 100, display: 'inline-block' }} />
               )}
               <div style={{ borderTop: '1px solid #ccc', paddingTop: 4, fontSize: 12, color: '#888' }}>{recibo.escola_nome}</div>
+              {recibo.escola_cnpj && <div style={{ fontSize: 12, color: '#888' }}>CNPJ {formatarCnpj(recibo.escola_cnpj)}</div>}
             </div>
           </div>
 

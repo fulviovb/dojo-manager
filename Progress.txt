@@ -1854,6 +1854,11 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
     recibos-online/cliente/recibos.py (enviar/convite/status/gerar/previa)
     gera PDF no layout do modelo FTPK só dos validados. Dados com CPF fora
     do git (cliente/dados-*.json).
+- [x] CNPJ da escola nos recibos de mensalidade e do exame — 08/12/2026.
+    Escola.cnpj (só dígitos, script 2026-12-escola-cnpj.js), editável em
+    Configurações → Parâmetros da Escola, validado (dígitos verificadores);
+    aparece formatado abaixo do nome da escola nos dois recibos. PUT
+    /escolas/:id agora só aceita a própria escola e campos permitidos.
 
 === NOTAS ===
 - Handoff: ~/escola-manager-discovery/handoffs/2026-05-19-escola-artes-marciais/handoff.md
