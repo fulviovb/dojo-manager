@@ -1859,6 +1859,14 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
     Configurações → Parâmetros da Escola, validado (dígitos verificadores);
     aparece formatado abaixo do nome da escola nos dois recibos. PUT
     /escolas/:id agora só aceita a própria escola e campos permitidos.
+- [x] Aba "Recibos FTPK" (Incentivo ao Esporte) — 08/12/2026. Lista os
+    recibos do satélite recibos-online (GET /api/recibos-online, admin da
+    escola RECIBOS_ONLINE_ESCOLA_ID) com totais por situação, filtro por
+    atleta, código/motivo; "Ver recibo"/"Imprimir validados" abrem
+    /incentivo/recibos-ftpk?numeros=... no layout do modelo FTPK (validado:
+    assinatura + carimbo; senão PRÉVIA; RECIBOS_ONLINE_SIMULACAO=1 marca
+    SIMULAÇÃO). Satélite: modo AMBIENTE_TESTE (faixa vermelha) e
+    /sync/recibos passa a trazer o conteúdo.
 
 === NOTAS ===
 - Handoff: ~/escola-manager-discovery/handoffs/2026-05-19-escola-artes-marciais/handoff.md

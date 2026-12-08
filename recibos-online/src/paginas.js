@@ -27,7 +27,10 @@ const pagina = (titulo, corpo, script = '') => `<!DOCTYPE html><html lang="pt-BR
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titulo)}</title><style>${CSS}</style></head>
 <body>${corpo}${script ? `<script>${script}</script>` : ''}</body></html>`;
 
-const topo = (sub = '') => `<div class="topo"><b>Recibos FTPK</b><small>${esc(sub)}</small></div>`;
+// AMBIENTE_TESTE=1: faixa vermelha em todas as páginas (instância de simulação).
+const faixaTeste = () => (process.env.AMBIENTE_TESTE === '1'
+  ? '<div style="background:#c62828;color:#fff;text-align:center;font-weight:700;padding:6px;font-size:13px">SIMULAÇÃO — ambiente de teste, nada aqui tem validade</div>' : '');
+const topo = (sub = '') => `${faixaTeste()}<div class="topo"><b>Recibos FTPK</b><small>${esc(sub)}</small></div>`;
 
 const JS_POST = `
 async function api(url, corpo, metodo){

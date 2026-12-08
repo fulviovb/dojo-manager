@@ -3,3 +3,4 @@ data
 .env
 cliente/config.json
 cliente/dados*.json
+simulacao

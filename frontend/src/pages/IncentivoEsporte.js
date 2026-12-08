@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import BolsasIncentivo from './BolsasIncentivo';
+import RecibosFtpk from './RecibosFtpk';
 
 const estiloInput = { width: '100%', padding: '8px 10px', border: '1px solid #ddd', borderRadius: 4, fontSize: 14, boxSizing: 'border-box' };
 const btnPrimario = { background: '#1e2a38', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: 4, cursor: 'pointer', fontSize: 13 };
@@ -1058,6 +1059,7 @@ export default function IncentivoEsporte({ onVerParticipanteIncentivo }) {
   const ABAS = [
     ['participantes', 'Participantes'],
     ['bolsas', 'Bolsas recebidas'],
+    ['recibos-ftpk', 'Recibos FTPK'],
     ['contrapartidas', 'Contrapartidas'],
     ['despesas', 'Despesas'],
     ['entidades', 'Entidades'],
@@ -1080,6 +1082,7 @@ export default function IncentivoEsporte({ onVerParticipanteIncentivo }) {
 
       {aba === 'participantes' && <ListaParticipantes onVerParticipante={onVerParticipanteIncentivo} />}
       {aba === 'bolsas' && <BolsasIncentivo />}
+      {aba === 'recibos-ftpk' && <RecibosFtpk />}
       {aba === 'contrapartidas' && <ListaContrapartidasGeral />}
       {aba === 'despesas' && <ListaDespesasGeral />}
       {aba === 'entidades' && <ListaEntidades />}

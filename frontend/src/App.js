@@ -26,6 +26,7 @@ import ParticipanteIncentivoDetalhe from './pages/ParticipanteIncentivoDetalhe';
 import EvolucaoInfantil from './pages/EvolucaoInfantil';
 import FichaEvolucaoPage from './pages/FichaEvolucaoPage';
 import PrestacaoContasPage from './pages/PrestacaoContasPage';
+import ReciboFtpkPage from './pages/ReciboFtpkPage';
 
 // Nunca fixar "localhost" aqui: acessando de outro dispositivo pelo IP da
 // rede (ex: celular do avaliador), "localhost" apontaria pro próprio
@@ -86,6 +87,7 @@ export default function App() {
   const fichaEvolucaoMatch = window.location.pathname.match(/^\/evolucao-infantil\/ficha\/([^/]+)/);
   if (fichaEvolucaoMatch) return <FichaEvolucaoPage fichaId={fichaEvolucaoMatch[1]} />;
   if (window.location.pathname === '/incentivo/prestacao-contas') return <PrestacaoContasPage />;
+  if (window.location.pathname === '/incentivo/recibos-ftpk') return <ReciboFtpkPage />;
   return <AppInterna />;
 }
 

@@ -44,11 +44,11 @@ router.post('/recibos', (req, res) => {
   }
 });
 
-// GET /recibos/api/sync/recibos — situação de todos (sem assinaturas).
+// GET /recibos/api/sync/recibos — situação e conteúdo de todos (sem assinaturas).
 router.get('/recibos', (req, res) => {
   const db = ler();
   res.json(db.recibos.map((r) => ({
-    numero: r.numero, status: r.status, hash: r.hash,
+    numero: r.numero, status: r.status, hash: r.hash, conteudo: r.conteudo,
     validado_em: r.validacao?.em || null, codigo: r.validacao?.codigo || null,
     recusa: r.recusa || null,
   })));

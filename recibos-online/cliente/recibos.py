@@ -56,8 +56,8 @@ def hash_conteudo(r):  # mesmo cálculo de src/seguranca.js (JSON compacto, camp
     return hashlib.sha256(json.dumps(obj, ensure_ascii=False, separators=(',', ':')).encode('utf-8')).hexdigest()
 
 # ── Satélite ────────────────────────────────────────────────────────────
-def config():
-    return json.load(open(os.path.join(AQUI, 'config.json')))
+def config():  # RECIBOS_CONFIG aponta para outro arquivo (ex.: instância de simulação)
+    return json.load(open(os.environ.get('RECIBOS_CONFIG') or os.path.join(AQUI, 'config.json')))
 
 def chamar(metodo, caminho, corpo=None):
     c = config()
@@ -177,6 +177,8 @@ def cmd_gerar(arq_dados, pasta, previa=False):
             html_pg = pagina(r, rodape, v['assinatura_png_base64'], carimbo)
         else:
             html_pg = pagina(r, rodape, previa=True)
+        if config().get('simulacao'):
+            html_pg = html_pg.replace('</section>', '<div class="previa">SIMULAÇÃO</div></section>')
         destino = os.path.join(pasta, r['_arquivo'])
         imprimir(html_pg, destino, pasta)
         gerados.append(destino)

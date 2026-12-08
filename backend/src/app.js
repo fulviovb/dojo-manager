@@ -70,4 +70,7 @@ app.use('/api/relatorios', require('./routes/relatorios'));
 // Check-in online (módulo satélite, hospedagem separada — ver checkin-online/)
 app.use('/api/checkin-online', require('./routes/checkinOnline'));
 
+// Recibos de terceiros validados no satélite recibos-online (só leitura)
+app.use('/api/recibos-online', require('./routes/recibosOnline'));
+
 module.exports = app;
