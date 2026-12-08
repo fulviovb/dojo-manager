@@ -392,6 +392,119 @@ function CardExameFaixa({ artes }) {
   );
 }
 
+// Financeiro do exame de faixa: escolhe arte + exame + % de repasse, abre a
+// lista dos candidatos indicados/confirmados (todos marcados) e gera o
+// informativo só com os marcados.
+function CardFinanceiroExame({ artes }) {
+  const [arteId, setArteId] = useState('');
+  const [exames, setExames] = useState([]);
+  const [exameId, setExameId] = useState('');
+  const [percentual, setPercentual] = useState('');
+  const [base, setBase] = useState('taxa');
+  const [aberto, setAberto] = useState(false);
+  const [candidatos, setCandidatos] = useState(null);
+  const [erro, setErro] = useState('');
+  const [marcados, setMarcados] = useState(new Set());
+  const [busca, setBusca] = useState('');
+  useEffect(() => { axios.get('/exames').then(r => setExames(r.data.filter(e => e.tipo === 'normal'))).catch(() => {}); }, []);
+  const examesDaArte = exames.filter(e => e.arte_marcial_id === arteId).sort((a, b) => String(b.data).localeCompare(String(a.data)));
+
+  const abrir = () => {
+    setAberto(true); setCandidatos(null); setErro(''); setMarcados(new Set()); setBusca('');
+    axios.get('/relatorios/financeiro-exame', { params: { exame_id: exameId } })
+      .then(r => { setCandidatos(r.data.candidatos); setMarcados(new Set(r.data.candidatos.map(c => c.id))); })
+      .catch(ex => setErro(ex.response?.data?.erro || 'Não foi possível carregar os candidatos.'));
+  };
+  const alternar = (id) => setMarcados(prev => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const normalizar = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const visiveis = (candidatos || []).filter(c => normalizar(c.nome).includes(normalizar(busca)));
+  const marcarVarios = (lista, valor) => setMarcados(prev => { const n = new Set(prev); lista.forEach(c => (valor ? n.add(c.id) : n.delete(c.id))); return n; });
+  const pagos = visiveis.filter(c => c.taxa.situacao === 'pago');
+  const gerar = () => {
+    const ids = (candidatos || []).filter(c => marcados.has(c.id)).map(c => c.id);
+    abrirRelatorio('financeiro-exame', { exame_id: exameId, participante_ids: ids.join(','), percentual, base });
+  };
+  const moeda = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const SIT = { pago: ['Pago', '#2e7d32'], parcial: ['Parcial', '#ef6c00'], pendente: ['Pendente', '#ef6c00'], atrasado: ['Atrasado', '#c62828'], isento: ['Isento', '#607d8b'], sem_taxa: ['Sem taxa', '#888'] };
+  const btnLink = { background: 'none', border: 'none', color: '#1565c0', cursor: 'pointer', fontSize: 12, padding: 0 };
+
+  return (
+    <Card titulo="Financeiro: Exame de Faixa">
+      <div>
+        <span style={rotulo}>Programa Marcial</span>
+        <select value={arteId} onChange={e => { setArteId(e.target.value); setExameId(''); }} style={estiloInput}>
+          <option value="">Selecione...</option>
+          {artes.map(a => <option key={a.id} value={a.id}>{a.nome}</option>)}
+        </select>
+      </div>
+      <div>
+        <span style={rotulo}>Exame</span>
+        <select value={exameId} onChange={e => setExameId(e.target.value)} style={estiloInput} disabled={!arteId}>
+          <option value="">Selecione...</option>
+          {examesDaArte.map(e => <option key={e.id} value={e.id}>{e.nome}</option>)}
+        </select>
+      </div>
+      <div>
+        <span style={rotulo}>% de repasse</span>
+        <input type="number" min="0" max="100" step="0.01" placeholder="0" value={percentual}
+          onChange={e => setPercentual(e.target.value)} style={estiloInput} />
+      </div>
+      <div>
+        <span style={rotulo}>Repasse calculado sobre</span>
+        <div style={linhaRadio}>
+          <label><input type="radio" checked={base === 'taxa'} onChange={() => setBase('taxa')} /> Só as taxas</label>
+          <label><input type="radio" checked={base === 'taxa_faixa'} onChange={() => setBase('taxa_faixa')} /> Taxas + faixas</label>
+        </div>
+      </div>
+      <p style={{ fontSize: 12, color: '#888', margin: 0 }}>Taxas (e faixas compradas) devidas, pagas e pendentes dos candidatos escolhidos, com o valor a repassar sobre o recebido e sobre o previsto.</p>
+      <button style={btnVerde} disabled={!exameId} onClick={abrir}>Selecionar alunos</button>
+
+      {aberto && (
+        <div onClick={() => setAberto(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: 8, width: 680, maxWidth: '100%', maxHeight: '90vh', display: 'flex', flexDirection: 'column', boxShadow: '0 4px 20px rgba(0,0,0,0.2)' }}>
+            <div style={{ padding: '14px 18px', borderBottom: '1px solid #eee', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <strong style={{ fontSize: 15 }}>{exames.find(e => e.id === exameId)?.nome}</strong>
+              <button onClick={() => setAberto(false)} style={{ ...btnLink, fontSize: 20, color: '#888' }} aria-label="Fechar">×</button>
+            </div>
+            <div style={{ padding: '10px 18px', borderBottom: '1px solid #f0f0f0', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <input placeholder="Buscar aluno..." value={busca} onChange={e => setBusca(e.target.value)} style={estiloInput} />
+              <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
+                <button style={btnLink} onClick={() => marcarVarios(visiveis, true)}>Marcar todos</button>
+                <button style={btnLink} onClick={() => marcarVarios(visiveis, false)}>Desmarcar todos</button>
+                <button style={btnLink} onClick={() => { marcarVarios(visiveis, false); marcarVarios(pagos, true); }} disabled={!pagos.length}>Só quem pagou a taxa ({pagos.length})</button>
+              </div>
+            </div>
+            <div style={{ overflowY: 'auto', flex: 1 }}>
+              {erro && <p style={{ color: '#c62828', padding: '0 18px' }}>{erro}</p>}
+              {!erro && !candidatos && <p style={{ color: '#888', padding: '0 18px' }}>Carregando...</p>}
+              {candidatos && candidatos.length === 0 && <p style={{ color: '#888', padding: '0 18px' }}>Nenhum aluno indicado ou confirmado neste exame.</p>}
+              {visiveis.map(c => {
+                const [sit, cor] = SIT[c.taxa.situacao] || [c.taxa.situacao, '#888'];
+                return (
+                  <label key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 18px', borderBottom: '1px solid #f5f5f5', cursor: 'pointer', background: marcados.has(c.id) ? '#f1f8e9' : undefined }}>
+                    <input type="checkbox" checked={marcados.has(c.id)} onChange={() => alternar(c.id)} />
+                    <span style={{ flex: 1, fontSize: 13 }}>{c.nome}{c.externo ? <span style={{ color: '#888' }}> (externo)</span> : ''}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#555', minWidth: 100 }}>
+                      {c.faixa_pretendida && <span style={{ width: 10, height: 10, borderRadius: 2, background: corDaFaixa(c.faixa_pretendida.nome, c.faixa_pretendida.cor), border: '1px solid #ccc' }} />}
+                      {c.faixa_pretendida?.nome || '—'}
+                    </span>
+                    <span style={{ fontSize: 12, minWidth: 80, textAlign: 'right' }}>{moeda(c.taxa.devido)}</span>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: cor, minWidth: 64, textAlign: 'right' }}>{sit}</span>
+                  </label>
+                );
+              })}
+            </div>
+            <div style={{ padding: '12px 18px', borderTop: '1px solid #eee', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: 13, color: '#555' }}>{marcados.size} selecionado{marcados.size !== 1 ? 's' : ''}</span>
+              <button style={btnVerde} disabled={!marcados.size} onClick={gerar}>+ Gerar Relatório</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 // ─── Página principal ────────────────────────────────────────────────────────
 
 export default function Relatorios() {
@@ -419,6 +532,7 @@ export default function Relatorios() {
     { titulo: 'Frequência: % de Presença', node: <CardFrequenciaPercentual artes={artes} turmas={turmas} /> },
     { titulo: 'Exame de Faixa', node: <CardExameFaixa artes={artes} /> },
     { titulo: 'Financeiro: Pagamentos', node: <CardFinanceiro turmas={turmas} planos={planos} /> },
+    { titulo: 'Financeiro: Exame de Faixa', node: <CardFinanceiroExame artes={artes} /> },
     { titulo: 'Alunos sem Plano de Assinatura', node: <CardAlunosSemPlano /> },
     { titulo: 'Lista de Ex-Alunos', node: <CardAlunosSemTurma /> },
   ];

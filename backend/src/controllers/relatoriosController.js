@@ -4,8 +4,9 @@ const {
   Usuario, Turma, ArteMarcial, Faixa, MatriculaAluno, GraduacaoAluno,
   HorarioTurma, Sala, Aula, Chamada, AssinaturaAluno, PlanoMensalidade, CriterioGraduacao,
   Pagamento, Mensalidade, IndicacaoExame,
-  Exame, ExameParticipante,
+  Exame, ExameParticipante, ExamePagamento, ExamePedidoFaixa,
 } = require('../models');
+const { resumoFinanceiro, cent, real } = require('../utils/pagamentoExame');
 const { ehDonoDaTurma } = require('../middleware/autorizacao');
 const { dataLocalISO } = require('../utils/data');
 
@@ -653,7 +654,84 @@ const alunosSemTurma = async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Erro interno' }); }
 };
 
+// GET /api/relatorios/financeiro-exame?exame_id=&participante_ids=a,b&percentual=&base=taxa|taxa_faixa
+// Financeiro de um exame de faixa: taxas (e faixas compradas) devidas, pagas e
+// pendentes dos candidatos selecionados + o repasse (% sobre o recebido e
+// sobre o previsto). Sem participante_ids → todos os indicados/confirmados
+// (é o que a tela de seleção usa). Só admin.
+const financeiroExame = async (req, res) => {
+  try {
+    const escola_id = req.usuario.escola_id;
+    const exame = await Exame.findOne({
+      where: { id: req.query.exame_id || null, escola_id },
+      include: [{ model: ArteMarcial, attributes: ['id', 'nome'] }],
+    });
+    if (!exame) return res.status(404).json({ erro: 'Exame não encontrado' });
+    const percentual = Math.min(100, Math.max(0, Number(String(req.query.percentual || '0').replace(',', '.')) || 0));
+    const base = req.query.base === 'taxa_faixa' ? 'taxa_faixa' : 'taxa';
+    const selecionados = req.query.participante_ids
+      ? new Set(String(req.query.participante_ids).split(',').map((x) => x.trim()).filter(Boolean))
+      : null;
+
+    const participantes = await ExameParticipante.findAll({
+      where: { exame_id: exame.id, status_inscricao: ['indicado', 'confirmado'] },
+      include: [
+        { model: Usuario, as: 'Aluno', attributes: ['id', 'nome'] },
+        { model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor', 'ordem'] },
+        { model: ExamePagamento, as: 'Pagamentos' },
+        { model: ExamePedidoFaixa, as: 'PedidoFaixa' },
+      ],
+    });
+    const hoje = dataLocalISO(new Date());
+    const linhas = participantes
+      .filter((p) => !selecionados || selecionados.has(p.id))
+      .map((p) => {
+        const f = resumoFinanceiro(p, exame, hoje);
+        return {
+          id: p.id,
+          nome: p.Aluno?.nome || p.externo_nome || '—',
+          externo: !p.aluno_id,
+          status_inscricao: p.status_inscricao,
+          faixa_pretendida: p.FaixaPretendida ? { nome: p.FaixaPretendida.nome, cor: p.FaixaPretendida.cor, ordem: p.FaixaPretendida.ordem } : null,
+          isento: p.isento,
+          desconto: Number(p.desconto || 0),
+          taxa: f.taxa, valor_taxa: f.valor_taxa, faixa: f.faixa,
+          pagamentos: (p.Pagamentos || []).filter((x) => !x.estornado_em)
+            .map((x) => ({ id: x.id, data: x.data, referente: x.referente, forma: x.forma, valor: Number(x.valor) })),
+        };
+      })
+      .sort((a, b) => (a.faixa_pretendida?.ordem ?? 999) - (b.faixa_pretendida?.ordem ?? 999) || a.nome.localeCompare(b.nome, 'pt-BR'));
+
+    const soma = (fn) => real(linhas.reduce((s, l) => s + cent(fn(l)), 0));
+    const t = {
+      candidatos: linhas.length,
+      isentos: linhas.filter((l) => l.isento).length,
+      taxa: { previsto: soma((l) => l.taxa.devido), recebido: soma((l) => l.taxa.pago), pendente: soma((l) => l.taxa.saldo) },
+      faixa: { previsto: soma((l) => l.faixa.devido), recebido: soma((l) => l.faixa.pago), pendente: soma((l) => l.faixa.saldo) },
+    };
+    const baseRecebido = base === 'taxa' ? t.taxa.recebido : t.taxa.recebido + t.faixa.recebido;
+    const basePrevisto = base === 'taxa' ? t.taxa.previsto : t.taxa.previsto + t.faixa.previsto;
+    const pct = (v) => real(Math.round(cent(v) * percentual / 100));
+    const repasse = {
+      percentual, base,
+      base_recebido: baseRecebido, base_previsto: basePrevisto,
+      sobre_recebido: pct(baseRecebido), sobre_previsto: pct(basePrevisto),
+    };
+    for (const l of linhas) {
+      const b = base === 'taxa' ? l.taxa : { devido: l.taxa.devido + l.faixa.devido, pago: l.taxa.pago + l.faixa.pago };
+      l.repasse = { sobre_pago: pct(b.pago), sobre_devido: pct(b.devido) };
+    }
+    const pagamentos = linhas.flatMap((l) => l.pagamentos.map((p) => ({ ...p, aluno: l.nome })))
+      .sort((a, b) => a.data.localeCompare(b.data) || a.aluno.localeCompare(b.aluno, 'pt-BR'));
+
+    res.json({
+      exame: { id: exame.id, nome: exame.nome, data: exame.data, prazo_pagamento: exame.prazo_pagamento },
+      arte_marcial: exame.ArteMarcial, gerado_em: hoje, totais: t, repasse, candidatos: linhas, pagamentos,
+    });
+  } catch (e) { console.error(e); res.status(500).json({ erro: 'Erro interno' }); }
+};
+
 module.exports = {
   alunosPorGraduacao, alunosPorTurma, fichaCadastral, frequenciaTurma, frequenciaAluno, aniversariantes,
-  frequenciaPercentual, exameFaixa, relatorioFinanceiro, alunosSemPlano, alunosSemTurma,
+  frequenciaPercentual, exameFaixa, relatorioFinanceiro, alunosSemPlano, alunosSemTurma, financeiroExame,
 };
