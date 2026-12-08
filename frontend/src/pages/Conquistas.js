@@ -50,7 +50,9 @@ function ModalNovaConquista({ onFechar, onSalvo }) {
   useEffect(() => {
     axios.get('/conquistas/competicoes').then(r => setCompeticoes(r.data));
     axios.get('/artes-marciais').then(r => setArtes(r.data));
-    axios.get('/usuarios', { params: { role: 'aluno', ativo: 'todos' } }).then(r => setAlunos(r.data));
+    // Professores também competem (ex.: o próprio Fulvio) — entram na lista de atletas.
+    Promise.all(['aluno', 'professor'].map(role => axios.get('/usuarios', { params: { role, ativo: 'todos' } })))
+      .then(rs => setAlunos(rs.flatMap(r => r.data).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))));
   }, []);
 
   useEffect(() => {
@@ -98,14 +100,19 @@ function ModalNovaConquista({ onFechar, onSalvo }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div>
           <label style={{ fontSize: 12, display: 'block', marginBottom: 4 }}>Atleta *</label>
-          <input value={form.nome_atleta} onChange={e => setForm(f => ({ ...f, nome_atleta: e.target.value, aluno_id: '' }))}
+          <input value={form.nome_atleta} onChange={e => {
+              // Nome digitado/escolhido igual ao de um cadastro → vincula automaticamente.
+              const nome = e.target.value;
+              const iguais = alunos.filter(a => a.nome.trim().toLowerCase() === nome.trim().toLowerCase());
+              setForm(f => ({ ...f, nome_atleta: nome, aluno_id: iguais.length === 1 ? iguais[0].id : '' }));
+            }}
             style={estiloInput} placeholder="Nome do atleta" list="lista-alunos" />
           <datalist id="lista-alunos">
             {alunos.map(a => <option key={a.id} value={a.nome} />)}
           </datalist>
           <select value={form.aluno_id} onChange={e => selecionarAluno(e.target.value)} style={{ ...estiloInput, marginTop: 6 }}>
             <option value="">Sem vínculo com cadastro de Aluno (afastado/nome livre)</option>
-            {alunos.map(a => <option key={a.id} value={a.id}>{a.nome}{!a.ativo ? ' (inativo)' : ''}</option>)}
+            {alunos.map(a => <option key={a.id} value={a.id}>{a.nome}{a.role === 'professor' ? ' (professor)' : ''}{!a.ativo ? ' (inativo)' : ''}</option>)}
           </select>
         </div>
 
