@@ -4,7 +4,7 @@ const {
   Usuario, Turma, ArteMarcial, Faixa, MatriculaAluno, GraduacaoAluno,
   HorarioTurma, Sala, Aula, Chamada, AssinaturaAluno, PlanoMensalidade, CriterioGraduacao,
   Pagamento, Mensalidade, IndicacaoExame,
-  Exame, ExameParticipante, ExamePagamento, ExamePedidoFaixa,
+  Exame, ExameParticipante, ExamePagamento,
 } = require('../models');
 const { resumoFinanceiro, cent, real } = require('../utils/pagamentoExame');
 const { ehDonoDaTurma } = require('../middleware/autorizacao');
@@ -654,10 +654,10 @@ const alunosSemTurma = async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Erro interno' }); }
 };
 
-// GET /api/relatorios/financeiro-exame?exame_id=&participante_ids=a,b&percentual=&base=taxa|taxa_faixa
-// Financeiro de um exame de faixa: taxas (e faixas compradas) devidas, pagas e
-// pendentes dos candidatos selecionados + o repasse (% sobre o recebido e
-// sobre o previsto). Sem participante_ids → todos os indicados/confirmados
+// GET /api/relatorios/financeiro-exame?exame_id=&participante_ids=a,b&percentual=
+// Financeiro de um exame de faixa: só as TAXAS (venda de faixa fica de fora)
+// devidas, pagas e pendentes dos candidatos selecionados + o repasse (% sobre
+// o recebido e sobre o previsto). Sem participante_ids → todos os indicados/confirmados
 // (é o que a tela de seleção usa). Só admin.
 const financeiroExame = async (req, res) => {
   try {
@@ -668,7 +668,6 @@ const financeiroExame = async (req, res) => {
     });
     if (!exame) return res.status(404).json({ erro: 'Exame não encontrado' });
     const percentual = Math.min(100, Math.max(0, Number(String(req.query.percentual || '0').replace(',', '.')) || 0));
-    const base = req.query.base === 'taxa_faixa' ? 'taxa_faixa' : 'taxa';
     const selecionados = req.query.participante_ids
       ? new Set(String(req.query.participante_ids).split(',').map((x) => x.trim()).filter(Boolean))
       : null;
@@ -679,7 +678,6 @@ const financeiroExame = async (req, res) => {
         { model: Usuario, as: 'Aluno', attributes: ['id', 'nome'] },
         { model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor', 'ordem'] },
         { model: ExamePagamento, as: 'Pagamentos' },
-        { model: ExamePedidoFaixa, as: 'PedidoFaixa' },
       ],
     });
     const hoje = dataLocalISO(new Date());
@@ -695,9 +693,9 @@ const financeiroExame = async (req, res) => {
           faixa_pretendida: p.FaixaPretendida ? { nome: p.FaixaPretendida.nome, cor: p.FaixaPretendida.cor, ordem: p.FaixaPretendida.ordem } : null,
           isento: p.isento,
           desconto: Number(p.desconto || 0),
-          taxa: f.taxa, valor_taxa: f.valor_taxa, faixa: f.faixa,
-          pagamentos: (p.Pagamentos || []).filter((x) => !x.estornado_em)
-            .map((x) => ({ id: x.id, data: x.data, referente: x.referente, forma: x.forma, valor: Number(x.valor) })),
+          taxa: f.taxa, valor_taxa: f.valor_taxa,
+          pagamentos: (p.Pagamentos || []).filter((x) => !x.estornado_em && x.referente === 'taxa')
+            .map((x) => ({ id: x.id, data: x.data, forma: x.forma, valor: Number(x.valor) })),
         };
       })
       .sort((a, b) => (a.faixa_pretendida?.ordem ?? 999) - (b.faixa_pretendida?.ordem ?? 999) || a.nome.localeCompare(b.nome, 'pt-BR'));
@@ -707,19 +705,14 @@ const financeiroExame = async (req, res) => {
       candidatos: linhas.length,
       isentos: linhas.filter((l) => l.isento).length,
       taxa: { previsto: soma((l) => l.taxa.devido), recebido: soma((l) => l.taxa.pago), pendente: soma((l) => l.taxa.saldo) },
-      faixa: { previsto: soma((l) => l.faixa.devido), recebido: soma((l) => l.faixa.pago), pendente: soma((l) => l.faixa.saldo) },
     };
-    const baseRecebido = base === 'taxa' ? t.taxa.recebido : t.taxa.recebido + t.faixa.recebido;
-    const basePrevisto = base === 'taxa' ? t.taxa.previsto : t.taxa.previsto + t.faixa.previsto;
     const pct = (v) => real(Math.round(cent(v) * percentual / 100));
     const repasse = {
-      percentual, base,
-      base_recebido: baseRecebido, base_previsto: basePrevisto,
-      sobre_recebido: pct(baseRecebido), sobre_previsto: pct(basePrevisto),
+      percentual,
+      sobre_recebido: pct(t.taxa.recebido), sobre_previsto: pct(t.taxa.previsto),
     };
     for (const l of linhas) {
-      const b = base === 'taxa' ? l.taxa : { devido: l.taxa.devido + l.faixa.devido, pago: l.taxa.pago + l.faixa.pago };
-      l.repasse = { sobre_pago: pct(b.pago), sobre_devido: pct(b.devido) };
+      l.repasse = { sobre_pago: pct(l.taxa.pago), sobre_devido: pct(l.taxa.devido) };
     }
     const pagamentos = linhas.flatMap((l) => l.pagamentos.map((p) => ({ ...p, aluno: l.nome })))
       .sort((a, b) => a.data.localeCompare(b.data) || a.aluno.localeCompare(b.aluno, 'pt-BR'));

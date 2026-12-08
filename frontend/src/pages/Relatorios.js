@@ -400,7 +400,6 @@ function CardFinanceiroExame({ artes }) {
   const [exames, setExames] = useState([]);
   const [exameId, setExameId] = useState('');
   const [percentual, setPercentual] = useState('');
-  const [base, setBase] = useState('taxa');
   const [aberto, setAberto] = useState(false);
   const [candidatos, setCandidatos] = useState(null);
   const [erro, setErro] = useState('');
@@ -422,7 +421,7 @@ function CardFinanceiroExame({ artes }) {
   const pagos = visiveis.filter(c => c.taxa.situacao === 'pago');
   const gerar = () => {
     const ids = (candidatos || []).filter(c => marcados.has(c.id)).map(c => c.id);
-    abrirRelatorio('financeiro-exame', { exame_id: exameId, participante_ids: ids.join(','), percentual, base });
+    abrirRelatorio('financeiro-exame', { exame_id: exameId, participante_ids: ids.join(','), percentual });
   };
   const moeda = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const SIT = { pago: ['Pago', '#2e7d32'], parcial: ['Parcial', '#ef6c00'], pendente: ['Pendente', '#ef6c00'], atrasado: ['Atrasado', '#c62828'], isento: ['Isento', '#607d8b'], sem_taxa: ['Sem taxa', '#888'] };
@@ -449,14 +448,7 @@ function CardFinanceiroExame({ artes }) {
         <input type="number" min="0" max="100" step="0.01" placeholder="0" value={percentual}
           onChange={e => setPercentual(e.target.value)} style={estiloInput} />
       </div>
-      <div>
-        <span style={rotulo}>Repasse calculado sobre</span>
-        <div style={linhaRadio}>
-          <label><input type="radio" checked={base === 'taxa'} onChange={() => setBase('taxa')} /> Só as taxas</label>
-          <label><input type="radio" checked={base === 'taxa_faixa'} onChange={() => setBase('taxa_faixa')} /> Taxas + faixas</label>
-        </div>
-      </div>
-      <p style={{ fontSize: 12, color: '#888', margin: 0 }}>Taxas (e faixas compradas) devidas, pagas e pendentes dos candidatos escolhidos, com o valor a repassar sobre o recebido e sobre o previsto.</p>
+      <p style={{ fontSize: 12, color: '#888', margin: 0 }}>Taxas do exame devidas, pagas e pendentes dos candidatos escolhidos, com o valor a repassar sobre o recebido e sobre o previsto.</p>
       <button style={btnVerde} disabled={!exameId} onClick={abrir}>Selecionar alunos</button>
 
       {aberto && (

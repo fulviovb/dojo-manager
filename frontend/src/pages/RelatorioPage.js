@@ -457,10 +457,10 @@ function RelatorioFinanceiro({ dados }) {
   );
 }
 
-const SITUACAO_EXAME = { pago: ['Pago', '#2e7d32'], parcial: ['Parcial', '#ef6c00'], pendente: ['Pendente', '#ef6c00'], atrasado: ['Atrasado', '#c62828'], isento: ['Isento', '#607d8b'], sem_taxa: ['Sem taxa', '#888'], nao_pediu: ['—', '#aaa'] };
+const SITUACAO_EXAME = { pago: ['Pago', '#2e7d32'], parcial: ['Parcial', '#ef6c00'], pendente: ['Pendente', '#ef6c00'], atrasado: ['Atrasado', '#c62828'], isento: ['Isento', '#607d8b'], sem_taxa: ['Sem taxa', '#888'] };
 const FORMA = { pix: 'PIX', dinheiro: 'Dinheiro', cartao: 'Cartão', transferencia: 'Transferência' };
-const baseRepasseTexto = (r) => (r.base === 'taxa' ? 'taxas' : 'taxas + faixas');
 
+// Só taxas do exame — venda de faixa não entra neste relatório.
 async function exportarFinanceiroExameXLS(dados) {
   const { totais: t, repasse: r } = dados;
   const wb = new ExcelJS.Workbook();
@@ -469,19 +469,18 @@ async function exportarFinanceiroExameXLS(dados) {
     ['Financeiro: Exame de Faixa'],
     ['Exame', dados.exame.nome], ['Data do exame', formatData(dados.exame.data)], ['Programa marcial', dados.arte_marcial?.nome || ''],
     ['Candidatos no relatório', t.candidatos], [],
-    ['Taxas previstas', t.taxa.previsto], ['Taxas recebidas', t.taxa.recebido], ['Taxas pendentes', t.taxa.pendente],
-    ['Faixas previstas', t.faixa.previsto], ['Faixas recebidas', t.faixa.recebido], ['Faixas pendentes', t.faixa.pendente], [],
-    [`Repasse ${r.percentual}% (sobre ${baseRepasseTexto(r)})`], ['Sobre o recebido', r.sobre_recebido], ['Sobre o previsto', r.sobre_previsto],
+    ['Taxas previstas', t.taxa.previsto], ['Taxas recebidas', t.taxa.recebido], ['Taxas pendentes', t.taxa.pendente], [],
+    [`Repasse ${r.percentual}%`], ['Sobre o recebido', r.sobre_recebido], ['Sobre o previsto', r.sobre_previsto],
   ].forEach((l) => resumo.addRow(l));
   resumo.getColumn(1).width = 34; resumo.getColumn(2).width = 40;
   const cand = wb.addWorksheet('Candidatos');
-  cand.addRow(['Aluno', 'Faixa pretendida', 'Taxa devida', 'Taxa paga', 'Situação taxa', 'Faixa devida', 'Faixa paga', 'Repasse (recebido)', 'Repasse (previsto)']);
+  cand.addRow(['Aluno', 'Faixa pretendida', 'Taxa', 'Pago', 'Situação', 'Repasse (recebido)', 'Repasse (previsto)']);
   cand.getRow(1).font = { bold: true };
-  dados.candidatos.forEach((c) => cand.addRow([c.nome, c.faixa_pretendida?.nome || '', c.taxa.devido, c.taxa.pago, (SITUACAO_EXAME[c.taxa.situacao] || [c.taxa.situacao])[0], c.faixa.devido, c.faixa.pago, c.repasse.sobre_pago, c.repasse.sobre_devido]));
+  dados.candidatos.forEach((c) => cand.addRow([c.nome, c.faixa_pretendida?.nome || '', c.taxa.devido, c.taxa.pago, (SITUACAO_EXAME[c.taxa.situacao] || [c.taxa.situacao])[0], c.repasse.sobre_pago, c.repasse.sobre_devido]));
   cand.columns.forEach((c) => { c.width = 18; }); cand.getColumn(1).width = 36;
   const pg = wb.addWorksheet('Pagamentos');
-  pg.addRow(['Data', 'Aluno', 'Referente', 'Forma', 'Valor']); pg.getRow(1).font = { bold: true };
-  dados.pagamentos.forEach((p) => pg.addRow([formatData(p.data), p.aluno, p.referente === 'taxa' ? 'Taxa do exame' : 'Faixa', FORMA[p.forma] || p.forma, p.valor]));
+  pg.addRow(['Data', 'Aluno', 'Forma', 'Valor']); pg.getRow(1).font = { bold: true };
+  dados.pagamentos.forEach((p) => pg.addRow([formatData(p.data), p.aluno, FORMA[p.forma] || p.forma, p.valor]));
   pg.columns.forEach((c) => { c.width = 22; }); pg.getColumn(2).width = 36;
   const buffer = await wb.xlsx.writeBuffer();
   const url = URL.createObjectURL(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
@@ -490,7 +489,7 @@ async function exportarFinanceiroExameXLS(dados) {
 
 function RelatorioFinanceiroExame({ dados }) {
   const { totais: t, repasse: r } = dados;
-  const temFaixa = t.faixa.previsto > 0 || t.faixa.recebido > 0;
+  const num = { ...tdEstilo, textAlign: 'right', whiteSpace: 'nowrap' };
   return (
     <div>
       <div style={{ marginBottom: 12, fontSize: 13, color: '#555' }}>
@@ -504,20 +503,10 @@ function RelatorioFinanceiroExame({ dados }) {
         <IndicadorBox label="Taxas recebidas" value={formatarMoeda(t.taxa.recebido)} color="#2e7d32" />
         <IndicadorBox label="Taxas pendentes" value={formatarMoeda(t.taxa.pendente)} color="#c62828" />
       </div>
-      {temFaixa && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-          <IndicadorBox label="Faixas previstas" value={formatarMoeda(t.faixa.previsto)} color="#1565c0" />
-          <IndicadorBox label="Faixas recebidas" value={formatarMoeda(t.faixa.recebido)} color="#2e7d32" />
-          <IndicadorBox label="Faixas pendentes" value={formatarMoeda(t.faixa.pendente)} color="#c62828" />
-        </div>
-      )}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
         <IndicadorBox label={`Repasse ${r.percentual}% · sobre o recebido`} value={formatarMoeda(r.sobre_recebido)} color="#6a1b9a" />
         <IndicadorBox label={`Repasse ${r.percentual}% · sobre o previsto`} value={formatarMoeda(r.sobre_previsto)} color="#6a1b9a" />
       </div>
-      <p style={{ fontSize: 12, color: '#777', margin: '-12px 0 16px' }}>
-        Repasse calculado sobre {baseRepasseTexto(r)}: base recebida {formatarMoeda(r.base_recebido)} · base prevista {formatarMoeda(r.base_previsto)}.
-      </p>
 
       <h4 style={{ margin: '0 0 6px' }}>Candidatos</h4>
       <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 22 }}>
@@ -527,7 +516,6 @@ function RelatorioFinanceiroExame({ dados }) {
           <th style={{ ...thEstilo, textAlign: 'right' }}>Taxa</th>
           <th style={{ ...thEstilo, textAlign: 'right' }}>Pago</th>
           <th style={thEstilo}>Situação</th>
-          {temFaixa && <th style={{ ...thEstilo, textAlign: 'right' }}>Faixa paga</th>}
           <th style={{ ...thEstilo, textAlign: 'right' }}>Repasse</th>
         </tr></thead>
         <tbody>
@@ -537,21 +525,19 @@ function RelatorioFinanceiroExame({ dados }) {
               <tr key={c.id}>
                 <td style={tdEstilo}>{c.nome}{c.externo ? <span style={{ color: '#888' }}> (externo)</span> : ''}</td>
                 <td style={tdEstilo}><FaixaSwatch nome={c.faixa_pretendida?.nome} cor={c.faixa_pretendida?.cor} /></td>
-                <td style={{ ...tdEstilo, textAlign: 'right', whiteSpace: 'nowrap' }}>{formatarMoeda(c.taxa.devido)}</td>
-                <td style={{ ...tdEstilo, textAlign: 'right', whiteSpace: 'nowrap' }}>{formatarMoeda(c.taxa.pago)}</td>
+                <td style={num}>{formatarMoeda(c.taxa.devido)}</td>
+                <td style={num}>{formatarMoeda(c.taxa.pago)}</td>
                 <td style={{ ...tdEstilo, color: cor, fontWeight: 600, fontSize: 12 }}>{sit}</td>
-                {temFaixa && <td style={{ ...tdEstilo, textAlign: 'right', whiteSpace: 'nowrap' }}>{c.faixa.devido || c.faixa.pago ? formatarMoeda(c.faixa.pago) : '—'}</td>}
-                <td style={{ ...tdEstilo, textAlign: 'right', whiteSpace: 'nowrap' }} title={`Sobre o previsto: ${formatarMoeda(c.repasse.sobre_devido)}`}>{formatarMoeda(c.repasse.sobre_pago)}</td>
+                <td style={num} title={`Sobre o previsto: ${formatarMoeda(c.repasse.sobre_devido)}`}>{formatarMoeda(c.repasse.sobre_pago)}</td>
               </tr>
             );
           })}
           <tr style={{ fontWeight: 700 }}>
             <td style={tdEstilo} colSpan={2}>Total</td>
-            <td style={{ ...tdEstilo, textAlign: 'right', whiteSpace: 'nowrap' }}>{formatarMoeda(t.taxa.previsto)}</td>
-            <td style={{ ...tdEstilo, textAlign: 'right', whiteSpace: 'nowrap' }}>{formatarMoeda(t.taxa.recebido)}</td>
+            <td style={num}>{formatarMoeda(t.taxa.previsto)}</td>
+            <td style={num}>{formatarMoeda(t.taxa.recebido)}</td>
             <td style={tdEstilo} />
-            {temFaixa && <td style={{ ...tdEstilo, textAlign: 'right', whiteSpace: 'nowrap' }}>{formatarMoeda(t.faixa.recebido)}</td>}
-            <td style={{ ...tdEstilo, textAlign: 'right', whiteSpace: 'nowrap' }}>{formatarMoeda(r.sobre_recebido)}</td>
+            <td style={num}>{formatarMoeda(r.sobre_recebido)}</td>
           </tr>
         </tbody>
       </table>
@@ -559,18 +545,17 @@ function RelatorioFinanceiroExame({ dados }) {
       <h4 style={{ margin: '0 0 6px' }}>Pagamentos recebidos</h4>
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead><tr>
-          <th style={thEstilo}>Data</th><th style={thEstilo}>Aluno</th><th style={thEstilo}>Referente</th><th style={thEstilo}>Forma</th>
+          <th style={thEstilo}>Data</th><th style={thEstilo}>Aluno</th><th style={thEstilo}>Forma</th>
           <th style={{ ...thEstilo, textAlign: 'right' }}>Valor</th>
         </tr></thead>
         <tbody>
-          {dados.pagamentos.length === 0 && <tr><td colSpan={5} style={tdEstilo}>Nenhum pagamento registrado.</td></tr>}
+          {dados.pagamentos.length === 0 && <tr><td colSpan={4} style={tdEstilo}>Nenhum pagamento registrado.</td></tr>}
           {dados.pagamentos.map((p) => (
             <tr key={p.id}>
               <td style={{ ...tdEstilo, whiteSpace: 'nowrap' }}>{formatData(p.data)}</td>
               <td style={tdEstilo}>{p.aluno}</td>
-              <td style={tdEstilo}>{p.referente === 'taxa' ? 'Taxa do exame' : 'Faixa'}</td>
               <td style={tdEstilo}>{FORMA[p.forma] || p.forma}</td>
-              <td style={{ ...tdEstilo, textAlign: 'right', whiteSpace: 'nowrap' }}>{formatarMoeda(p.valor)}</td>
+              <td style={num}>{formatarMoeda(p.valor)}</td>
             </tr>
           ))}
         </tbody>

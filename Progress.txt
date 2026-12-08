@@ -1893,8 +1893,8 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
     do incentivo). Script 2026-12-nivel-internacional.js amplia o ENUM e
     reclassificou as 6 competições "Open".
 - [x] Relatório "Financeiro: Exame de Faixa" — 08/12/2026. Card em Relatórios:
-    arte + exame + % de repasse (sobre só taxas ou taxas + faixas) → lista
-    dos indicados/confirmados com checkbox → informativo com taxas/faixas
+    arte + exame + % de repasse (só taxas; venda de faixa fica fora) → lista
+    dos indicados/confirmados com checkbox → informativo com taxas
     previstas, recebidas e pendentes, repasse sobre o recebido e o previsto,
     tabela por candidato, pagamentos e exportação XLS.
     GET /api/relatorios/financeiro-exame (admin).
