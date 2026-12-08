@@ -31,6 +31,7 @@ const ContrapartidaIncentivo = require('./ContrapartidaIncentivo');
 const DespesaIncentivo = require('./DespesaIncentivo');
 const BolsaIncentivo = require('./BolsaIncentivo');
 const DespesaBolsaIncentivo = require('./DespesaBolsaIncentivo');
+const ReciboOnline = require('./ReciboOnline');
 const CredencialIncentivo = require('./CredencialIncentivo');
 const EntidadeFederativa = require('./EntidadeFederativa');
 const EsporteIncentivo = require('./EsporteIncentivo');
@@ -311,7 +312,7 @@ module.exports = {
   ExameParticipante, AvaliadorExame, AvaliacaoAluno, RespostaCriterio,
   Competicao, Conquista,
   ParticipanteIncentivo, DocumentoIncentivo, ContrapartidaIncentivo, DespesaIncentivo,
-  BolsaIncentivo, DespesaBolsaIncentivo,
+  BolsaIncentivo, DespesaBolsaIncentivo, ReciboOnline,
   CredencialIncentivo, EntidadeFederativa, EsporteIncentivo,
   ObjetivoIncentivo, CompeticaoPrevistaIncentivo, LocalTreinoIncentivo, LocalTreino,
   FichaEvolucaoInfantil, IndicacaoExame,

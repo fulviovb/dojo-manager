@@ -22,19 +22,55 @@ export function abrirImpressaoFtpk(numeros) {
 // "Inscrição do(a) atleta no IX Campeonato ..." → "IX Campeonato ..." (curto, para a tabela)
 const resumoReferente = (c) => (c.referente_prefixo.startsWith('Filiação') ? 'Filiação 2026' : c.referente_texto.replace(/^\s*(no|na)\s+/, '').split(',')[0]);
 
+function ResumoSync({ r, onFechar }) {
+  const linhas = [
+    r.novos > 0 && `${r.novos} recibo(s) novo(s) na cópia local`,
+    r.novos_validados.length > 0 && `✓ ${r.novos_validados.length} validado(s): ${r.novos_validados.join(', ')}`,
+    r.novos_recusados.length > 0 && `✕ ${r.novos_recusados.length} recusado(s): ${r.novos_recusados.join(', ')}`,
+    r.voltaram_pendente.length > 0 && `↺ ${r.voltaram_pendente.length} voltaram a pendente (texto corrigido, precisa validar de novo): ${r.voltaram_pendente.join(', ')}`,
+    r.integridade_falhou.length > 0 && `⚠ ${r.integridade_falhou.length} com conteúdo que não confere com a validação — não gravados: ${r.integridade_falhou.join(', ')}`,
+  ].filter(Boolean);
+  const alerta = r.integridade_falhou.length > 0;
+  return (
+    <div style={{ fontSize: 13, background: alerta ? '#fff3e0' : '#e8f5e9', border: `1px solid ${alerta ? '#ffcc80' : '#a5d6a7'}`, borderRadius: 4, padding: '8px 12px', marginBottom: 10, display: 'flex', gap: 10 }}>
+      <div style={{ flex: 1 }}>
+        <strong>Sincronizado às {new Date(r.sincronizado_em).toLocaleTimeString('pt-BR')}</strong> — {r.total} recibo(s) no satélite.
+        {linhas.length ? <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>{linhas.map((l) => <li key={l}>{l}</li>)}</ul> : ' Nenhuma mudança desde a última sincronização.'}
+      </div>
+      <button onClick={onFechar} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, color: '#666' }}>×</button>
+    </div>
+  );
+}
+
 export default function RecibosFtpk() {
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState('');
   const [filtro, setFiltro] = useState('todos');
   const [busca, setBusca] = useState('');
+  const [sincronizando, setSincronizando] = useState(false);
+  const [resultado, setResultado] = useState(null); // resumo da última sincronização
+  const [erroSync, setErroSync] = useState('');
 
+  // Lista a CÓPIA LOCAL (não depende do satélite estar no ar).
   const carregar = useCallback(() => {
     setErro('');
-    axios.get('/recibos-online')
+    return axios.get('/recibos-online')
       .then((r) => setDados(r.data))
       .catch((ex) => setErro(ex.response?.data?.erro || 'Não foi possível carregar os recibos.'));
   }, []);
   useEffect(() => { carregar(); }, [carregar]);
+
+  // Puxa do satélite o que foi validado/recusado e atualiza a cópia local.
+  const sincronizar = async () => {
+    setSincronizando(true); setErroSync(''); setResultado(null);
+    try {
+      const r = await axios.post('/recibos-online/sincronizar');
+      setResultado(r.data);
+      await carregar();
+    } catch (ex) {
+      setErroSync(ex.response?.data?.erro || 'Não foi possível sincronizar.');
+    } finally { setSincronizando(false); }
+  };
 
   if (erro) return <div style={{ ...cardEstilo, color: '#c62828' }}>{erro} <button onClick={carregar} style={{ ...btnCinza, marginLeft: 8 }}>Tentar de novo</button></div>;
   if (!dados) return <p style={{ color: '#888' }}>Carregando...</p>;
@@ -66,12 +102,21 @@ export default function RecibosFtpk() {
 
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 10, flexWrap: 'wrap' }}>
         <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="🔍 Filtrar por atleta" style={{ ...estiloInput, width: 260 }} />
-        <button onClick={carregar} style={btnCinza}>↻ Atualizar</button>
+        <button onClick={sincronizar} disabled={sincronizando} style={{ ...btnAzul, opacity: sincronizando ? 0.6 : 1 }}
+          title="Traz do satélite o que o tesoureiro validou ou recusou">
+          {sincronizando ? 'Sincronizando...' : '🔄 Sincronizar com o satélite'}
+        </button>
+        <span style={{ fontSize: 12, color: '#888' }}>
+          {dados.ultima_sincronizacao ? `Última sincronização: ${new Date(dados.ultima_sincronizacao).toLocaleString('pt-BR')}` : 'Nunca sincronizado'}
+        </span>
         <button onClick={() => abrirImpressaoFtpk(validadosVisiveis.map((r) => r.numero))} disabled={!validadosVisiveis.length}
           style={{ ...btnAzul, marginLeft: 'auto', opacity: validadosVisiveis.length ? 1 : 0.5 }}>
           🖨 Imprimir validados ({validadosVisiveis.length})
         </button>
       </div>
+
+      {erroSync && <div style={{ fontSize: 13, color: '#c62828', background: '#ffebee', border: '1px solid #f5c6c6', borderRadius: 4, padding: '8px 12px', marginBottom: 10 }}>✕ {erroSync} — a lista abaixo é a última cópia local.</div>}
+      {resultado && <ResumoSync r={resultado} onFechar={() => setResultado(null)} />}
 
       <div style={{ ...cardEstilo, padding: 0, overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 820 }}>
@@ -107,7 +152,7 @@ export default function RecibosFtpk() {
         </table>
       </div>
       <p style={{ fontSize: 12, color: '#888', marginTop: 10 }}>
-        A validação e a assinatura são feitas pelo tesoureiro em {String(dados.url_publica).replace(/^https?:\/\//, '')}/recibos. Recibos não validados só abrem como prévia, sem assinatura.
+        A validação e a assinatura são feitas pelo tesoureiro em {String(dados.url_publica).replace(/^https?:\/\//, '')}/recibos. Esta lista é a cópia guardada no sistema — clique em Sincronizar para trazer o que ele validou desde a última vez. Recibos não validados só abrem como prévia, sem assinatura.
       </p>
     </div>
   );

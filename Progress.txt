@@ -1867,6 +1867,13 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
     assinatura + carimbo; senão PRÉVIA; RECIBOS_ONLINE_SIMULACAO=1 marca
     SIMULAÇÃO). Satélite: modo AMBIENTE_TESTE (faixa vermelha) e
     /sync/recibos passa a trazer o conteúdo.
+- [x] Recibos FTPK: cópia local + botão "Sincronizar com o satélite" —
+    08/12/2026. Model ReciboOnline (recibos_online, único por escola+origem+
+    número; origem = URL do satélite, simulação não se mistura com produção).
+    POST /api/recibos-online/sincronizar puxa situação, código, trilha e
+    assinatura, confere o hash do conteúdo validado (não grava se não
+    confere) e registra mudanças no histórico; aba e impressão leem a cópia
+    local (funcionam com o satélite fora do ar).
 
 === NOTAS ===
 - Handoff: ~/escola-manager-discovery/handoffs/2026-05-19-escola-artes-marciais/handoff.md
