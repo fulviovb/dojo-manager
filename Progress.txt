@@ -1903,3 +1903,15 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
     aulas continua só no modal de seleção de alunos, para ajudar a escolher.
 [x] Relatório "Exame de Faixa" ordenado pela graduação pretendida (da mais
     baixa pra mais alta); empate pela faixa atual e depois pelo nome.
+[x] "📦 Baixar prestação" (ficha da bolsa) e "📦 Baixar prestações de <ano>"
+    (lista de bolsas): .zip com uma pasta por atleta — "00 - PRESTAÇÃO DE
+    CONTAS.txt" com todos os campos da tela de prestação do Sistema Incentivo
+    online prontos pra colar (modalidade, currículo, RESULTADO ALCANÇADO por
+    competição do ano, locais de treinamento agrupados por dia/horário,
+    relatório técnico, despesas por TIPO DE DESPESA com Ação | Cidade | Valor,
+    sub-total e total) + Comprovantes/ numerados na ordem da lista. Bloco
+    ATENÇÃO: despesas sem descrição/comprovante, cidade deduzida [conferir],
+    possíveis gastos repetidos, falta/excedente vs recebido.
+    GET /api/incentivo-esporte/bolsas/:id/pacote-prestacao e
+    /bolsas/pacote-prestacao?ano= (admin). Relatório técnico agora junta
+    competições cadastradas mais de uma vez (mesmo nome + cidade).

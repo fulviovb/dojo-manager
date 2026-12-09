@@ -105,7 +105,9 @@ function textoHorarios(itens) {
 function agruparCompeticoes(conquistas) {
   const porComp = new Map();
   for (const c of conquistas) {
-    const k = c.Competicao.id;
+    // Mesma competição cadastrada mais de uma vez (ex.: uma por prova do
+    // Mundial) vira um grupo só: chave por nome + cidade.
+    const k = `${String(c.Competicao.nome).toLowerCase().trim()}|${String(c.Competicao.cidade || '').toLowerCase().trim()}`;
     if (!porComp.has(k)) porComp.set(k, { competicao: c.Competicao, resultados: [] });
     porComp.get(k).resultados.push(c);
   }
@@ -146,17 +148,23 @@ function montarRelatorio({ esporte, horarios, recursos, ano, grupos }) {
   return comCidade.omitidos ? tentar(false) : comCidade;
 }
 
-async function montarRelatorioTecnico(bolsa) {
+// Projeto do atleta no Incentivo (o mais recente), pelo aluno ou pelo nome.
+async function participanteDaBolsa(bolsa) {
   const m = require('../models');
   const norm = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-  // Projeto do atleta no Incentivo (o mais recente): esporte e horários.
   const candidatos = await m.ParticipanteIncentivo.findAll({
     where: { escola_id: bolsa.escola_id, tipo_pessoa: 'atleta', [Op.or]: [...(bolsa.aluno_id ? [{ aluno_id: bolsa.aluno_id }] : []), { nome: bolsa.nome }] },
     include: [{ model: m.EsporteIncentivo, as: 'Esporte' }],
     order: [['created_at', 'DESC']],
   });
-  const participante = candidatos.find(p => bolsa.aluno_id && p.aluno_id === bolsa.aluno_id)
+  return candidatos.find(p => bolsa.aluno_id && p.aluno_id === bolsa.aluno_id)
     || candidatos.find(p => norm(p.nome) === norm(bolsa.nome)) || null;
+}
+
+async function montarRelatorioTecnico(bolsa) {
+  const m = require('../models');
+  // Projeto do atleta no Incentivo (o mais recente): esporte e horários.
+  const participante = await participanteDaBolsa(bolsa);
   let esporte = participante?.Esporte?.nome || null;
 
   const ou = [{ nome_atleta: bolsa.nome }];
@@ -202,4 +210,4 @@ async function montarRelatorioTecnico(bolsa) {
   };
 }
 
-module.exports = { montarRelatorioTecnico, LIMITE_RELATORIO, _test: { nomeCurto, textoHorarios, montarRelatorio } };
+module.exports = { montarRelatorioTecnico, participanteDaBolsa, horariosDe, prova, cidadeUf, LIMITE_RELATORIO, _test: { nomeCurto, textoHorarios, montarRelatorio } };

@@ -92,6 +92,34 @@ function CelulaVerba({ valor, resumo, fonte }) {
   );
 }
 
+// Pacote da prestação de contas (.zip: textos pra colar no Sistema Incentivo
+// online + comprovantes numerados). adapter 'fetch': o zip passa de 5 MiB e
+// o XHR do Chrome falha em downloads grandes.
+function BotaoBaixarPrestacao({ url, rotulo, titulo, disabled }) {
+  const [baixando, setBaixando] = useState(false);
+  const baixar = async () => {
+    setBaixando(true);
+    try {
+      const r = await axios.get(url, { responseType: 'blob', adapter: 'fetch' });
+      const nome = /filename="([^"]+)"/.exec(r.headers['content-disposition'] || '')?.[1] || 'Prestacao.zip';
+      const link = URL.createObjectURL(r.data);
+      const a = document.createElement('a');
+      a.href = link; a.download = nome;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(link), 10000);
+    } catch (ex) {
+      let msg = 'Erro ao baixar a prestação de contas';
+      try { msg = JSON.parse(await ex.response.data.text()).erro || msg; } catch { /* mantém genérica */ }
+      window.alert(msg);
+    } finally { setBaixando(false); }
+  };
+  return (
+    <button onClick={baixar} disabled={disabled || baixando} title={titulo} style={{ ...btnCinza, padding: '8px 14px' }}>
+      {baixando ? 'Montando…' : rotulo}
+    </button>
+  );
+}
+
 // Relatório de prestação de contas (página standalone em nova aba).
 function abrirRelatorio(params) {
   const qs = new URLSearchParams(Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v != null))).toString();
@@ -641,6 +669,8 @@ function FichaBolsa({ bolsaId, categorias, onFechar, onAlterado }) {
         </span>
         <button onClick={() => abrirRelatorio({ bolsa_id: bolsa.id })} style={{ ...btnCinza, marginLeft: 'auto' }}>📄 Relatório de prestação de contas</button>
         <button onClick={() => setRelatorioTecnico(true)} style={btnCinza}>📝 Relatório técnico</button>
+        <BotaoBaixarPrestacao url={`/incentivo-esporte/bolsas/${bolsa.id}/pacote-prestacao`} rotulo="📦 Baixar prestação"
+          titulo="Zip com todos os campos da prestação (técnica e de contas) prontos pra colar + comprovantes numerados" />
         <button onClick={() => setEditandoDados(true)} style={btnCinza}>Editar dados</button>
       </div>
 
@@ -793,6 +823,8 @@ export default function BolsasIncentivo() {
           title={termo ? 'Relatório dos atletas filtrados' : 'Relatório de todos os atletas do ano'}>
           📄 Relatório de prestação de contas{termo ? ` (${visiveis.length})` : ''}
         </button>
+        <BotaoBaixarPrestacao url={`/incentivo-esporte/bolsas/pacote-prestacao?ano=${ano}`} rotulo={`📦 Baixar prestações de ${ano}`} disabled={!visiveis.length}
+          titulo="Zip com uma pasta por atleta: campos da prestação prontos pra colar + comprovantes numerados" />
         <button onClick={() => setNova(true)} style={btnVerde}>+ Nova bolsa</button>
       </div>
 

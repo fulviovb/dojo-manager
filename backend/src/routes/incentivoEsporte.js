@@ -12,6 +12,7 @@ const contrato = require('../controllers/contratoConsultoriaController');
 const esportes = require('../controllers/esportesIncentivoController');
 const pacote = require('../controllers/pacoteProjetoController');
 const projeto = require('../controllers/projetoIncentivoController');
+const prestacao = require('../controllers/pacotePrestacaoController');
 const { RESULTADO_EVENTOS, CHECKLIST_ATLETA, CHECKLIST_TECNICO, CHECKLIST_PESSOA_JURIDICA, CATEGORIAS_DESPESA, TIPOS_CONTRAPARTIDA } = require('../constants/incentivoEsporte');
 const { anosValidosResultado } = require('../controllers/documentosIncentivoController');
 
@@ -103,8 +104,11 @@ router.delete('/despesas/:id', despesas.remover);
 router.get('/bolsas/anos', bolsas.listarAnos);
 router.post('/bolsas/ler-comprovante', bolsas.lerComprovante);
 router.get('/bolsas/relatorio', bolsas.relatorio);
+// Pacote da prestação de contas (textos pra colar + comprovantes numerados).
+router.get('/bolsas/pacote-prestacao', prestacao.baixarAno);
 router.get('/bolsas', bolsas.listar);
 router.get('/bolsas/:id/relatorio-tecnico', bolsas.relatorioTecnico);
+router.get('/bolsas/:id/pacote-prestacao', prestacao.baixarUma);
 router.get('/bolsas/:id', bolsas.buscar);
 router.post('/bolsas', bolsas.criar);
 router.put('/bolsas/:id', bolsas.atualizar);
