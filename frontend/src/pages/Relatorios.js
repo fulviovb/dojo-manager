@@ -341,7 +341,7 @@ function CardExameFaixa({ artes }) {
           {exames.filter(e => e.arte_marcial_id === arteId).map(e => <option key={e.id} value={e.id}>{e.nome}</option>)}
         </select>
       </div>
-      <p style={{ fontSize: 12, color: '#888', margin: 0 }}>Lista os alunos indicados ao próximo exame (botão "Indicar p/ exame" na tela do aluno): nome, idade, graduação atual e pretendida e aulas na faixa atual.</p>
+      <p style={{ fontSize: 12, color: '#888', margin: 0 }}>Lista os alunos indicados ao próximo exame (botão "Indicar p/ exame" na tela do aluno): nome, idade, graduação atual e pretendida.</p>
       <button style={btnVerde} disabled={!arteId} onClick={abrir}>Selecionar alunos</button>
 
       {aberto && (

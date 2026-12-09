@@ -331,10 +331,9 @@ function ExameFaixa({ dados }) {
           <th style={{ ...thEstilo, textAlign: 'center' }}>Idade</th>
           <th style={thEstilo}>Graduação atual</th>
           <th style={thEstilo}>Graduação pretendida</th>
-          <th style={{ ...thEstilo, textAlign: 'center' }}>Aulas na faixa atual</th>
         </tr></thead>
         <tbody>
-          {dados.alunos.length === 0 && <tr><td colSpan={6} style={tdEstilo}>Nenhum aluno selecionado.</td></tr>}
+          {dados.alunos.length === 0 && <tr><td colSpan={5} style={tdEstilo}>Nenhum aluno selecionado.</td></tr>}
           {dados.alunos.map((a, i) => (
             <tr key={a.id}>
               <td style={{ ...tdEstilo, color: '#888' }}>{i + 1}</td>
@@ -342,15 +341,10 @@ function ExameFaixa({ dados }) {
               <td style={centro}>{a.idade ?? '—'}</td>
               <td style={tdEstilo}><FaixaSwatch nome={a.faixa_atual?.nome} cor={a.faixa_atual?.cor} /></td>
               <td style={tdEstilo}>{a.faixa_pretendida ? <FaixaSwatch nome={a.faixa_pretendida.nome} cor={a.faixa_pretendida.cor} /> : '— (última faixa)'}</td>
-              <td style={centro}>
-                {a.aulas_na_faixa}
-                {a.min_aulas != null && <div style={{ fontSize: 11, color: a.aulas_na_faixa >= a.min_aulas ? '#2e7d32' : '#c62828' }}>mín. {a.min_aulas}</div>}
-              </td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p style={{ fontSize: 11, color: '#888', marginTop: 12 }}>Aulas na faixa atual: presenças em qualquer turma da arte marcial desde a data da graduação atual (inclui treinos extras).</p>
     </div>
   );
 }

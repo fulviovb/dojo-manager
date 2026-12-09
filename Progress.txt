@@ -1898,3 +1898,6 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
     previstas, recebidas e pendentes, repasse sobre o recebido e o previsto,
     tabela por candidato, pagamentos e exportação XLS.
     GET /api/relatorios/financeiro-exame (admin).
+[x] Relatório "Exame de Faixa": removida a coluna "Aulas na faixa atual" (o
+    relatório mostra nome, idade, graduação atual e pretendida). A contagem de
+    aulas continua só no modal de seleção de alunos, para ajudar a escolher.
