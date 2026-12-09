@@ -147,9 +147,63 @@ function interpretarNota(texto) {
   return { valor, data_emissao: data };
 }
 
-async function lerNotaFiscal(caminho) {
-  const { texto, metodo } = await extrairTexto(caminho);
-  return { ...interpretarNota(texto), metodo };
+// ── Tipo e número do documento ("Anexar Comprovante" da prefeitura) ───────
+// Ordem importa: NFS-e/NFC-e antes de "nota fiscal" genérica.
+const TIPOS = [
+  ['nota_fiscal_servico', /\bnfs-?e\b|nota\s+fiscal\s+(?:eletronica\s+)?de\s+servicos?|nota\s+fiscal\s+de\s+prestacao/],
+  ['cupom_fiscal', /\bnfc-?e\b|cupom\s+fiscal|nota\s+fiscal\s+de\s+consumidor/],
+  ['nota_fiscal', /\bdanfe\b|nota\s+fiscal/],
+  ['bilhete', /bilhete|cartao\s+de\s+embarque|e-?ticket|passagem\s+aerea|localizador/],
+  ['fatura', /\bfatura\b|\binvoice\b/],
+  ['recibo', /\brecibo\b|\breceipt\b/],
+];
+
+// Número: rótulo na mesma linha (valor logo depois) ou em cima (valor na
+// coluna de baixo, layout de DANFE/NFS-e). Nunca CNPJ/CPF, data, hora,
+// valor em R$ ou chave de acesso.
+const ROTULOS_NUMERO = [
+  /numero\s+da\s+nfs-?e/,
+  /numero\s+(?:da\s+)?nf-?e\b/,
+  /numero\s+do\s+(?:bilhete|recibo|documento|cupom|comprovante)/,
+  /identi\s?(?:f?i)?cacao\s+do\s+recibo/,
+  /\bnfc-?e\s*(?:n[o°º.]*|numero)/,
+  /(?<=serie\s{1,30})numero\b/,
+  /\b(?:recibo|nota\s+fiscal|cupom|fatura|invoice)\s*(?:n[o°º.]+|numero|number|#)/,
+  /\bnumero\s*:/,
+  /\bn[°º]\s*:?/,
+];
+
+const RE_TOKEN = /[A-Za-z0-9][A-Za-z0-9.\-/]*[A-Za-z0-9]/g;
+const naoENumero = (t, depois) => !/\d/.test(t) || t.length < 3
+  || /^\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}$/.test(t) || /^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/.test(t)
+  || /^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(t) || /^\d{1,2}:\d{2}/.test(t) || /^v\d/i.test(t)
+  || t.replace(/\D/g, '').length >= 30 || /^,\d{2}/.test(depois);
+
+function numerosNaLinha(linha, aPartirDe = 0) {
+  const out = [];
+  RE_TOKEN.lastIndex = 0;
+  let m;
+  while ((m = RE_TOKEN.exec(linha))) {
+    if (m.index < aPartirDe) continue;
+    // Mesma linha: só o que vem logo depois do rótulo (senão é outra coluna).
+    if (aPartirDe > 0 && m.index - aPartirDe > 30) break;
+    if (naoENumero(m[0], linha.slice(m.index + m[0].length))) continue;
+    out.push({ valor: m[0], col: m.index });
+  }
+  return out;
 }
 
-module.exports = { lerNotaFiscal, interpretarNota };
+function interpretarDocumento(texto) {
+  const t = semAcento(texto).toLowerCase();
+  const tipo = TIPOS.find(([, re]) => re.test(t))?.[0] || null;
+  const linhas = texto.split('\n').filter(l => l.trim());
+  const numero = buscarPorRotulos(linhas, ROTULOS_NUMERO, numerosNaLinha);
+  return { tipo_documento: tipo, numero_documento: numero };
+}
+
+async function lerNotaFiscal(caminho) {
+  const { texto, metodo } = await extrairTexto(caminho);
+  return { ...interpretarNota(texto), ...interpretarDocumento(texto), metodo };
+}
+
+module.exports = { lerNotaFiscal, interpretarNota, interpretarDocumento };

@@ -309,13 +309,14 @@ const criarDespesa = (req, res) => {
     try {
       const bolsa = await BolsaIncentivo.findOne({ where: { id: req.params.id, escola_id: req.usuario.escola_id } });
       if (!bolsa) { apagarArquivo(req.file && URL_BASE + req.file.filename); return res.status(404).json({ erro: 'Bolsa não encontrada' }); }
-      const { categoria, descricao, valor, data_despesa, prestado_contas, observacao } = req.body;
+      const { categoria, descricao, valor, data_despesa, prestado_contas, observacao, tipo_documento, numero_documento } = req.body;
       const erro = validarDespesa(bolsa, { data_despesa, valor }) || (!categoria && 'Informe a categoria');
       if (erro) { apagarArquivo(req.file && URL_BASE + req.file.filename); return res.status(400).json({ erro }); }
 
       const despesa = await DespesaBolsaIncentivo.create({
         escola_id: req.usuario.escola_id, bolsa_id: bolsa.id,
         categoria, descricao: descricao || null, valor: num(valor), data_despesa, observacao: observacao || null,
+        tipo_documento: tipo_documento || null, numero_documento: String(numero_documento || '').trim() || null,
         comprovante_url: req.file ? URL_BASE + req.file.filename : null,
         prestado_contas: bool(prestado_contas),
         data_prestado_contas: bool(prestado_contas) ? dataLocalISO() : null,
@@ -333,7 +334,7 @@ const atualizarDespesa = (req, res) => {
       const despesa = await buscarDespesa(req.params.despesaId, req.usuario.escola_id);
       if (!despesa) { apagarArquivo(novoArquivo); return res.status(404).json({ erro: 'Gasto não encontrado' }); }
 
-      const campos = ['categoria', 'descricao', 'valor', 'data_despesa', 'observacao'];
+      const campos = ['categoria', 'descricao', 'valor', 'data_despesa', 'observacao', 'tipo_documento', 'numero_documento'];
       const dados = {};
       campos.forEach(c => { if (req.body[c] !== undefined) dados[c] = req.body[c] === '' ? null : req.body[c]; });
       const final = { data_despesa: despesa.data_despesa, valor: despesa.valor, ...dados };

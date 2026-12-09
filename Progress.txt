@@ -1915,3 +1915,13 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
     GET /api/incentivo-esporte/bolsas/:id/pacote-prestacao e
     /bolsas/pacote-prestacao?ano= (admin). Relatório técnico agora junta
     competições cadastradas mais de uma vez (mesmo nome + cidade).
+[x] Campos do "Anexar Comprovante" da prefeitura: gasto de bolsa ganhou
+    tipo_documento (Nota Fiscal, NFS-e, Cupom Fiscal/NFC-e, Recibo, Fatura,
+    Bilhete/Passagem, Outro) e numero_documento (script
+    2026-12-despesa-bolsa-documento.js). A leitura do comprovante agora
+    sugere tipo e número (rótulo na linha ou coluna de baixo; ignora
+    CNPJ/CPF/data/valor); preenchidos em lote nos gastos existentes
+    (2026-12-despesa-bolsa-documento-preencher.js: 94 lidos, 26 recibos FTPK
+    pela observação). Pacote da prestação: por despesa, linha ANEXAR
+    COMPROVANTE (Data · Tipo · Número · Confirmar Valor); .jpeg vira .jpg;
+    alerta para arquivo > 4 MB ou fora de .jpg/.png/.pdf.

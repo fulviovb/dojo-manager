@@ -2,7 +2,11 @@ const fs = require('fs');
 const path = require('path');
 const PizZip = require('pizzip');
 const { BolsaIncentivo, DespesaBolsaIncentivo, Competicao } = require('../models');
-const { CATEGORIAS_DESPESA } = require('../constants/incentivoEsporte');
+const { CATEGORIAS_DESPESA, TIPOS_DOCUMENTO_DESPESA } = require('../constants/incentivoEsporte');
+
+// Limites do "Anexar Comprovante" da prefeitura.
+const LIMITE_ANEXO = 4 * 1024 * 1024;
+const FORMATOS_ANEXO = ['.jpg', '.png', '.pdf'];
 const { montarRelatorioTecnico, participanteDaBolsa, horariosDe, prova } = require('../utils/relatorioTecnico');
 const { montarFormulario, DIAS } = require('../utils/textoProjeto');
 const { caminhoDoArquivo } = require('./pacoteProjetoController');
@@ -109,6 +113,7 @@ async function montarPasta(zip, bolsa, pasta) {
   const linhasDespesa = [];
   let n = 0; let total = 0;
   const semComprovante = [];
+  const semTipoNumero = [];
   for (const cat of grupos) {
     const itens = declarar.filter(d => d.categoria === cat);
     linhasDespesa.push(`TIPO DE DESPESA: ${tipoDespesa(cat)}`);
@@ -120,16 +125,25 @@ async function montarPasta(zip, bolsa, pasta) {
       let anexo = 'SEM COMPROVANTE';
       const caminho = caminhoDoArquivo(d.comprovante_url);
       if (caminho && fs.existsSync(caminho)) {
-        anexo = `Comprovantes/${String(n).padStart(2, '0')} - ${nomeSeguro(acao, 60)} - ${moeda(d.valor).replace('R$ ', 'R$')}${path.extname(caminho).toLowerCase()}`;
+        // .jpeg vira .jpg (a prefeitura só aceita .jpg, .png e .pdf).
+        const ext = path.extname(caminho).toLowerCase().replace('.jpeg', '.jpg');
+        anexo = `Comprovantes/${String(n).padStart(2, '0')} - ${nomeSeguro(acao, 60)} - ${moeda(d.valor).replace('R$ ', 'R$')}${ext}`;
         zip.file(`${pasta}/${anexo}`, fs.readFileSync(caminho));
+        const tamanho = fs.statSync(caminho).size;
+        if (!FORMATOS_ANEXO.includes(ext)) atencao.push(`Despesa ${n}: arquivo ${ext} — a prefeitura só aceita .jpg, .png e .pdf; converta antes de anexar`);
+        if (tamanho > LIMITE_ANEXO) atencao.push(`Despesa ${n}: arquivo com ${(tamanho / 1048576).toFixed(1).replace('.', ',')} MB — o limite da prefeitura é 4 MB; reduza antes de anexar`);
       } else {
         if (d.comprovante_url) atencao.push(`Despesa ${n}: arquivo do comprovante não encontrado no servidor — envie de novo`);
         semComprovante.push(`${n}. ${acao} (${moeda(d.valor)})`);
       }
       linhasDespesa.push(`  ${String(n).padStart(2, '0')}. AÇÃO: ${acao}`);
       linhasDespesa.push(`      CIDADE: ${cidade}${conferir ? '  [conferir]' : ''}`);
-      linhasDespesa.push(`      VALOR: ${moeda(d.valor)}   (data ${dataBr(d.data_despesa)})`);
-      linhasDespesa.push(`      ANEXAR: ${anexo}`);
+      linhasDespesa.push(`      VALOR: ${moeda(d.valor)}`);
+      // Campos do "Anexar Comprovante".
+      const tipoDoc = TIPOS_DOCUMENTO_DESPESA.find(t => t.valor === d.tipo_documento)?.label;
+      linhasDespesa.push(`      ANEXAR COMPROVANTE → Data da Despesa: ${dataBr(d.data_despesa)} · Tipo de Documento: ${tipoDoc || '(informe)'} · Número do Documento: ${d.numero_documento || '(informe)'} · Confirmar Valor: ${moeda(d.valor).replace('R$ ', '')}`);
+      linhasDespesa.push(`      ARQUIVO: ${anexo}`);
+      if (anexo !== 'SEM COMPROVANTE' && (!d.tipo_documento || !d.numero_documento)) semTipoNumero.push(n);
       sub += Number(d.valor);
     }
     linhasDespesa.push(`  SUB-TOTAL: ${moeda(sub)}`, '');
@@ -143,6 +157,7 @@ async function montarPasta(zip, bolsa, pasta) {
   if (total > recebido + 0.005) atencao.push(`Lançado ${moeda(total)}, ${moeda(total - recebido)} além do recebido (${moeda(recebido)}) — o excedente não precisa ser declarado`);
   if (!tecnico.competicoes.length) atencao.push(`Nenhuma conquista de ${bolsa.ano} cadastrada — sem resultados para os objetivos`);
   if (tecnico.relatorio.length > tecnico.limite) atencao.push(`Relatório técnico com ${tecnico.relatorio.length} caracteres (limite ${tecnico.limite})`);
+  if (semTipoNumero.length) atencao.push(`Despesas ${semTipoNumero.join(', ')}: falta tipo e/ou número do documento — preencha na ficha da bolsa (Editar gasto)`);
   if (declarar.some(d => !d.descricao)) atencao.push('Há despesas sem descrição — o campo AÇÃO é obrigatório');
   if (declarar.some(d => cidadeDaDespesa(d, cidades).conferir)) atencao.push('Cidades marcadas [conferir] foram deduzidas — confira com a nota/recibo');
   // Possíveis lançamentos repetidos (mesma data, valor e descrição).
@@ -179,7 +194,7 @@ async function montarPasta(zip, bolsa, pasta) {
     '',
     `RELATÓRIO TÉCNICO (${tecnico.relatorio.length}/${tecnico.limite} caracteres):`,
     `  ${tecnico.relatorio}`,
-    '', SEP, 'PRESTAÇÃO DE CONTAS — DESPESAS (um "Adicionar" por item, depois "Anexar" o arquivo indicado)', SEP, '',
+    '', SEP, 'PRESTAÇÃO DE CONTAS — DESPESAS (um "Adicionar" por item; depois "Anexar" com os dados de ANEXAR COMPROVANTE)', SEP, '',
     ...linhasDespesa,
     '',
     `SEM COMPROVANTE (${semComprovante.length}):`,

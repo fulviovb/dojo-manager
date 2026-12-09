@@ -16,6 +16,9 @@ const DespesaBolsaIncentivo = sequelize.define('DespesaBolsaIncentivo', {
   valor: { type: DataTypes.DECIMAL(10, 2), allowNull: false },
   data_despesa: { type: DataTypes.DATEONLY, allowNull: false },
   comprovante_url: { type: DataTypes.STRING },
+  // "Anexar Comprovante" da prefeitura: TIPOS_DOCUMENTO_DESPESA + nº do documento.
+  tipo_documento: { type: DataTypes.STRING(40) },
+  numero_documento: { type: DataTypes.STRING(60) },
   prestado_contas: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
   data_prestado_contas: { type: DataTypes.DATEONLY },
   observacao: { type: DataTypes.TEXT },

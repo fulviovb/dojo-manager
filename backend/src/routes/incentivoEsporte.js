@@ -13,7 +13,7 @@ const esportes = require('../controllers/esportesIncentivoController');
 const pacote = require('../controllers/pacoteProjetoController');
 const projeto = require('../controllers/projetoIncentivoController');
 const prestacao = require('../controllers/pacotePrestacaoController');
-const { RESULTADO_EVENTOS, CHECKLIST_ATLETA, CHECKLIST_TECNICO, CHECKLIST_PESSOA_JURIDICA, CATEGORIAS_DESPESA, TIPOS_CONTRAPARTIDA } = require('../constants/incentivoEsporte');
+const { RESULTADO_EVENTOS, CHECKLIST_ATLETA, CHECKLIST_TECNICO, CHECKLIST_PESSOA_JURIDICA, CATEGORIAS_DESPESA, TIPOS_DOCUMENTO_DESPESA, TIPOS_CONTRAPARTIDA } = require('../constants/incentivoEsporte');
 const { anosValidosResultado } = require('../controllers/documentosIncentivoController');
 
 // Módulo sensível (dados pessoais + financeiro) — só admin, como Mensalidades.
@@ -22,7 +22,7 @@ router.use(autenticar, autorizarRole(['admin']));
 router.get('/catalogos', (req, res) => res.json({
   resultadoEventos: RESULTADO_EVENTOS, anosResultado: anosValidosResultado(),
   checklistAtleta: CHECKLIST_ATLETA, checklistTecnico: CHECKLIST_TECNICO, checklistPessoaJuridica: CHECKLIST_PESSOA_JURIDICA,
-  categoriasDespesa: CATEGORIAS_DESPESA, tiposContrapartida: TIPOS_CONTRAPARTIDA,
+  categoriasDespesa: CATEGORIAS_DESPESA, tiposDocumentoDespesa: TIPOS_DOCUMENTO_DESPESA, tiposContrapartida: TIPOS_CONTRAPARTIDA,
 }));
 
 router.get('/participantes', participantes.listar);

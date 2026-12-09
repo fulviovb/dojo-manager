@@ -234,6 +234,19 @@ async function lerComprovante(arquivo) {
 }
 const mesmoValor = (a, b) => Math.abs(parseFloat(a) - parseFloat(b)) < 0.005;
 
+// "Tipo de Documento" do Anexar Comprovante da prefeitura (espelho de
+// TIPOS_DOCUMENTO_DESPESA no backend).
+const TIPOS_DOCUMENTO = [
+  { valor: 'nota_fiscal', label: 'Nota Fiscal' },
+  { valor: 'nota_fiscal_servico', label: 'Nota Fiscal de Serviço (NFS-e)' },
+  { valor: 'cupom_fiscal', label: 'Cupom Fiscal (NFC-e)' },
+  { valor: 'recibo', label: 'Recibo' },
+  { valor: 'fatura', label: 'Fatura' },
+  { valor: 'bilhete', label: 'Bilhete / Passagem' },
+  { valor: 'outro', label: 'Outro' },
+];
+const tipoDocLabel = (v) => TIPOS_DOCUMENTO.find(t => t.valor === v)?.label || v;
+
 // Envia (ou troca) o comprovante de um gasto já lançado, direto da lista.
 // Lê o arquivo antes: se valor/data do comprovante diferem do lançado,
 // oferece corrigir o gasto.
@@ -248,6 +261,8 @@ function BotaoEnviarComprovante({ bolsaId, gasto, onEnviado, rotulo = '📎 Envi
       setEtapa('enviando');
       const fd = new FormData();
       fd.append('comprovante', arquivo);
+      if (!gasto.tipo_documento && lido.tipo_documento) fd.append('tipo_documento', lido.tipo_documento);
+      if (!gasto.numero_documento && lido.numero_documento) fd.append('numero_documento', lido.numero_documento);
       await axios.put(url, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
       const difValor = lido.valor != null && !mesmoValor(lido.valor, gasto.valor);
       const difData = lido.data_emissao && lido.data_emissao !== gasto.data_despesa;
@@ -362,6 +377,9 @@ function AvisoLeitura({ leitura, form, usar }) {
         Data de emissão: {leitura.data_emissao ? <strong>{formatData(leitura.data_emissao)}</strong> : <em>não encontrada</em>}
         {difData && <button type="button" style={linkUsar} onClick={() => usar('data_despesa', leitura.data_emissao)}>usar esta data</button>}
       </div>
+      {(leitura.tipo_documento || leitura.numero_documento) && (
+        <div>Documento: <strong>{[leitura.tipo_documento && tipoDocLabel(leitura.tipo_documento), leitura.numero_documento && `nº ${leitura.numero_documento}`].filter(Boolean).join(' ')}</strong></div>
+      )}
     </>
   ));
 }
@@ -369,8 +387,8 @@ function AvisoLeitura({ leitura, form, usar }) {
 function ModalGasto({ bolsa, gasto, categorias, onFechar, onSalvo }) {
   const temSup = bolsa.valor_suplementacao != null;
   const [form, setForm] = useState(() => gasto
-    ? { categoria: gasto.categoria, descricao: gasto.descricao || '', valor: gasto.valor, data_despesa: gasto.data_despesa, observacao: gasto.observacao || '', arquivo: null }
-    : { categoria: categorias[0]?.valor || '', descricao: '', valor: '', data_despesa: hojeISO(), observacao: '', arquivo: null });
+    ? { categoria: gasto.categoria, descricao: gasto.descricao || '', valor: gasto.valor, data_despesa: gasto.data_despesa, observacao: gasto.observacao || '', tipo_documento: gasto.tipo_documento || '', numero_documento: gasto.numero_documento || '', arquivo: null }
+    : { categoria: categorias[0]?.valor || '', descricao: '', valor: '', data_despesa: hojeISO(), observacao: '', tipo_documento: '', numero_documento: '', arquivo: null });
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [leitura, setLeitura] = useState(null); // null | { lendo } | resultado
@@ -392,6 +410,9 @@ function ModalGasto({ bolsa, gasto, categorias, onFechar, onSalvo }) {
     const preencherData = lido.data_emissao && (!gasto && !tocado.data_despesa);
     setForm(f => ({
       ...f,
+      // Tipo e número: preenche o que estiver vazio.
+      ...(lido.tipo_documento && !f.tipo_documento ? { tipo_documento: lido.tipo_documento } : {}),
+      ...(lido.numero_documento && !f.numero_documento ? { numero_documento: lido.numero_documento } : {}),
       ...(preencherValor ? { valor: lido.valor.toFixed(2) } : {}),
       ...(preencherData ? { data_despesa: lido.data_emissao } : {}),
     }));
@@ -453,6 +474,16 @@ function ModalGasto({ bolsa, gasto, categorias, onFechar, onSalvo }) {
               : <>📅 Dentro do período de execução — conta para a <strong>bolsa</strong>.</>}
           </div>
         ))}
+        <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ flex: 1 }}>
+            <label style={rotulo}>Tipo de documento</label>
+            <select value={form.tipo_documento} onChange={set('tipo_documento')} style={estiloInput}>
+              <option value="">—</option>
+              {TIPOS_DOCUMENTO.map(t => <option key={t.valor} value={t.valor}>{t.label}</option>)}
+            </select>
+          </div>
+          <div style={{ flex: 1 }}><label style={rotulo}>Número do documento</label><input value={form.numero_documento} onChange={set('numero_documento')} placeholder="Nº da nota / recibo" style={estiloInput} /></div>
+        </div>
         <div><label style={rotulo}>Observação</label><input value={form.observacao} onChange={set('observacao')} style={estiloInput} /></div>
         {erro && <div style={{ color: '#c62828', fontSize: 13 }}>{erro}</div>}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
@@ -728,6 +759,7 @@ function FichaBolsa({ bolsaId, categorias, onFechar, onAlterado }) {
                 <td style={{ ...td, padding: '8px 12px' }}>
                   <div>{catLabel(g.categoria)}</div>
                   {g.descricao && <div style={{ fontSize: 12, color: '#888' }}>{g.descricao}</div>}
+                  {(g.tipo_documento || g.numero_documento) && <div style={{ fontSize: 11, color: '#999' }}>{[g.tipo_documento && tipoDocLabel(g.tipo_documento), g.numero_documento && `nº ${g.numero_documento}`].filter(Boolean).join(' ')}</div>}
                 </td>
                 <td style={{ ...td, padding: '8px 12px', fontWeight: 700, whiteSpace: 'nowrap' }}>{formatarMoeda(g.valor)}</td>
                 <td style={{ ...td, padding: '8px 12px' }}>

@@ -124,6 +124,17 @@ const CATEGORIAS_DESPESA = [
   { valor: 'outras', label: 'Outras despesas previstas no edital' },
 ];
 
+// Tipo de Documento do "Anexar Comprovante" (prestação de contas da bolsa).
+const TIPOS_DOCUMENTO_DESPESA = [
+  { valor: 'nota_fiscal', label: 'Nota Fiscal' },
+  { valor: 'nota_fiscal_servico', label: 'Nota Fiscal de Serviço (NFS-e)' },
+  { valor: 'cupom_fiscal', label: 'Cupom Fiscal (NFC-e)' },
+  { valor: 'recibo', label: 'Recibo' },
+  { valor: 'fatura', label: 'Fatura' },
+  { valor: 'bilhete', label: 'Bilhete / Passagem' },
+  { valor: 'outro', label: 'Outro' },
+];
+
 const TIPOS_CONTRAPARTIDA = [
   { valor: 'campanha_doacao', label: 'Campanha de doação (alimentos, brinquedos, roupas)' },
   { valor: 'divulgacao_rede_social', label: 'Divulgação em rede social (@smeljpmc, #curitiba #incentivoesportecuritiba #incentivo)' },
@@ -322,4 +333,4 @@ function buscarItemChecklist(tipoPessoa, tipoDocumento) {
   return { ...checklist[ordemCanonica], ordemCanonica };
 }
 
-module.exports = { RESULTADO_EVENTOS, ITEM_CREDENCIAL, CHECKLIST_ATLETA, CHECKLIST_TECNICO, CHECKLIST_PESSOA_JURIDICA, checklistPorTipo, CATEGORIAS_DESPESA, TIPOS_CONTRAPARTIDA, ANEXOS, buscarItemChecklist };
+module.exports = { RESULTADO_EVENTOS, ITEM_CREDENCIAL, CHECKLIST_ATLETA, CHECKLIST_TECNICO, CHECKLIST_PESSOA_JURIDICA, checklistPorTipo, CATEGORIAS_DESPESA, TIPOS_DOCUMENTO_DESPESA, TIPOS_CONTRAPARTIDA, ANEXOS, buscarItemChecklist };
