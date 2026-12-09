@@ -366,10 +366,12 @@ const exameFaixa = async (req, res) => {
         min_aulas: criterio ? criterio.min_aulas : null,
       });
     }
-    // da graduação mais baixa pra mais alta (ordem da faixa); sem faixa no
-    // fim; empate por nome
-    const ordem = (a) => (a.faixa_atual ? a.faixa_atual.ordem : Infinity);
-    alunos.sort((a, b) => ordem(a) - ordem(b) || a.nome.localeCompare(b.nome, 'pt-BR'));
+    // pela graduação pretendida, da mais baixa pra mais alta (ordem da
+    // faixa); sem pretendida no fim; empate pela faixa atual e depois nome
+    const ordemFaixa = new Map(faixas.map((f) => [f.id, f.ordem]));
+    const pretendida = (a) => (a.faixa_pretendida ? ordemFaixa.get(a.faixa_pretendida.id) ?? Infinity : Infinity);
+    const atual = (a) => (a.faixa_atual ? a.faixa_atual.ordem : Infinity);
+    alunos.sort((a, b) => pretendida(a) - pretendida(b) || atual(a) - atual(b) || a.nome.localeCompare(b.nome, 'pt-BR'));
 
     res.json({ arte_marcial: arte, exame, gerado_em: hoje, alunos });
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Erro interno' }); }

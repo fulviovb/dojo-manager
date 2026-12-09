@@ -1901,3 +1901,5 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
 [x] Relatório "Exame de Faixa": removida a coluna "Aulas na faixa atual" (o
     relatório mostra nome, idade, graduação atual e pretendida). A contagem de
     aulas continua só no modal de seleção de alunos, para ajudar a escolher.
+[x] Relatório "Exame de Faixa" ordenado pela graduação pretendida (da mais
+    baixa pra mais alta); empate pela faixa atual e depois pelo nome.
