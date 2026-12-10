@@ -9,12 +9,25 @@ Uso:
   python3 -I recibos.py previa  <dados.json> <pasta>      gera PDFs sem assinatura (marca "PRÉVIA")
 
 config.json (ao lado deste arquivo, fora do git): {"url": "https://ftpk.duckdns.org", "api_key": "..."}
-O layout reproduz o modelo Recibo_Fulvio_Estadual-2025_0.006.pdf da FTPK.
+O layout reproduz o modelo Recibo_Fulvio_Estadual-2025_0.006.pdf da FTPK. Outra entidade (ex.: Associação
+Nataraja) usa o mesmo layout: o dados.json traz "emitente" (cabeçalho, logo, mandato) e, em vez de
+atletas × eventos, uma lista "recibos" já numerada. RECIBOS_CONFIG=config-nataraja.json aponta o satélite.
 """
 import sys, os, json, html, base64, hashlib, subprocess, shutil, unicodedata, urllib.request, datetime
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-LOGO = base64.b64encode(open(os.path.join(AQUI, 'logo-ftpk.jpg'), 'rb').read()).decode()
+EMITENTE_FTPK = {
+    'cabecalho': ['Rua Vereador Humberto Moacyr Schenna nº 621 A, Centro – Ibaiti / PR.', 'CNPJ: 23.792.086/0001-38',
+                  'E-mail: tesoureiroftpk@gmail.com', 'Fone: (43) 3546-3765'],
+    'logo': 'logo-ftpk.jpg', 'mandato': '2024-2027', 'sigla': 'FTPK',
+}
+
+def emitente(dados):
+    e = {**EMITENTE_FTPK, **(dados.get('emitente') or {})}
+    arq = os.path.join(AQUI, e['logo'])
+    mime = 'image/png' if arq.lower().endswith('.png') else 'image/jpeg'
+    e['logo_src'] = f"data:{mime};base64," + base64.b64encode(open(arq, 'rb').read()).decode()
+    return e
 CAMPOS = ['numero', 'nome', 'cpf', 'cidade', 'valor', 'valor_extenso', 'referente_prefixo', 'referente_texto', 'emissao']
 
 # ── Conteúdo ────────────────────────────────────────────────────────────
@@ -41,7 +54,15 @@ moeda = lambda v: f'{v:,}'.replace(',', '.') + ',00'
 sem_acento = lambda t: unicodedata.normalize('NFD', t).encode('ascii', 'ignore').decode()
 
 def montar(dados):
-    """Lista de recibos na ordem: por item (dados['ordem']), atletas em ordem alfabética."""
+    """Lista de recibos na ordem: por item (dados['ordem']), atletas em ordem alfabética.
+    Com dados['recibos'] (lista já numerada, com emissão própria), usa a lista como está."""
+    if 'recibos' in dados:
+        return [{
+            'numero': r['numero'], 'nome': r['nome'], 'cpf': r['cpf'], 'cidade': r['cidade'],
+            'valor': r['valor'], 'valor_extenso': f"{extenso(r['valor'])} Reais",
+            'referente_prefixo': r['prefixo'], 'referente_texto': r['texto'], 'emissao': r['emissao'],
+            '_arquivo': r['arquivo'],
+        } for r in dados['recibos']]
     seq, saida = dados['numero_inicial'], []
     for item in dados['ordem']:
         for a in sorted(dados['atletas'], key=lambda a: sem_acento(a['nome']).lower()):
@@ -85,7 +106,7 @@ body { font-family: Carlito, Calibri, sans-serif; color: #000 }
 .cab { left: 0; width: 842pt; top: 38.8pt; text-align: center; font-size: 12pt; line-height: 14.6pt }
 .mand { left: 49pt; top: 96pt; font-size: 12pt; font-weight: bold }
 .num { right: 67pt; top: 94.5pt; font-size: 12pt; font-weight: bold; background: #808080; padding: 1pt 0 }
-.logo { left: 37.5pt; top: 119.5pt; width: 74.5pt; height: 85.5pt }
+.logo { left: 37.5pt; top: 119.5pt; width: 74.5pt; height: 85.5pt; object-fit: contain }
 .tit { left: 177pt; top: 236pt; font-size: 28pt; font-weight: bold }
 .caixa { left: 324pt; top: 217pt; min-width: 108pt; white-space: nowrap; box-sizing: content-box; background: #808080; font-size: 28pt; font-weight: bold; line-height: 58pt; padding-top: 7.2pt; height: 50.8pt }
 .receb { left: 36pt; top: 290.2pt; font-family: 'Liberation Serif', 'Times New Roman', serif; font-size: 12pt; line-height: 15pt; width: 760pt }
@@ -107,12 +128,12 @@ body { font-family: Carlito, Calibri, sans-serif; color: #000 }
 
 e = html.escape
 
-def pagina(r, rodape, assinatura_b64=None, carimbo=None, previa=False):
+def pagina(r, rodape, emit, assinatura_b64=None, carimbo=None, previa=False):
     return f'''<section class="pg">
-<div class="cab">Rua Vereador Humberto Moacyr Schenna nº 621 A, Centro – Ibaiti / PR.<br>CNPJ: 23.792.086/0001-38<br>E-mail: tesoureiroftpk@gmail.com<br>Fone: (43) 3546-3765</div>
-<div class="mand">2024-2027</div>
+<div class="cab">{'<br>'.join(e(l) for l in emit['cabecalho'])}</div>
+<div class="mand">{e(emit.get('mandato') or '')}</div>
 <div class="num">RECIBO N°: {e(r['numero'])}</div>
-<img class="logo" src="data:image/jpeg;base64,{LOGO}">
+<img class="logo" src="{emit['logo_src']}">
 <div class="tit">RECIBO</div>
 <div class="caixa">R${moeda(r['valor'])}</div>
 <div class="receb"><b class="tr">Recebi (emos) de (a/o): </b><b class="nm">{e(r['nome'])}</b>, Morador (a) na cidade de {e(r['cidade'])} Paraná.<br>Inscrito sob o CPF:{e(r['cpf'])}</div>
@@ -165,6 +186,7 @@ def cmd_gerar(arq_dados, pasta, previa=False):
     dados = json.load(open(arq_dados))
     locais = {r['numero']: r for r in montar(dados)}
     rodape = dados['rodape']
+    emit = emitente(dados)
     gerados, pulados = [], []
     if previa:
         alvo = [(r, None) for r in locais.values()]
@@ -182,9 +204,9 @@ def cmd_gerar(arq_dados, pasta, previa=False):
         if v:
             carimbo = (f"Assinado eletronicamente por {v['signatario']['nome']} ({v['signatario']['cargo']}) em {fmt_data_hora(v['validacao']['em'])}"
                        f" · Código de verificação: {v['validacao']['codigo']} · Confira em {config()['url'].rstrip('/')}/recibos/verificar")
-            html_pg = pagina(r, rodape, v['assinatura_png_base64'], carimbo)
+            html_pg = pagina(r, rodape, emit, v['assinatura_png_base64'], carimbo)
         else:
-            html_pg = pagina(r, rodape, previa=True)
+            html_pg = pagina(r, rodape, emit, previa=True)
         if config().get('simulacao'):
             html_pg = html_pg.replace('</section>', '<div class="previa">SIMULAÇÃO</div></section>')
         destino = os.path.join(pasta, r['_arquivo'])

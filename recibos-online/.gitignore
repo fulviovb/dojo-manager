@@ -1,6 +1,7 @@
 node_modules
 data
 .env
-cliente/config.json
+cliente/config*.json
+cliente/__pycache__
 cliente/dados*.json
 simulacao

@@ -30,7 +30,11 @@ const pagina = (titulo, corpo, script = '') => `<!DOCTYPE html><html lang="pt-BR
 // AMBIENTE_TESTE=1: faixa vermelha em todas as páginas (instância de simulação).
 const faixaTeste = () => (process.env.AMBIENTE_TESTE === '1'
   ? '<div style="background:#c62828;color:#fff;text-align:center;font-weight:700;padding:6px;font-size:13px">SIMULAÇÃO — ambiente de teste, nada aqui tem validade</div>' : '');
-const topo = (sub = '') => `${faixaTeste()}<div class="topo"><b>Recibos FTPK</b><small>${esc(sub)}</small></div>`;
+// Uma instância por entidade emissora (FTPK, Associação Nataraja…):
+// ENTIDADE = sigla nos títulos; ENTIDADE_RECEBEDORA = como aparece no aviso ("a FTPK").
+const ENT = () => esc(process.env.ENTIDADE || 'FTPK');
+const RECEBEDORA = () => esc(process.env.ENTIDADE_RECEBEDORA || `a ${process.env.ENTIDADE || 'FTPK'}`);
+const topo = (sub = '') => `${faixaTeste()}<div class="topo"><b>Recibos ${ENT()}</b><small>${esc(sub)}</small></div>`;
 
 const JS_POST = `
 async function api(url, corpo, metodo){
@@ -41,7 +45,7 @@ async function api(url, corpo, metodo){
 }`;
 
 function login() {
-  return pagina('Entrar — Recibos FTPK', `${topo('Validação de recibos')}<div class="wrap"><div class="card" style="max-width:420px;margin:30px auto">
+  return pagina(`Entrar — Recibos ${ENT()}`, `${topo('Validação de recibos')}<div class="wrap"><div class="card" style="max-width:420px;margin:30px auto">
 <h1>Entrar</h1><form id="f"><label>Usuário</label><input name="login" autocomplete="username" autocapitalize="none" required>
 <label>Senha</label><input name="senha" type="password" autocomplete="current-password" required>
 <div style="margin-top:14px"><button class="azul" style="width:100%">Entrar</button></div><div class="erro" id="e"></div></form></div></div>`,
@@ -51,7 +55,7 @@ try{await api('/recibos/api/login',{login:f.get('login'),senha:f.get('senha')});
 }
 
 function convite(token) {
-  return pagina('Criar acesso — Recibos FTPK', `${topo('Criar acesso')}<div class="wrap"><div class="card" style="max-width:460px;margin:30px auto">
+  return pagina(`Criar acesso — Recibos ${ENT()}`, `${topo('Criar acesso')}<div class="wrap"><div class="card" style="max-width:460px;margin:30px auto">
 <h1>Criar seu acesso</h1><p style="font-size:14px;color:#555">Escolha um usuário e uma senha. <b>Só você vai saber a senha</b> — ela não é enviada a ninguém.</p>
 <form id="f"><label>Usuário (ex.: juliano)</label><input name="login" autocapitalize="none" autocomplete="username" required>
 <label>Senha (mínimo 8 caracteres)</label><input name="senha" type="password" autocomplete="new-password" required minlength="8">
@@ -64,10 +68,10 @@ try{await api('/recibos/api/convite/${encodeURIComponent(token)}',{login:f.get('
 }
 
 function painel() {
-  return pagina('Recibos FTPK', `${topo('')}<div class="wrap">
+  return pagina(`Recibos ${ENT()}`, `${topo('')}<div class="wrap">
 <div class="card" id="cardAssin"><h2>Sua assinatura</h2><div id="assinArea">Carregando...</div></div>
 <div class="card"><h2>Recibos</h2>
-<div class="aviso">Confira cada recibo. Ao clicar em <b>Validar</b>, você declara que a FTPK recebeu o valor descrito; o recibo é emitido com a sua assinatura e um código de verificação. Se algo estiver errado, clique em <b>Recusar</b> e explique.</div>
+<div class="aviso">Confira cada recibo. Ao clicar em <b>Validar</b>, você declara que ${RECEBEDORA()} recebeu o valor descrito; o recibo é emitido com a sua assinatura e um código de verificação. Se algo estiver errado, clique em <b>Recusar</b> e explique.</div>
 <div class="filtros" id="filtros" style="margin-top:12px"></div><div id="lista"></div></div>
 <div style="text-align:center;margin:20px"><button class="cinza" onclick="sair()">Sair</button></div></div>`,
   `${JS_POST}
@@ -153,7 +157,7 @@ function verificar(codigo, r, signatario, integro) {
 <p style="font-size:14px;margin-top:12px">Assinado eletronicamente por <b>${esc(signatario.nome)}</b> (${esc(signatario.cargo)}) em ${new Date(r.validacao.em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.</p>
 <p style="font-size:12px;color:#777;word-break:break-all">Hash SHA-256 do conteúdo: ${esc(r.hash)}</p>`;
   }
-  return pagina('Verificar recibo — FTPK', `${topo('Verificação de autenticidade')}<div class="wrap"><div class="card" style="max-width:640px;margin:20px auto">
+  return pagina(`Verificar recibo — ${ENT()}`, `${topo('Verificação de autenticidade')}<div class="wrap"><div class="card" style="max-width:640px;margin:20px auto">
 <h1>Verificar recibo</h1><form method="get" action="/recibos/verificar" style="display:flex;gap:8px;margin-bottom:14px">
 <input name="codigo" placeholder="Ex.: K7Q2-9FDX" value="${esc(codigo || '')}" autocapitalize="characters"><button class="azul">Verificar</button></form>${corpo}</div></div>`);
 }
