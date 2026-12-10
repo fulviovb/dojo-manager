@@ -1207,7 +1207,7 @@ export default function ParticipanteIncentivoDetalhe({ participanteId, onVoltar 
       await baixarDireto(`/incentivo-esporte/participantes/${participanteId}/pacote-projeto`);
     } catch (ex) {
       setErroPacote(`Erro ao baixar o projeto${ex.message ? ` — ${ex.message}` : ''}`);
-    } finally { setBaixandoPacote(false); }
+    } finally { setTimeout(() => setBaixandoPacote(false), 4000); }
   };
   const [carregando, setCarregando] = useState(true);
 

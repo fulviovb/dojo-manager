@@ -104,7 +104,7 @@ function BotaoBaixarPrestacao({ url, rotulo, titulo, disabled }) {
       await baixarDireto(url);
     } catch (ex) {
       window.alert(`Erro ao baixar a prestação de contas${ex.message ? ` — ${ex.message}` : ''}`);
-    } finally { setBaixando(false); }
+    } finally { setTimeout(() => setBaixando(false), 4000); } // o zip é montado na aba nova; evita clique duplo
   };
   return (
     <button onClick={baixar} disabled={disabled || baixando} title={titulo} style={{ ...btnCinza, padding: '8px 14px' }}>
