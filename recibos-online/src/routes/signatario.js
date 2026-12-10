@@ -36,10 +36,17 @@ router.post('/convite/:token', async (req, res) => {
   if (db.usuarios.some((u) => u.login === loginNorm)) return res.status(400).json({ erro: 'Esse usuário já existe — escolha outro' });
   const senha_hash = await bcrypt.hash(senha, 12);
   const id = crypto.randomUUID();
-  alterar((d) => {
+  // Confere de novo DENTRO da escrita: o bcrypt acima é assíncrono, e um
+  // clique duplo mandava dois pedidos que passavam juntos pela checagem
+  // (em 10/12/2026 isso criou duas contas "juliano").
+  const criada = alterar((d) => {
+    const c = d.convites.find((x) => x.token_hash === hashToken);
+    if (!c || c.usado_em || d.usuarios.some((u) => u.login === loginNorm)) return false;
     d.usuarios.push({ id, nome: convite.nome, cargo: convite.cargo, login: loginNorm, senha_hash, criado_em: new Date().toISOString() });
-    d.convites.find((c) => c.token_hash === hashToken).usado_em = new Date().toISOString();
+    c.usado_em = new Date().toISOString();
+    return true;
   });
+  if (!criada) return res.status(400).json({ erro: 'Convite já usado — entre com seu usuário e senha' });
   auditar({ evento: 'conta_criada', usuario_id: id, login: loginNorm, ip, ua: req.headers['user-agent'] });
   res.setHeader('Set-Cookie', S.cookieSessao(S.assinarSessao(id), S.DURACAO_MS / 1000));
   res.json({ ok: true });
