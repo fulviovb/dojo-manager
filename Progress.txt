@@ -1965,3 +1965,7 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
 
 ## 2026-12-10 — Filtro por tipo de despesa na ficha da bolsa
 - [x] Ficha individual da bolsa recebida: filtro "tipo de despesa" (só as categorias com gasto, com a quantidade), combinável com o filtro "conta para"; mostra quantidade e total do que está filtrado, com "limpar". O visualizador de comprovantes segue o filtro.
+
+## 2026-12-10 — Recibos Nataraja vinculados aos gastos
+- [x] Os 7 recibos da Nataraja (1/2026 a 7/2026, taxa do exame de 13/12) validados pelo tesoureiro foram anexados como comprovante ao gasto "Taxa de exame de faixa" de cada bolsista (tipo recibo, nº N/2026, código de verificação na observação).
+- [x] Recibo FTPK 0.0090 (Sandra, exame 1º DAN, R$ 1.500) enviado ao satélite, pendente de validação; a bolsa dela ainda não tem o gasto do exame.
