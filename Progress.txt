@@ -1972,3 +1972,8 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
 
 ## 2026-12-10 — Download de prestação/projeto direto pelo navegador
 - [x] "Erro ao baixar a prestação de contas": o zip da Isabele (19 MB) caía no Chrome (net::ERR_FAILED) quando lido pela página via fetch/XHR, de forma intermitente acima de ~12 MB; o servidor entregava certo. Agora os downloads de prestação (individual e do ano) e do projeto usam ticket de 60 s (POST /api/downloads/ticket, amarrado ao caminho exato, só GET, não serve como token de sessão) e o navegador baixa direto pro disco.
+
+## 2026-12-10 — Prints de divulgação na bolsa recebida
+- [x] Ficha da bolsa: seção "Divulgação e contrapartidas" — envio de vários prints de uma vez (postagem em rede social, bandeira/patch, campanha de doação) com data, rede, evento e link; miniaturas com visualizador; aviso quando falta print de rede social (Art. 38 §1º III).
+- [x] Pacote da prestação: pasta "Divulgação" com os prints numerados + seção no TXT (lista, lembrete das marcações obrigatórias, alertas de formato/tamanho da prefeitura).
+- Model DivulgacaoBolsaIncentivo (tabela divulgacoes_bolsa_incentivo), rotas /bolsas/:id/divulgacoes.

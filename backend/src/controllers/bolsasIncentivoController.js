@@ -2,7 +2,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const { v4: uuidv4 } = require('uuid');
-const { BolsaIncentivo, DespesaBolsaIncentivo, Usuario, Escola, ParticipanteIncentivo } = require('../models');
+const { BolsaIncentivo, DespesaBolsaIncentivo, DivulgacaoBolsaIncentivo, Usuario, Escola, ParticipanteIncentivo } = require('../models');
 const { Op } = require('sequelize');
 const { CATEGORIAS_DESPESA } = require('../constants/incentivoEsporte');
 const { dataLocalISO } = require('../utils/data');
@@ -262,6 +262,9 @@ const remover = async (req, res) => {
     const bolsa = await buscarBolsa(req.params.id, req.usuario.escola_id);
     if (!bolsa) return res.status(404).json({ erro: 'Bolsa não encontrada' });
     if (bolsa.Despesas.length) return res.status(400).json({ erro: 'Há gastos lançados nesta bolsa — remova-os antes' });
+    if (await DivulgacaoBolsaIncentivo.count({ where: { bolsa_id: bolsa.id, escola_id: req.usuario.escola_id } })) {
+      return res.status(400).json({ erro: 'Há prints de divulgação nesta bolsa — remova-os antes' });
+    }
     await bolsa.destroy();
     res.json({ mensagem: 'Bolsa removida' });
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Erro interno' }); }

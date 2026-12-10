@@ -645,6 +645,114 @@ function ModalRelatorioTecnico({ bolsa, onFechar }) {
   );
 }
 
+// ── Divulgação / contrapartidas da bolsa ────────────────────────────────────
+// Prints da postagem em rede social (Art. 37 §2º e Art. 38 §1º III da Res.
+// CIE 005/2025), fotos de bandeira/patch e campanhas. Entram no pacote da
+// prestação, numerados na pasta "Divulgação".
+const TIPOS_DIVULGACAO = [
+  { valor: 'divulgacao_rede_social', label: 'Postagem em rede social' },
+  { valor: 'exposicao_banner', label: 'Bandeira / banner / patch' },
+  { valor: 'campanha_doacao', label: 'Campanha de doação' },
+];
+const REDES = ['Instagram', 'Facebook', 'TikTok', 'YouTube', 'X / Twitter', 'Outra'];
+
+function SecaoDivulgacao({ bolsaId }) {
+  const [lista, setLista] = useState([]);
+  const [form, setForm] = useState(null); // null fechado
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState('');
+  const [vendo, setVendo] = useState(null);
+
+  const carregar = useCallback(() => {
+    axios.get(`/incentivo-esporte/bolsas/${bolsaId}/divulgacoes`).then(r => setLista(r.data));
+  }, [bolsaId]);
+  useEffect(() => { carregar(); }, [carregar]);
+
+  const abrir = () => { setErro(''); setForm({ tipo: 'divulgacao_rede_social', data: hojeISO(), rede: 'Instagram', link: '', descricao: '', arquivos: [] }); };
+  const set = (c) => (e) => setForm(f => ({ ...f, [c]: e.target.value }));
+  const enviar = async () => {
+    if (!form.arquivos.length) { setErro('Escolha ao menos um print'); return; }
+    setEnviando(true); setErro('');
+    try {
+      const fd = new FormData();
+      ['tipo', 'data', 'rede', 'link', 'descricao'].forEach(c => fd.append(c, form.tipo === 'divulgacao_rede_social' || (c !== 'rede' && c !== 'link') ? form[c] : ''));
+      form.arquivos.forEach(a => fd.append('arquivos', a));
+      await axios.post(`/incentivo-esporte/bolsas/${bolsaId}/divulgacoes`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      setForm(null); carregar();
+    } catch (ex) { setErro(ex.response?.data?.erro || 'Erro ao enviar'); }
+    finally { setEnviando(false); }
+  };
+  const remover = async (d) => {
+    if (!window.confirm('Remover este print?')) return;
+    await axios.delete(`/incentivo-esporte/bolsas/${bolsaId}/divulgacoes/${d.id}`);
+    carregar();
+  };
+  const tipoLabel = (v) => TIPOS_DIVULGACAO.find(t => t.valor === v)?.label || v;
+  const itens = lista.map(d => ({
+    url: urlArquivo(d.arquivo_url),
+    titulo: [tipoLabel(d.tipo), d.data && formatData(d.data), d.rede].filter(Boolean).join(' · '),
+    subtitulo: [d.descricao, d.link].filter(Boolean).join(' — '),
+  }));
+  const qtdRede = lista.filter(d => d.tipo === 'divulgacao_rede_social').length;
+
+  return (
+    <div style={{ marginTop: 22 }}>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6, flexWrap: 'wrap' }}>
+        <strong style={{ fontSize: 14 }}>Divulgação e contrapartidas ({lista.length})</strong>
+        {qtdRede === 0 && <span style={{ fontSize: 12, color: '#8d6e00', background: '#fffde7', border: '1px solid #f9e08a', borderRadius: 10, padding: '2px 8px' }}>⚠ nenhum print de rede social</span>}
+        {!form && <button onClick={abrir} style={{ ...btnVerde, marginLeft: 'auto' }}>+ Enviar prints</button>}
+      </div>
+      <div style={{ fontSize: 12, color: '#777', marginBottom: 10 }}>
+        A postagem deve mostrar o perfil do atleta, ele(a) no evento, o brasão da Prefeitura, o local e marcar
+        {' '}<b>@smeljpmc #curitiba #incentivoesportecuritiba #incentivo</b>. Os prints entram no pacote da prestação (pasta Divulgação).
+      </div>
+
+      {form && (
+        <div style={{ border: '1px solid #e0e0e0', borderRadius: 6, padding: 12, marginBottom: 12, display: 'grid', gap: 8 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <div style={{ flex: '1 1 200px' }}><label style={rotulo}>Tipo</label>
+              <select value={form.tipo} onChange={set('tipo')} style={estiloInput}>{TIPOS_DIVULGACAO.map(t => <option key={t.valor} value={t.valor}>{t.label}</option>)}</select></div>
+            <div style={{ flex: '0 1 160px' }}><label style={rotulo}>Data da postagem</label><input type="date" value={form.data} onChange={set('data')} style={estiloInput} /></div>
+            {form.tipo === 'divulgacao_rede_social' && (
+              <div style={{ flex: '0 1 160px' }}><label style={rotulo}>Rede</label>
+                <select value={form.rede} onChange={set('rede')} style={estiloInput}>{REDES.map(r => <option key={r}>{r}</option>)}</select></div>
+            )}
+          </div>
+          <div><label style={rotulo}>Evento / assunto (ex.: Campeonato Brasileiro — João Pessoa)</label><input value={form.descricao} onChange={set('descricao')} maxLength={255} style={estiloInput} /></div>
+          {form.tipo === 'divulgacao_rede_social' && (
+            <div><label style={rotulo}>Link da postagem (opcional)</label><input value={form.link} onChange={set('link')} maxLength={500} placeholder="https://www.instagram.com/p/…" style={estiloInput} /></div>
+          )}
+          <div><label style={rotulo}>Prints (JPG, PNG ou PDF — pode escolher vários)</label>
+            <input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e => setForm(f => ({ ...f, arquivos: [...e.target.files] }))} />
+            {form.arquivos.length > 0 && <span style={{ fontSize: 12, color: '#555', marginLeft: 8 }}>{form.arquivos.length} arquivo(s)</span>}</div>
+          {erro && <div style={{ color: '#c62828', fontSize: 13 }}>{erro}</div>}
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+            <button onClick={() => setForm(null)} style={btnCinza}>Cancelar</button>
+            <button onClick={enviar} disabled={enviando} style={btnVerde}>{enviando ? 'Enviando…' : 'Salvar'}</button>
+          </div>
+        </div>
+      )}
+
+      {lista.length === 0 && !form && <div style={{ padding: 18, textAlign: 'center', color: '#aaa', fontSize: 13, border: '1px dashed #ddd', borderRadius: 6 }}>Nenhum print enviado.</div>}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+        {lista.map((d, i) => (
+          <div key={d.id} style={{ width: 150, border: '1px solid #eee', borderRadius: 6, padding: 8, fontSize: 12 }}>
+            <Miniatura url={urlArquivo(d.arquivo_url)} onClick={() => setVendo(i)} tamanho={132} />
+            <div style={{ fontWeight: 600, marginTop: 6 }}>{tipoLabel(d.tipo)}</div>
+            <div style={{ color: '#777' }}>{[d.data && formatData(d.data), d.rede].filter(Boolean).join(' · ')}</div>
+            {d.descricao && <div style={{ color: '#555', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={d.descricao}>{d.descricao}</div>}
+            <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+              {d.link && <a href={d.link} target="_blank" rel="noreferrer" style={{ fontSize: 12 }}>postagem ↗</a>}
+              <button onClick={() => remover(d)} style={{ ...btnPerigo, marginLeft: 'auto', padding: '2px 8px' }}>✕</button>
+            </div>
+          </div>
+        ))}
+      </div>
+      {vendo !== null && itens.length > 0 && <VisualizadorComprovante itens={itens} inicial={Math.min(vendo, itens.length - 1)} onFechar={() => setVendo(null)} />}
+    </div>
+  );
+}
+
 function FichaBolsa({ bolsaId, categorias, onFechar, onAlterado }) {
   const [bolsa, setBolsa] = useState(null);
   const [editandoDados, setEditandoDados] = useState(false);
@@ -796,6 +904,8 @@ function FichaBolsa({ bolsaId, categorias, onFechar, onAlterado }) {
           </tbody>
         </table>
       </div>
+
+      <SecaoDivulgacao bolsaId={bolsaId} />
 
       {vendo !== null && itensVisualizador.length > 0 && (
         <VisualizadorComprovante itens={itensVisualizador} inicial={Math.min(vendo, itensVisualizador.length - 1)} onFechar={() => setVendo(null)} />

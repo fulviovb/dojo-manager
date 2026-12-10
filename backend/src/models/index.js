@@ -31,6 +31,7 @@ const ContrapartidaIncentivo = require('./ContrapartidaIncentivo');
 const DespesaIncentivo = require('./DespesaIncentivo');
 const BolsaIncentivo = require('./BolsaIncentivo');
 const DespesaBolsaIncentivo = require('./DespesaBolsaIncentivo');
+const DivulgacaoBolsaIncentivo = require('./DivulgacaoBolsaIncentivo');
 const ReciboOnline = require('./ReciboOnline');
 const CredencialIncentivo = require('./CredencialIncentivo');
 const EntidadeFederativa = require('./EntidadeFederativa');
@@ -283,6 +284,8 @@ FichaEvolucaoInfantil.belongsTo(Turma, { foreignKey: 'turma_id', onDelete: 'REST
 BolsaIncentivo.belongsTo(Usuario, { foreignKey: 'aluno_id', as: 'Aluno', onDelete: 'SET NULL' });
 BolsaIncentivo.hasMany(DespesaBolsaIncentivo, { foreignKey: 'bolsa_id', as: 'Despesas', onDelete: 'RESTRICT' });
 DespesaBolsaIncentivo.belongsTo(BolsaIncentivo, { foreignKey: 'bolsa_id', onDelete: 'RESTRICT' });
+BolsaIncentivo.hasMany(DivulgacaoBolsaIncentivo, { foreignKey: 'bolsa_id', as: 'Divulgacoes', onDelete: 'RESTRICT' });
+DivulgacaoBolsaIncentivo.belongsTo(BolsaIncentivo, { foreignKey: 'bolsa_id', onDelete: 'RESTRICT' });
 
 // Indicação ao próximo exame de faixa (sinalizada na tela do aluno).
 // constraints: false — sem FK no banco, então nada de ON DELETE CASCADE
@@ -312,7 +315,7 @@ module.exports = {
   ExameParticipante, AvaliadorExame, AvaliacaoAluno, RespostaCriterio,
   Competicao, Conquista,
   ParticipanteIncentivo, DocumentoIncentivo, ContrapartidaIncentivo, DespesaIncentivo,
-  BolsaIncentivo, DespesaBolsaIncentivo, ReciboOnline,
+  BolsaIncentivo, DespesaBolsaIncentivo, DivulgacaoBolsaIncentivo, ReciboOnline,
   CredencialIncentivo, EntidadeFederativa, EsporteIncentivo,
   ObjetivoIncentivo, CompeticaoPrevistaIncentivo, LocalTreinoIncentivo, LocalTreino,
   FichaEvolucaoInfantil, IndicacaoExame,

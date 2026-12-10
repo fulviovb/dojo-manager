@@ -1,8 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 const PizZip = require('pizzip');
-const { BolsaIncentivo, DespesaBolsaIncentivo, Competicao } = require('../models');
-const { CATEGORIAS_DESPESA, TIPOS_DOCUMENTO_DESPESA } = require('../constants/incentivoEsporte');
+const { BolsaIncentivo, DespesaBolsaIncentivo, DivulgacaoBolsaIncentivo, Competicao } = require('../models');
+const { CATEGORIAS_DESPESA, TIPOS_DOCUMENTO_DESPESA, TIPOS_CONTRAPARTIDA } = require('../constants/incentivoEsporte');
 
 // Limites do "Anexar Comprovante" da prefeitura.
 const LIMITE_ANEXO = 4 * 1024 * 1024;
@@ -150,6 +150,34 @@ async function montarPasta(zip, bolsa, pasta) {
     total += sub;
   }
   if (!declarar.length) linhasDespesa.push('  (nenhum gasto lançado)', '');
+
+  // Prints de divulgação / contrapartidas (Art. 38 §1º II–IV), numerados na
+  // pasta Divulgação, pra subir no Sistema Incentivo online como os comprovantes.
+  const divulgacoes = await DivulgacaoBolsaIncentivo.findAll({
+    where: { bolsa_id: bolsa.id, escola_id: bolsa.escola_id }, order: [['data', 'ASC'], ['created_at', 'ASC']],
+  });
+  const linhasDivulgacao = [];
+  divulgacoes.forEach((dv, i) => {
+    const k = String(i + 1).padStart(2, '0');
+    const tipo = TIPOS_CONTRAPARTIDA.find(t => t.valor === dv.tipo)?.label.replace(/\s*\(.*$/, '') || dv.tipo;
+    const titulo = [dataBr(dv.data), dv.rede, dv.descricao].filter(Boolean).join(' - ') || tipo;
+    const caminho = caminhoDoArquivo(dv.arquivo_url);
+    let arquivo = 'ARQUIVO NÃO ENCONTRADO';
+    if (caminho && fs.existsSync(caminho)) {
+      const ext = path.extname(caminho).toLowerCase().replace('.jpeg', '.jpg');
+      arquivo = `Divulgação/${k} - ${nomeSeguro(titulo, 70)}${ext}`;
+      zip.file(`${pasta}/${arquivo}`, fs.readFileSync(caminho));
+      if (!FORMATOS_ANEXO.includes(ext)) atencao.push(`Divulgação ${k}: arquivo ${ext} — a prefeitura só aceita .jpg, .png e .pdf; converta antes de anexar`);
+      if (fs.statSync(caminho).size > LIMITE_ANEXO) atencao.push(`Divulgação ${k}: arquivo acima de 4 MB — reduza antes de anexar`);
+    } else atencao.push(`Divulgação ${k}: arquivo não encontrado no servidor — envie de novo`);
+    linhasDivulgacao.push(`  ${k}. ${tipo}${dv.data ? ` — ${dataBr(dv.data)}` : ''}${dv.rede ? ` — ${dv.rede}` : ''}`);
+    if (dv.descricao) linhasDivulgacao.push(`      ${dv.descricao}`);
+    if (dv.link) linhasDivulgacao.push(`      LINK: ${dv.link}`);
+    linhasDivulgacao.push(`      ARQUIVO: ${arquivo}`);
+  });
+  if (!divulgacoes.some(dv => dv.tipo === 'divulgacao_rede_social')) {
+    atencao.push('Nenhum print de postagem em rede social — o Art. 38 §1º III exige (marcar @smeljpmc #curitiba #incentivoesportecuritiba #incentivo, com o brasão da PMC)');
+  }
   linhasDespesa.push(`TOTAL: ${moeda(total)}`);
 
   const recebido = Number(bolsa.valor_bolsa) + Number(bolsa.valor_suplementacao || 0);
@@ -194,6 +222,11 @@ async function montarPasta(zip, bolsa, pasta) {
     '',
     `RELATÓRIO TÉCNICO (${tecnico.relatorio.length}/${tecnico.limite} caracteres):`,
     `  ${tecnico.relatorio}`,
+    '', SEP, `DIVULGAÇÃO E CONTRAPARTIDAS — prints para anexar (${divulgacoes.length})`, SEP, '',
+    '  A postagem deve mostrar o perfil do beneficiário, ele(a) no evento, o brasão da PMC, o local',
+    '  e marcar @smeljpmc #curitiba #incentivoesportecuritiba #incentivo (Res. CIE 005/2025, Art. 37 §2º).',
+    '',
+    ...(linhasDivulgacao.length ? linhasDivulgacao : ['  (nenhum print enviado)']),
     '', SEP, 'PRESTAÇÃO DE CONTAS — DESPESAS (um "Adicionar" por item; depois "Anexar" com os dados de ANEXAR COMPROVANTE)', SEP, '',
     ...linhasDespesa,
     '',

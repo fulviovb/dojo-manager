@@ -13,6 +13,7 @@ const esportes = require('../controllers/esportesIncentivoController');
 const pacote = require('../controllers/pacoteProjetoController');
 const projeto = require('../controllers/projetoIncentivoController');
 const prestacao = require('../controllers/pacotePrestacaoController');
+const divulgacoes = require('../controllers/divulgacoesBolsaController');
 const { RESULTADO_EVENTOS, CHECKLIST_ATLETA, CHECKLIST_TECNICO, CHECKLIST_PESSOA_JURIDICA, CATEGORIAS_DESPESA, TIPOS_DOCUMENTO_DESPESA, TIPOS_CONTRAPARTIDA } = require('../constants/incentivoEsporte');
 const { anosValidosResultado } = require('../controllers/documentosIncentivoController');
 
@@ -109,6 +110,11 @@ router.get('/bolsas/pacote-prestacao', prestacao.baixarAno);
 router.get('/bolsas', bolsas.listar);
 router.get('/bolsas/:id/relatorio-tecnico', bolsas.relatorioTecnico);
 router.get('/bolsas/:id/pacote-prestacao', prestacao.baixarUma);
+// Prints de divulgação em rede social / contrapartidas da bolsa.
+router.get('/bolsas/:id/divulgacoes', divulgacoes.listar);
+router.post('/bolsas/:id/divulgacoes', divulgacoes.criar);
+router.put('/bolsas/:id/divulgacoes/:divulgacaoId', divulgacoes.atualizar);
+router.delete('/bolsas/:id/divulgacoes/:divulgacaoId', divulgacoes.remover);
 router.get('/bolsas/:id', bolsas.buscar);
 router.post('/bolsas', bolsas.criar);
 router.put('/bolsas/:id', bolsas.atualizar);
