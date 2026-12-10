@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
+import QuadroMedalhas from '../components/QuadroMedalhas';
 
 const estiloInput = { width: '100%', padding: '8px 10px', border: '1px solid #ddd', borderRadius: 4, fontSize: 14, boxSizing: 'border-box' };
 const btnPrimario = { background: '#1e2a38', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: 4, cursor: 'pointer', fontSize: 13 };
@@ -206,6 +207,7 @@ export default function Conquistas({ onVerAluno }) {
   const [ano, setAno] = useState('');
   const [nivel, setNivel] = useState('');
   const [modalAberto, setModalAberto] = useState(false);
+  const [quadroAberto, setQuadroAberto] = useState(false);
   const [sortCol, setSortCol] = useState('ano');
   const [sortDir, setSortDir] = useState('desc');
 
@@ -295,6 +297,7 @@ export default function Conquistas({ onVerAluno }) {
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <span style={{ fontSize: 13, color: '#888', whiteSpace: 'nowrap' }}>{filtradas.length} conquista{filtradas.length !== 1 ? 's' : ''}</span>
+          <button style={btnCinza} onClick={() => setQuadroAberto(true)}>🏅 Quadro de medalhas</button>
           <button style={btnPrimario} onClick={() => setModalAberto(true)}>+ Nova Conquista</button>
         </div>
       </div>
@@ -360,6 +363,9 @@ export default function Conquistas({ onVerAluno }) {
         </table>
       </div>
 
+      {quadroAberto && (
+        <QuadroMedalhas anoInicial={Number(ano) || new Date().getFullYear()} anos={anos} onFechar={() => setQuadroAberto(false)} />
+      )}
       {modalAberto && (
         <ModalNovaConquista onFechar={() => setModalAberto(false)} onSalvo={() => { setModalAberto(false); carregar(); }} />
       )}

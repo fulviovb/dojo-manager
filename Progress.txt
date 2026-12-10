@@ -1925,3 +1925,15 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
     pela observação). Pacote da prestação: por despesa, linha ANEXAR
     COMPROVANTE (Data · Tipo · Número · Confirmar Valor); .jpeg vira .jpg;
     alerta para arquivo > 4 MB ou fora de .jpg/.png/.pdf.
+[x] Quadro de medalhas (Conquistas → "🏅 Quadro de medalhas"): arte PNG
+    1080px (4:5, cresce se houver muitas competições) com ouro/prata/bronze/
+    total por competição do ano, ordenado pelo total, + linha TOTAL GERAL.
+    Desenhado em <canvas> no navegador a partir de GET /api/conquistas?ano=.
+    Competições cadastradas mais de uma vez (mesmo nome curto + cidade)
+    viram uma linha. Nomes encurtados ("Campeonato ... de Karatê" → o meio;
+    nível mundial/panamericano → "Mundial"/"Panamericano") e editáveis;
+    competição pode ser ocultada. Opção "equipe/enbu conta uma vez por
+    pódio" (padrão: uma medalha por atleta). Foto de fundo opcional (só no
+    navegador). Rodapé com as logos de frontend/src/assets/logos (ordem pelo
+    prefixo numérico do arquivo; basta soltar um arquivo novo lá) + anexar
+    outras na hora; liga/desliga e reordena.
