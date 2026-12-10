@@ -1969,3 +1969,6 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
 ## 2026-12-10 — Recibos Nataraja vinculados aos gastos
 - [x] Os 7 recibos da Nataraja (1/2026 a 7/2026, taxa do exame de 13/12) validados pelo tesoureiro foram anexados como comprovante ao gasto "Taxa de exame de faixa" de cada bolsista (tipo recibo, nº N/2026, código de verificação na observação).
 - [x] Recibo FTPK 0.0090 (Sandra, exame 1º DAN, R$ 1.500) enviado ao satélite, pendente de validação; a bolsa dela ainda não tem o gasto do exame.
+
+## 2026-12-10 — Download de prestação/projeto direto pelo navegador
+- [x] "Erro ao baixar a prestação de contas": o zip da Isabele (19 MB) caía no Chrome (net::ERR_FAILED) quando lido pela página via fetch/XHR, de forma intermitente acima de ~12 MB; o servidor entregava certo. Agora os downloads de prestação (individual e do ano) e do projeto usam ticket de 60 s (POST /api/downloads/ticket, amarrado ao caminho exato, só GET, não serve como token de sessão) e o navegador baixa direto pro disco.

@@ -73,4 +73,7 @@ app.use('/api/checkin-online', require('./routes/checkinOnline'));
 // Recibos de terceiros validados no satélite recibos-online (só leitura)
 app.use('/api/recibos-online', require('./routes/recibosOnline'));
 
+// Ticket curto para downloads grandes direto pelo navegador
+app.use('/api/downloads', require('./routes/downloads'));
+
 module.exports = app;

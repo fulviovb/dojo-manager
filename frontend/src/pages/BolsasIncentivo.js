@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { baixarDireto } from '../utils/baixarDireto';
 import axios from 'axios';
 import { Modal, formatData, formatarMoeda, estiloInput, btnVerde, btnCinza, cardEstilo, thEstilo } from './IncentivoEsporte';
 import { SERVER_ORIGIN } from '../components/Avatar';
@@ -100,17 +101,9 @@ function BotaoBaixarPrestacao({ url, rotulo, titulo, disabled }) {
   const baixar = async () => {
     setBaixando(true);
     try {
-      const r = await axios.get(url, { responseType: 'blob', adapter: 'fetch' });
-      const nome = /filename="([^"]+)"/.exec(r.headers['content-disposition'] || '')?.[1] || 'Prestacao.zip';
-      const link = URL.createObjectURL(r.data);
-      const a = document.createElement('a');
-      a.href = link; a.download = nome;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(link), 10000);
+      await baixarDireto(url);
     } catch (ex) {
-      let msg = 'Erro ao baixar a prestação de contas';
-      try { msg = JSON.parse(await ex.response.data.text()).erro || msg; } catch { /* mantém genérica */ }
-      window.alert(msg);
+      window.alert(`Erro ao baixar a prestação de contas${ex.message ? ` — ${ex.message}` : ''}`);
     } finally { setBaixando(false); }
   };
   return (

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { baixarDireto } from '../utils/baixarDireto';
 import axios from 'axios';
 import { Modal, SeletorEntidade, SeletorEsporte, CamposPJ, formatarCep, estiloInput, btnVerde, btnAzul, btnCinza, formatData, formatarMoeda } from './IncentivoEsporte';
 import { SERVER_ORIGIN } from '../components/Avatar';
@@ -1201,19 +1202,11 @@ export default function ParticipanteIncentivoDetalhe({ participanteId, onVoltar 
   const baixarProjeto = async () => {
     setBaixandoPacote(true); setErroPacote('');
     try {
-      // adapter 'fetch': no Chrome do escritório o XHR (padrão do axios) cai
-      // com erro de rede em resposta > 5 MiB; o fetch baixa normalmente.
-      const r = await axios.get(`/incentivo-esporte/participantes/${participanteId}/pacote-projeto`, { responseType: 'blob', adapter: 'fetch' });
-      const nome = /filename="([^"]+)"/.exec(r.headers['content-disposition'] || '')?.[1] || 'Projeto.zip';
-      const url = URL.createObjectURL(r.data);
-      const a = document.createElement('a');
-      a.href = url; a.download = nome;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      // Download direto pelo navegador: zips grandes lidos na página (fetch/XHR)
+      // caem com erro de rede no Chrome.
+      await baixarDireto(`/incentivo-esporte/participantes/${participanteId}/pacote-projeto`);
     } catch (ex) {
-      let msg = 'Erro ao baixar o projeto';
-      try { msg = JSON.parse(await ex.response.data.text()).erro || msg; } catch { /* mantém genérica */ }
-      setErroPacote(msg);
+      setErroPacote(`Erro ao baixar o projeto${ex.message ? ` — ${ex.message}` : ''}`);
     } finally { setBaixandoPacote(false); }
   };
   const [carregando, setCarregando] = useState(true);
