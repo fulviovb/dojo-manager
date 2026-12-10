@@ -108,6 +108,7 @@ body { font-family: Carlito, Calibri, sans-serif; color: #000 }
 .mand { left: 49pt; top: 96pt; font-size: 12pt; font-weight: bold }
 .num { right: 67pt; top: 94.5pt; font-size: 12pt; font-weight: bold; background: #808080; padding: 1pt 0 }
 .logo { left: 37.5pt; top: 119.5pt; width: 74.5pt; height: 85.5pt; object-fit: contain }
+.logo.grande { left: 30pt; top: 102pt; width: 128pt; height: 128pt }
 .tit { left: 177pt; top: 236pt; font-size: 28pt; font-weight: bold }
 .caixa { left: 324pt; top: 217pt; min-width: 108pt; white-space: nowrap; box-sizing: content-box; background: #808080; font-size: 28pt; font-weight: bold; line-height: 58pt; padding-top: 7.2pt; height: 50.8pt }
 .receb { left: 36pt; top: 290.2pt; font-family: 'Liberation Serif', 'Times New Roman', serif; font-size: 12pt; line-height: 15pt; width: 760pt }
@@ -134,7 +135,7 @@ def pagina(r, rodape, emit, assinatura_b64=None, carimbo=None, previa=False):
 <div class="cab">{'<br>'.join(e(l) for l in emit['cabecalho'])}</div>
 <div class="mand">{e(emit.get('mandato') or '')}</div>
 <div class="num">RECIBO N°: {e(r['numero'])}</div>
-<img class="logo" src="{emit['logo_src']}">
+<img class="logo{' grande' if emit.get('logo_grande') else ''}" src="{emit['logo_src']}">
 <div class="tit">RECIBO</div>
 <div class="caixa">R${moeda(r['valor'])}</div>
 <div class="receb"><b class="tr">Recebi (emos) de (a/o): </b><b class="nm">{e(r['nome'])}</b>, Morador (a) na cidade de {e(r['cidade'])} Paraná.<br>Inscrito sob o CPF:{e(r['cpf'])}</div>

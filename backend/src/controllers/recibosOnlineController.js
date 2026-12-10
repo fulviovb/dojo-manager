@@ -27,7 +27,7 @@ const EMISSORES = {
     rodape: ['Juliano de Campos.', 'Tesoureiro FTPK.', 'Portaria de Nomeação 003/2024.'],
   },
   nataraja: {
-    env: 'RECIBOS_NATARAJA', nome: 'Nataraja', logo: 'nataraja', mandato: '',
+    env: 'RECIBOS_NATARAJA', nome: 'Nataraja', logo: 'nataraja', logoGrande: true, mandato: '',
     cabecalho: ['Associação Nataraja de Karatê Shotokan', 'Rua Prefeito Ambrósio Bini, 57 – Capão Raso – Curitiba / PR.', 'CEP 81020-660', 'CNPJ: 82.379.876/0001-55'],
     rodape: ['Juliano de Campos.', 'Tesoureiro da Associação Nataraja de Karatê Shotokan.', 'CNPJ 82.379.876/0001-55.'],
   },
@@ -47,7 +47,7 @@ const exigirConfig = (req) => {
   return { chave, ...em, origem: url.replace(/\/$/, ''), apiKey, simulacao: v('SIMULACAO') === '1' };
 };
 
-const layout = (cfg) => ({ chave: cfg.chave, nome: cfg.nome, logo: cfg.logo, mandato: cfg.mandato, cabecalho: cfg.cabecalho, rodape: cfg.rodape });
+const layout = (cfg) => ({ chave: cfg.chave, nome: cfg.nome, logo: cfg.logo, logoGrande: !!cfg.logoGrande, mandato: cfg.mandato, cabecalho: cfg.cabecalho, rodape: cfg.rodape });
 
 // "0.0039" → 39; "12/2026" → 2026·10⁵ + 12 (ordem numérica, não alfabética)
 const ordemNumero = (n) => { const m = String(n).match(/^(\d+)\/(\d{4})$/); return m ? Number(m[2]) * 1e5 + Number(m[1]) : Number(String(n).replace(/\D/g, '')); };

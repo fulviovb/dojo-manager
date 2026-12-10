@@ -55,7 +55,7 @@ const cpfFmt = (c) => { const d = String(c || '').replace(/\D/g, ''); return d.l
   process.stdout.write(JSON.stringify({
     emitente: {
       cabecalho: ['Associação Nataraja de Karatê Shotokan', 'Rua Prefeito Ambrósio Bini, 57 – Capão Raso – Curitiba / PR.', 'CEP 81020-660', 'CNPJ: 82.379.876/0001-55'],
-      logo: 'logo-nataraja.png', mandato: '', sigla: 'Nataraja',
+      logo: 'logo-nataraja.png', logo_grande: true, mandato: '', sigla: 'Nataraja',
     },
     exame_id: exameId,
     rodape: ['Juliano de Campos.', 'Tesoureiro da Associação Nataraja de Karatê Shotokan.', 'CNPJ 82.379.876/0001-55.'],
