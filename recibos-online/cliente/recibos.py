@@ -7,13 +7,14 @@ Uso:
   python3 -I recibos.py status                            situação de cada recibo no satélite
   python3 -I recibos.py gerar   <dados.json> <pasta>      gera PDFs SÓ dos recibos validados
   python3 -I recibos.py previa  <dados.json> <pasta>      gera PDFs sem assinatura (marca "PRÉVIA")
+  python3 -I recibos.py retirar <numero> [...]            retira recibo AINDA NÃO validado (emitido por engano)
 
 config.json (ao lado deste arquivo, fora do git): {"url": "https://ftpk.duckdns.org", "api_key": "..."}
 O layout reproduz o modelo Recibo_Fulvio_Estadual-2025_0.006.pdf da FTPK. Outra entidade (ex.: Associação
 Nataraja) usa o mesmo layout: o dados.json traz "emitente" (cabeçalho, logo, mandato) e, em vez de
 atletas × eventos, uma lista "recibos" já numerada. RECIBOS_CONFIG=config-nataraja.json aponta o satélite.
 """
-import sys, os, json, html, base64, hashlib, subprocess, shutil, unicodedata, urllib.request, datetime
+import sys, os, json, html, base64, hashlib, subprocess, shutil, unicodedata, urllib.request, urllib.parse, urllib.error, datetime
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 EMITENTE_FTPK = {
@@ -225,6 +226,10 @@ if __name__ == '__main__':
     if cmd == 'enviar': cmd_enviar(args[1])
     elif cmd == 'convite': print(json.dumps(chamar('POST', '/convite', {'nome': args[1], 'cargo': args[2]}), ensure_ascii=False))
     elif cmd == 'status': cmd_status()
+    elif cmd == 'retirar':
+        for n in args[1:]:
+            try: print(json.dumps(chamar('DELETE', '/recibos/' + urllib.parse.quote(n, safe=''))))
+            except urllib.error.HTTPError as ex: print(n, ex.code, ex.read().decode())
     elif cmd == 'gerar': cmd_gerar(args[1], args[2])
     elif cmd == 'previa': cmd_gerar(args[1], args[2], previa=True)
     else: print(__doc__); sys.exit(1)

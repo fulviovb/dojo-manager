@@ -1,7 +1,8 @@
 // Gera o dados.json dos recibos da Associação Nataraja (taxa do exame de
 // faixa, alunos de faixa colorida — "para preta" fica de fora, é recibo da
-// FTPK) para o cliente recibos-online/cliente/recibos.py.
-// Numeração N/ANO em ordem alfabética de TODOS os confirmados com taxa paga;
+// FTPK) para o cliente recibos-online/cliente/recibos.py. Só atletas COM
+// BOLSA do Incentivo no ano do exame (o recibo é para a prestação de contas).
+// Numeração N/ANO em ordem alfabética dos bolsistas confirmados com taxa paga;
 // quem está sem CPF/cidade guarda o número e fica fora do arquivo até completar.
 // Uso: docker compose exec -T backend node src/scripts/2026-12-recibos-nataraja-dados.js <exame_id> > recibos-online/cliente/dados-nataraja-2026.json
 const m = require('../models');
@@ -19,11 +20,12 @@ const cpfFmt = (c) => { const d = String(c || '').replace(/\D/g, ''); return d.l
   if (!exame) throw new Error('Exame não encontrado');
   const ano = exame.data.slice(0, 4);
   const faixas = new Map((await m.Faixa.findAll({ where: { arte_marcial_id: exame.arte_marcial_id }, raw: true })).map((f) => [f.id, f]));
+  const bolsistas = new Set((await m.BolsaIncentivo.findAll({ where: { escola_id: exame.escola_id, ano: Number(ano) }, attributes: ['aluno_id'], raw: true })).map((b) => b.aluno_id).filter(Boolean));
   const ps = await m.ExameParticipante.findAll({ where: { exame_id: exameId, status_inscricao: 'confirmado' }, raw: true });
   const linhas = [];
   for (const p of ps) {
     const faixa = faixas.get(p.faixa_pretendida_id);
-    if (!faixa || /preta/i.test(faixa.nome)) continue;
+    if (!faixa || /preta/i.test(faixa.nome) || !bolsistas.has(p.aluno_id)) continue;
     const pagos = await m.ExamePagamento.findAll({ where: { exame_participante_id: p.id, escola_id: exame.escola_id, referente: 'taxa', estornado_em: null }, raw: true });
     const valor = pagos.reduce((s, x) => s + Number(x.valor), 0);
     if (!valor) continue;

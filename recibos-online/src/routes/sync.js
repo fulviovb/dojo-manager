@@ -44,6 +44,23 @@ router.post('/recibos', (req, res) => {
   }
 });
 
+// DELETE /recibos/api/sync/recibos/:numero — retira um recibo emitido por
+// engano, SÓ se ainda não foi validado. Recibo validado nunca sai daqui.
+// O conteúdo retirado fica na auditoria.
+router.delete('/recibos/:numero', (req, res) => {
+  const r = alterar((db) => {
+    const i = db.recibos.findIndex((x) => x.numero === req.params.numero);
+    if (i < 0) return { status: 404, erro: 'Recibo não encontrado' };
+    const rec = db.recibos[i];
+    if (rec.status === 'validado') return { status: 409, erro: 'Recibo já validado — não pode ser retirado' };
+    db.recibos.splice(i, 1);
+    return { status: 200, rec };
+  });
+  if (r.status !== 200) return res.status(r.status).json({ erro: r.erro });
+  auditar({ evento: 'recibo_retirado', numero: r.rec.numero, status: r.rec.status, hash: r.rec.hash, conteudo: r.rec.conteudo });
+  res.json({ ok: true, numero: r.rec.numero });
+});
+
 // GET /recibos/api/sync/recibos — situação e conteúdo de todos (sem assinaturas).
 router.get('/recibos', (req, res) => {
   const db = ler();

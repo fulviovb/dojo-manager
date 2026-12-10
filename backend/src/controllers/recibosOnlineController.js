@@ -122,6 +122,16 @@ const sincronizar = async (req, res) => {
       else if (local.status !== 'pendente') resumo.voltaram_pendente.push(s.numero);
       await local.update({ ...dados, historico: [...(local.historico || []), { em: agora, de: local.status, para: s.status, codigo: dados.codigo }] });
     }
+    // Retirados no satélite (emitidos por engano, nunca validados): saem da
+    // cópia local. Validado local nunca é apagado, mesmo que suma de lá.
+    const noSatelite = new Set(todos.map((s) => s.numero));
+    resumo.retirados = [];
+    for (const [numero, local] of locais) {
+      if (noSatelite.has(numero)) continue;
+      if (local.status === 'validado') { resumo.integridade_falhou.push(`${numero} (sumiu do satélite)`); continue; }
+      await local.destroy();
+      resumo.retirados.push(numero);
+    }
     res.json({ ...resumo, total: todos.length, sincronizado_em: agora });
   } catch (e) { responderErro(res, e); }
 };

@@ -29,6 +29,7 @@ function ResumoSync({ r, onFechar }) {
     r.novos_validados.length > 0 && `✓ ${r.novos_validados.length} validado(s): ${r.novos_validados.join(', ')}`,
     r.novos_recusados.length > 0 && `✕ ${r.novos_recusados.length} recusado(s): ${r.novos_recusados.join(', ')}`,
     r.voltaram_pendente.length > 0 && `↺ ${r.voltaram_pendente.length} voltaram a pendente (texto corrigido, precisa validar de novo): ${r.voltaram_pendente.join(', ')}`,
+    r.retirados?.length > 0 && `− ${r.retirados.length} retirado(s) do satélite (não validados): ${r.retirados.join(', ')}`,
     r.integridade_falhou.length > 0 && `⚠ ${r.integridade_falhou.length} com conteúdo que não confere com a validação — não gravados: ${r.integridade_falhou.join(', ')}`,
   ].filter(Boolean);
   const alerta = r.integridade_falhou.length > 0;
