@@ -69,8 +69,21 @@ const CAMPOS_ALUNO = [
 // branco no índice único, então também vira NULL (índice único permite
 // vários NULL, mas não várias strings vazias iguais).
 const CAMPOS_VAZIO_VIRA_NULL = ['data_nascimento', 'data_ingresso', 'cpf'];
+// A importação do iDojo gravou o texto da caixa vazia ("Selecione") como
+// cidade e "SE" como estado em 68 cadastros. Texto de "nenhuma opção" e UF
+// que não existe viram NULL, venham do formulário, da API ou de importação.
+const UFS = new Set('AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' '));
+const PLACEHOLDER = /^\s*(selecione|escolha|--)/i;
 const normalizarCamposVazios = (obj) => {
   for (const campo of CAMPOS_VAZIO_VIRA_NULL) if (obj[campo] === '') obj[campo] = null;
+  if (typeof obj.cidade === 'string' && (PLACEHOLDER.test(obj.cidade) || !obj.cidade.trim())) {
+    obj.cidade = null;
+    if (obj.estado === 'SE') obj.estado = null; // "SE" = começo de "Selecione", não Sergipe
+  }
+  if (typeof obj.estado === 'string') {
+    const uf = obj.estado.trim().toUpperCase();
+    obj.estado = UFS.has(uf) ? uf : null;
+  }
   return obj;
 };
 

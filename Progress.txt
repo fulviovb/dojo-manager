@@ -1957,3 +1957,8 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
     "Recibos Nataraja" (sincroniza/imprime por emissor; .env
     RECIBOS_NATARAJA_URL/API_KEY). Corrigido: clique duplo no convite criava
     duas contas com o mesmo login.
+[x] Cidade "Selecione"/estado "SE" (vindos da importação do iDojo) em 68
+    cadastros: 12 com CEP de Curitiba (80000-000 a 82999-999) viraram
+    Curitiba/PR, 56 sem CEP ficaram em branco
+    (scripts/2026-12-limpar-cidade-selecione.js). usuariosController agora
+    grava NULL para cidade de "nenhuma opção" e para UF inexistente.
