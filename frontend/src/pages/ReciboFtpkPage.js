@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import logoFtpk from '../assets/logo-ftpk.jpg';
+import logoNataraja from '../assets/logos/2-nataraja.png';
+
+const LOGOS = { ftpk: logoFtpk, nataraja: logoNataraja };
 
 // Impressão dos recibos FTPK (/incentivo/recibos-ftpk?numeros=...), no mesmo
 // layout do modelo da federação (o mesmo de recibos-online/cliente/recibos.py,
@@ -19,7 +22,7 @@ const CSS = `
 .rf-cab { left: 0; width: 842pt; top: 38.8pt; text-align: center; font-size: 12pt; line-height: 14.6pt }
 .rf-mand { left: 49pt; top: 96pt; font-size: 12pt; font-weight: bold }
 .rf-num { right: 67pt; top: 94.5pt; font-size: 12pt; font-weight: bold; background: #808080; padding: 1pt 0 }
-.rf-logo { left: 37.5pt; top: 119.5pt; width: 74.5pt; height: 85.5pt }
+.rf-logo { left: 37.5pt; top: 119.5pt; width: 74.5pt; height: 85.5pt; object-fit: contain }
 .rf-tit { left: 177pt; top: 236pt; font-size: 28pt; font-weight: bold }
 .rf-caixa { left: 324pt; top: 217pt; min-width: 108pt; white-space: nowrap; box-sizing: content-box; background: #808080; font-size: 28pt; font-weight: bold; line-height: 58pt; padding-top: 7.2pt; height: 50.8pt }
 .rf-receb { left: 36pt; top: 290.2pt; font-family: 'Liberation Serif', 'Times New Roman', serif; font-size: 12pt; line-height: 15pt; width: 760pt }
@@ -40,22 +43,22 @@ const CSS = `
 @media print { html, body { margin: 0 !important; padding: 0 !important } .rf-acoes { display: none } .rf-fundo { background: #fff; padding: 0; min-height: 0 } .rf-pg { margin: 0; box-shadow: none } .rf-pg:last-of-type { page-break-after: auto } }
 `;
 
-const RODAPE = ['Juliano de Campos.', 'Tesoureiro FTPK.', 'Portaria de Nomeação 003/2024.'];
 
 function dataHora(iso) {
   return new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ' às');
 }
 
-function Pagina({ item, simulacao, urlPublica }) {
+function Pagina({ item, simulacao, urlPublica, emissor }) {
+  const RODAPE = emissor.rodape;
   const c = item.conteudo;
   const validado = item.status === 'validado';
   const marca = simulacao ? 'SIMULAÇÃO' : (!validado ? 'PRÉVIA' : null);
   return (
     <section className="rf-pg">
-      <div className="rf-cab">Rua Vereador Humberto Moacyr Schenna nº 621 A, Centro – Ibaiti / PR.<br />CNPJ: 23.792.086/0001-38<br />E-mail: tesoureiroftpk@gmail.com<br />Fone: (43) 3546-3765</div>
-      <div className="rf-mand">2024-2027</div>
+      <div className="rf-cab">{emissor.cabecalho.map((l, i) => <React.Fragment key={l}>{i > 0 && <br />}{l}</React.Fragment>)}</div>
+      <div className="rf-mand">{emissor.mandato}</div>
       <div className="rf-num">RECIBO N°: {c.numero}</div>
-      <img className="rf-logo" src={logoFtpk} alt="" />
+      <img className="rf-logo" src={LOGOS[emissor.logo]} alt="" />
       <div className="rf-tit">RECIBO</div>
       <div className="rf-caixa">R${Number(c.valor).toLocaleString('pt-BR')},00</div>
       <div className="rf-receb"><b className="tr">Recebi (emos) de (a/o): </b><b className="nm">{c.nome}</b>, Morador (a) na cidade de {c.cidade} Paraná.<br />Inscrito sob o CPF:{c.cpf}</div>
@@ -81,17 +84,19 @@ function Pagina({ item, simulacao, urlPublica }) {
 export default function ReciboFtpkPage() {
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState('');
-  const numeros = new URLSearchParams(window.location.search).get('numeros') || '';
+  const params = new URLSearchParams(window.location.search);
+  const numeros = params.get('numeros') || '';
+  const emissor = params.get('emissor') || 'ftpk';
 
   useEffect(() => {
-    axios.get('/recibos-online/impressao', { params: { numeros } })
+    axios.get('/recibos-online/impressao', { params: { numeros, emissor } })
       .then((r) => setDados(r.data))
       .catch((ex) => setErro(ex.response?.data?.erro || 'Não foi possível carregar os recibos.'));
-  }, [numeros]);
+  }, [numeros, emissor]);
 
   useEffect(() => {
-    if (dados?.itens.length === 1) document.title = `Recibo FTPK ${dados.itens[0].numero} - ${dados.itens[0].conteudo.nome}`;
-    else if (dados) document.title = `Recibos FTPK (${dados.itens.length})`;
+    if (dados?.itens.length === 1) document.title = `Recibo ${dados.emissor.nome} ${dados.itens[0].numero.replace('/', '-')} - ${dados.itens[0].conteudo.nome}`;
+    else if (dados) document.title = `Recibos ${dados.emissor.nome} (${dados.itens.length})`;
   }, [dados]);
 
   return (
@@ -107,7 +112,7 @@ export default function ReciboFtpkPage() {
             </button>
             <div style={{ fontSize: 12, color: '#666', marginTop: 6 }}>Na impressão, escolha papel A4 na orientação paisagem e margens "Nenhuma".</div>
           </div>
-          {dados.itens.map((item) => <Pagina key={item.numero} item={item} simulacao={dados.simulacao} urlPublica={dados.url_publica} />)}
+          {dados.itens.map((item) => <Pagina key={item.numero} item={item} simulacao={dados.simulacao} urlPublica={dados.url_publica} emissor={dados.emissor} />)}
         </>
       )}
     </div>

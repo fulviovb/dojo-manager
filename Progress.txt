@@ -1944,3 +1944,16 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
     valor, todos conferem): tipo Recibo, nº do recibo, observação com data e
     código de verificação. Fundo cinza do nº e do valor agora sai na
     impressão (print-color-adjust: exact na página e no gerador).
+[x] Recibos da Associação Nataraja (taxa do exame de faixa, alunos de faixa
+    colorida; "para preta" é recibo da FTPK): segunda instância do satélite
+    recibos-online em karatenataraja.duckdns.org/recibos (serviço
+    recibos-nataraja no compose da VM, volume próprio, ENTIDADE=Nataraja).
+    Mesmo layout da FTPK com emblema/cabeçalho da Nataraja; nº N/2026 em
+    ordem alfabética, emissão = data do pagamento da taxa; rodapé Tesoureiro
+    + CNPJ. Juliano usa o mesmo login e a mesma assinatura da FTPK (conta
+    copiada a pedido da escola, registrada na auditoria). Dados gerados por
+    backend/src/scripts/2026-12-recibos-nataraja-dados.js (quem está sem
+    CPF/cidade guarda o número e fica fora até completar). Sistema: aba
+    "Recibos Nataraja" (sincroniza/imprime por emissor; .env
+    RECIBOS_NATARAJA_URL/API_KEY). Corrigido: clique duplo no convite criava
+    duas contas com o mesmo login.

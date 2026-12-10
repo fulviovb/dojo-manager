@@ -1060,6 +1060,7 @@ export default function IncentivoEsporte({ onVerParticipanteIncentivo }) {
     ['participantes', 'Participantes'],
     ['bolsas', 'Bolsas recebidas'],
     ['recibos-ftpk', 'Recibos FTPK'],
+    ['recibos-nataraja', 'Recibos Nataraja'],
     ['contrapartidas', 'Contrapartidas'],
     ['despesas', 'Despesas'],
     ['entidades', 'Entidades'],
@@ -1082,7 +1083,8 @@ export default function IncentivoEsporte({ onVerParticipanteIncentivo }) {
 
       {aba === 'participantes' && <ListaParticipantes onVerParticipante={onVerParticipanteIncentivo} />}
       {aba === 'bolsas' && <BolsasIncentivo />}
-      {aba === 'recibos-ftpk' && <RecibosFtpk />}
+      {aba === 'recibos-ftpk' && <RecibosFtpk emissor="ftpk" />}
+      {aba === 'recibos-nataraja' && <RecibosFtpk emissor="nataraja" />}
       {aba === 'contrapartidas' && <ListaContrapartidasGeral />}
       {aba === 'despesas' && <ListaDespesasGeral />}
       {aba === 'entidades' && <ListaEntidades />}

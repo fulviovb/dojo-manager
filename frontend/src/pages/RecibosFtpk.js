@@ -2,9 +2,10 @@ import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { estiloInput, btnCinza, btnAzul, cardEstilo, thEstilo } from './IncentivoEsporte';
 
-// Aba "Recibos FTPK" (Incentivo ao Esporte): acompanha os recibos que o
-// tesoureiro da FTPK valida no satélite recibos-online. Só leitura — validar,
-// recusar e assinar é exclusivo dele, logado lá.
+// Abas "Recibos FTPK" e "Recibos Nataraja" (Incentivo ao Esporte): acompanham
+// os recibos que o tesoureiro valida no satélite recibos-online de cada
+// entidade (prop `emissor`). Só leitura — validar, recusar e assinar é
+// exclusivo dele, logado lá.
 
 const STATUS = {
   pendente: { label: 'Pendente', cor: '#ef6c00', bg: '#fff3e0' },
@@ -15,8 +16,8 @@ const formatarMoeda = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'cu
 const td = { padding: '8px 10px', fontSize: 13, borderBottom: '1px solid #f0f0f0', verticalAlign: 'top' };
 const normalizar = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-export function abrirImpressaoFtpk(numeros) {
-  window.open(`${window.location.origin}/incentivo/recibos-ftpk?numeros=${encodeURIComponent(numeros.join(','))}`, '_blank');
+export function abrirImpressaoFtpk(numeros, emissor = 'ftpk') {
+  window.open(`${window.location.origin}/incentivo/recibos-ftpk?emissor=${emissor}&numeros=${encodeURIComponent(numeros.join(','))}`, '_blank');
 }
 
 // "Inscrição do(a) atleta no IX Campeonato ..." → "IX Campeonato ..." (curto, para a tabela)
@@ -42,7 +43,7 @@ function ResumoSync({ r, onFechar }) {
   );
 }
 
-export default function RecibosFtpk() {
+export default function RecibosFtpk({ emissor = 'ftpk' }) {
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState('');
   const [filtro, setFiltro] = useState('todos');
@@ -54,17 +55,17 @@ export default function RecibosFtpk() {
   // Lista a CÓPIA LOCAL (não depende do satélite estar no ar).
   const carregar = useCallback(() => {
     setErro('');
-    return axios.get('/recibos-online')
+    return axios.get('/recibos-online', { params: { emissor } })
       .then((r) => setDados(r.data))
       .catch((ex) => setErro(ex.response?.data?.erro || 'Não foi possível carregar os recibos.'));
-  }, []);
-  useEffect(() => { carregar(); }, [carregar]);
+  }, [emissor]);
+  useEffect(() => { setDados(null); setResultado(null); setErroSync(''); carregar(); }, [carregar]);
 
   // Puxa do satélite o que foi validado/recusado e atualiza a cópia local.
   const sincronizar = async () => {
     setSincronizando(true); setErroSync(''); setResultado(null);
     try {
-      const r = await axios.post('/recibos-online/sincronizar');
+      const r = await axios.post('/recibos-online/sincronizar', { emissor });
       setResultado(r.data);
       await carregar();
     } catch (ex) {
@@ -109,7 +110,7 @@ export default function RecibosFtpk() {
         <span style={{ fontSize: 12, color: '#888' }}>
           {dados.ultima_sincronizacao ? `Última sincronização: ${new Date(dados.ultima_sincronizacao).toLocaleString('pt-BR')}` : 'Nunca sincronizado'}
         </span>
-        <button onClick={() => abrirImpressaoFtpk(validadosVisiveis.map((r) => r.numero))} disabled={!validadosVisiveis.length}
+        <button onClick={() => abrirImpressaoFtpk(validadosVisiveis.map((r) => r.numero), emissor)} disabled={!validadosVisiveis.length}
           style={{ ...btnAzul, marginLeft: 'auto', opacity: validadosVisiveis.length ? 1 : 0.5 }}>
           🖨 Imprimir validados ({validadosVisiveis.length})
         </button>
@@ -140,7 +141,7 @@ export default function RecibosFtpk() {
                     {r.status === 'recusado' && <span style={{ color: '#c62828' }}>{r.recusa?.comentario}</span>}
                   </td>
                   <td style={{ ...td, whiteSpace: 'nowrap' }}>
-                    <button onClick={() => abrirImpressaoFtpk([r.numero])} style={{ ...btnCinza, padding: '4px 10px', fontSize: 12 }}>
+                    <button onClick={() => abrirImpressaoFtpk([r.numero], emissor)} style={{ ...btnCinza, padding: '4px 10px', fontSize: 12 }}>
                       {r.status === 'validado' ? 'Ver recibo' : 'Prévia'}
                     </button>
                   </td>
