@@ -1962,3 +1962,6 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
     Curitiba/PR, 56 sem CEP ficaram em branco
     (scripts/2026-12-limpar-cidade-selecione.js). usuariosController agora
     grava NULL para cidade de "nenhuma opção" e para UF inexistente.
+
+## 2026-12-10 — Filtro por tipo de despesa na ficha da bolsa
+- [x] Ficha individual da bolsa recebida: filtro "tipo de despesa" (só as categorias com gasto, com a quantidade), combinável com o filtro "conta para"; mostra quantidade e total do que está filtrado, com "limpar". O visualizador de comprovantes segue o filtro.

@@ -658,6 +658,7 @@ function FichaBolsa({ bolsaId, categorias, onFechar, onAlterado }) {
   const [relatorioTecnico, setRelatorioTecnico] = useState(false);
   const [gastoEmEdicao, setGastoEmEdicao] = useState(null); // null fechado, {} novo, obj editar
   const [filtroFonte, setFiltroFonte] = useState('todas');
+  const [filtroCategoria, setFiltroCategoria] = useState('todas');
   const [vendo, setVendo] = useState(null); // índice em comComprovante
 
   const carregar = useCallback(() => {
@@ -681,7 +682,15 @@ function FichaBolsa({ bolsaId, categorias, onFechar, onAlterado }) {
   if (!bolsa) return <Modal titulo="Carregando..." onFechar={onFechar}><p>Carregando...</p></Modal>;
   const r = bolsa.resumo;
   const sit = SITUACAO[bolsa.situacao_prestacao];
-  const gastos = bolsa.Despesas.filter(g => filtroFonte === 'todas' || (g.alocacao?.[filtroFonte] || 0) > 0);
+  // Só as categorias que têm gasto nesta bolsa, na ordem do edital, com a quantidade.
+  const categoriasUsadas = categorias
+    .map(c => ({ ...c, qtd: bolsa.Despesas.filter(g => g.categoria === c.valor).length }))
+    .filter(c => c.qtd > 0);
+  const gastos = bolsa.Despesas
+    .filter(g => filtroFonte === 'todas' || (g.alocacao?.[filtroFonte] || 0) > 0)
+    .filter(g => filtroCategoria === 'todas' || g.categoria === filtroCategoria);
+  const filtrando = filtroFonte !== 'todas' || filtroCategoria !== 'todas';
+  const totalFiltrado = gastos.reduce((s, g) => s + Number(g.valor || 0), 0);
   // Navegação do visualizador: comprovantes dos gastos visíveis, na ordem da lista.
   const comComprovante = gastos.filter(g => g.comprovante_url);
   const itensVisualizador = comComprovante.map(g => ({
@@ -731,7 +740,7 @@ function FichaBolsa({ bolsaId, categorias, onFechar, onAlterado }) {
       )}
       {bolsa.observacao && <div style={{ fontSize: 13, color: '#555', background: '#fafafa', padding: 10, borderRadius: 4, marginBottom: 14, whiteSpace: 'pre-wrap' }}>{bolsa.observacao}</div>}
 
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
         <strong style={{ fontSize: 14 }}>Gastos ({bolsa.Despesas.length})</strong>
         <select value={filtroFonte} onChange={e => setFiltroFonte(e.target.value)} style={{ ...estiloInput, width: 170, padding: '5px 8px' }}>
           <option value="todas">Todos os gastos</option>
@@ -739,6 +748,18 @@ function FichaBolsa({ bolsaId, categorias, onFechar, onAlterado }) {
           <option value="suplementacao">Contam para a suplementação</option>
           <option value="excedente">Excedente</option>
         </select>
+        <select value={filtroCategoria} onChange={e => setFiltroCategoria(e.target.value)} title="Filtrar por tipo de despesa"
+          style={{ ...estiloInput, width: 'auto', maxWidth: 380, padding: '5px 8px' }}>
+          <option value="todas">Todos os tipos de despesa</option>
+          {categoriasUsadas.map(c => <option key={c.valor} value={c.valor}>{c.label} ({c.qtd})</option>)}
+        </select>
+        {filtrando && (
+          <span style={{ fontSize: 12, color: '#555' }}>
+            {gastos.length} gasto(s) · {formatarMoeda(totalFiltrado)}
+            <button onClick={() => { setFiltroFonte('todas'); setFiltroCategoria('todas'); }}
+              style={{ marginLeft: 6, background: 'none', border: 'none', color: '#1565c0', cursor: 'pointer', fontSize: 12, padding: 0 }}>limpar</button>
+          </span>
+        )}
         <button onClick={() => setGastoEmEdicao({})} style={{ ...btnVerde, marginLeft: 'auto' }}>+ Novo gasto</button>
       </div>
       <div style={{ border: '1px solid #eee', borderRadius: 6, overflowX: 'auto' }}>
@@ -749,7 +770,7 @@ function FichaBolsa({ bolsaId, categorias, onFechar, onAlterado }) {
             </tr>
           </thead>
           <tbody>
-            {gastos.length === 0 && <tr><td colSpan={7} style={{ padding: 24, textAlign: 'center', color: '#aaa', fontSize: 13 }}>Nenhum gasto lançado.</td></tr>}
+            {gastos.length === 0 && <tr><td colSpan={7} style={{ padding: 24, textAlign: 'center', color: '#aaa', fontSize: 13 }}>{filtrando ? 'Nenhum gasto com esse filtro.' : 'Nenhum gasto lançado.'}</td></tr>}
             {gastos.map(g => (
               <tr key={g.id} style={{ borderTop: '1px solid #f0f0f0', background: g.comprovante_url ? undefined : '#fffdf0' }}>
                 <td style={{ ...td, padding: '8px 12px', whiteSpace: 'nowrap' }}>{formatData(g.data_despesa)}</td>
