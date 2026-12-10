@@ -31,7 +31,8 @@ const cpfFmt = (c) => { const d = String(c || '').replace(/\D/g, ''); return d.l
     if (!valor) continue;
     const u = p.aluno_id ? await m.Usuario.findOne({ where: { id: p.aluno_id, escola_id: exame.escola_id }, raw: true }) : null;
     const nome = u ? u.nome : p.externo_nome;
-    const cidade = u && u.cidade && !/^selecione$/i.test(u.cidade) ? u.cidade : null;
+    // Como nos recibos da FTPK: "Morador(a) na cidade de Curitiba" para todos (pedido da escola, 10/12/2026).
+    const cidade = 'Curitiba';
     const ultimo = pagos.map((x) => x.data).sort().pop();
     linhas.push({ nome, cpf: cpfFmt(u && u.cpf), cidade, valor, faixa: faixa.nome, data: ultimo, aluno_id: p.aluno_id });
   }
