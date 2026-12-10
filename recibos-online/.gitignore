@@ -5,3 +5,4 @@ cliente/config*.json
 cliente/__pycache__
 cliente/dados*.json
 simulacao
+__pycache__/
