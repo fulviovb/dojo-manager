@@ -81,6 +81,7 @@ CSS = '''
 body { font-family: Carlito, Calibri, sans-serif; color: #000 }
 .pg { position: relative; width: 842pt; height: 596pt; overflow: hidden; page-break-after: always }
 .pg > * { position: absolute; line-height: 1.2 }
+.pg, .pg * { -webkit-print-color-adjust: exact; print-color-adjust: exact }
 .cab { left: 0; width: 842pt; top: 38.8pt; text-align: center; font-size: 12pt; line-height: 14.6pt }
 .mand { left: 49pt; top: 96pt; font-size: 12pt; font-weight: bold }
 .num { right: 67pt; top: 94.5pt; font-size: 12pt; font-weight: bold; background: #808080; padding: 1pt 0 }

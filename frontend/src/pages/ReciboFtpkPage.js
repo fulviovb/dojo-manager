@@ -14,6 +14,8 @@ const CSS = `
 .rf-pg { position: relative; width: 842pt; height: 596pt; overflow: hidden; background: #fff; margin: 0 auto 20px; box-shadow: 0 2px 8px rgba(0,0,0,.15);
   font-family: Carlito, Calibri, sans-serif; color: #000; page-break-after: always }
 .rf-pg > * { position: absolute; line-height: 1.2; margin: 0 }
+/* sem isto o navegador some com o fundo cinza do número e do valor ao imprimir/salvar PDF */
+.rf-pg, .rf-pg * { -webkit-print-color-adjust: exact; print-color-adjust: exact; color-adjust: exact }
 .rf-cab { left: 0; width: 842pt; top: 38.8pt; text-align: center; font-size: 12pt; line-height: 14.6pt }
 .rf-mand { left: 49pt; top: 96pt; font-size: 12pt; font-weight: bold }
 .rf-num { right: 67pt; top: 94.5pt; font-size: 12pt; font-weight: bold; background: #808080; padding: 1pt 0 }

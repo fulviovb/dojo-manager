@@ -1937,3 +1937,10 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
     navegador). Rodapé com as logos de frontend/src/assets/logos (ordem pelo
     prefixo numérico do arquivo; basta soltar um arquivo novo lá) + anexar
     outras na hora; liga/desliga e reordena.
+[x] Recibos FTPK validados (2026-12-10): backend/.env apontado para o
+    satélite de produção (ftpk.duckdns.org), sincronização trouxe os 51
+    validados. PDFs assinados gerados com recibos.py gerar e anexados como
+    comprovante nos 51 gastos de bolsa correspondentes (atleta + evento +
+    valor, todos conferem): tipo Recibo, nº do recibo, observação com data e
+    código de verificação. Fundo cinza do nº e do valor agora sai na
+    impressão (print-color-adjust: exact na página e no gerador).
