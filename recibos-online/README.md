@@ -59,3 +59,6 @@ e `recibos-data:` em `volumes:`. No `Caddyfile`, dentro do bloco `{$DOMAIN_INSCR
 	}
 ```
 Depois: `git pull && docker compose up -d --build recibos-online && docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile`.
+
+## QR Code de verificação
+Todo recibo validado sai com um QR Code (canto inferior direito) que abre `<url>/recibos/verificar?codigo=<código>` e mostra na hora se o recibo é autêntico e íntegro. O código e o link continuam no rodapé (para quem vê o PDF na tela). O QR é só layout: não entra no hash, então não exige nova validação. No cliente Python o QR usa o `segno` (BSD), embutido em `cliente/_vendor/` para funcionar com `python3 -I`; na página de impressão do sistema, o pacote `qrcode` do frontend.

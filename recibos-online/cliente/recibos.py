@@ -17,6 +17,14 @@ atletas × eventos, uma lista "recibos" já numerada. RECIBOS_CONFIG=config-nata
 import sys, os, json, html, base64, hashlib, subprocess, shutil, unicodedata, urllib.request, urllib.parse, urllib.error, datetime
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(AQUI, '_vendor'))  # segno (QR Code, BSD) vem junto, funciona com python3 -I
+try:  # QR Code de verificação (sem a biblioteca, sai só o código e o link)
+    import segno
+except ImportError:
+    segno = None
+
+def qr_verificacao(url):
+    return segno.make(url, error='m').svg_data_uri(scale=4, border=0) if segno else None
 EMITENTE_FTPK = {
     'cabecalho': ['Rua Vereador Humberto Moacyr Schenna nº 621 A, Centro – Ibaiti / PR.', 'CNPJ: 23.792.086/0001-38',
                   'E-mail: tesoureiroftpk@gmail.com', 'Fone: (43) 3546-3765'],
@@ -124,13 +132,15 @@ body { font-family: Carlito, Calibri, sans-serif; color: #000 }
 .assin { left: 365pt; top: 496pt; width: 112pt; border-top: 0.5pt solid #999 }
 .ass1, .ass2, .ass3 { left: 0; width: 842pt; text-align: center; font-size: 11pt; font-weight: bold }
 .ass1 { left: -1pt; top: 510.5pt } .ass2 { top: 533.5pt } .ass3 { left: -1pt; top: 555.5pt }
+.qr { right: 46pt; top: 462pt; width: 70pt; height: 70pt }
+.qr-leg { right: 34pt; top: 534pt; width: 94pt; text-align: center; font-size: 7pt; line-height: 8pt; color: #333 }
 .carimbo { left: 0; width: 842pt; top: 576pt; text-align: center; font-size: 8pt; color: #333 }
 .previa { left: 0; width: 842pt; top: 250pt; text-align: center; font-size: 90pt; font-weight: bold; color: rgba(200,0,0,.15); transform: rotate(-12deg) }
 '''
 
 e = html.escape
 
-def pagina(r, rodape, emit, assinatura_b64=None, carimbo=None, previa=False):
+def pagina(r, rodape, emit, assinatura_b64=None, carimbo=None, previa=False, qr_src=None):
     return f'''<section class="pg">
 <div class="cab">{'<br>'.join(e(l) for l in emit['cabecalho'])}</div>
 <div class="mand">{e(emit.get('mandato') or '')}</div>
@@ -148,6 +158,7 @@ def pagina(r, rodape, emit, assinatura_b64=None, carimbo=None, previa=False):
 <div class="ass1">{e(rodape[0])}</div>
 <div class="ass2">{e(rodape[1])}</div>
 <div class="ass3">{e(rodape[2])}</div>
+{f'<img class="qr" src="{qr_src}"><div class="qr-leg">Aponte a câmera para<br>verificar a autenticidade</div>' if qr_src else ''}
 {f'<div class="carimbo">{e(carimbo)}</div>' if carimbo else ''}
 {'<div class="previa">PRÉVIA</div>' if previa else ''}
 </section>'''
@@ -206,7 +217,9 @@ def cmd_gerar(arq_dados, pasta, previa=False):
         if v:
             carimbo = (f"Assinado eletronicamente por {v['signatario']['nome']} ({v['signatario']['cargo']}) em {fmt_data_hora(v['validacao']['em'])}"
                        f" · Código de verificação: {v['validacao']['codigo']} · Confira em {config()['url'].rstrip('/')}/recibos/verificar")
-            html_pg = pagina(r, rodape, emit, v['assinatura_png_base64'], carimbo)
+            base = config()['url'].rstrip('/')
+            qr = qr_verificacao(f"{base}/recibos/verificar?codigo={urllib.parse.quote(v['validacao']['codigo'])}")
+            html_pg = pagina(r, rodape, emit, v['assinatura_png_base64'], carimbo, qr_src=qr)
         else:
             html_pg = pagina(r, rodape, emit, previa=True)
         if config().get('simulacao'):

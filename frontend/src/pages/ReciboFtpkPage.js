@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import QRCode from 'qrcode';
 import logoFtpk from '../assets/logo-ftpk.jpg';
 import logoNataraja from '../assets/logos/2-nataraja.png';
 
@@ -38,6 +39,8 @@ const CSS = `
 .rf-assin { left: 365pt; top: 496pt; width: 112pt; border-top: 0.5pt solid #999 }
 .rf-a1, .rf-a2, .rf-a3 { left: 0; width: 842pt; text-align: center; font-size: 11pt; font-weight: bold }
 .rf-a1 { left: -1pt; top: 510.5pt } .rf-a2 { top: 533.5pt } .rf-a3 { left: -1pt; top: 555.5pt }
+.rf-qr { right: 46pt; top: 462pt; width: 70pt; height: 70pt }
+.rf-qr-leg { right: 34pt; top: 534pt; width: 94pt; text-align: center; font-size: 7pt; line-height: 8pt; color: #333 }
 .rf-carimbo { left: 0; width: 842pt; top: 576pt; text-align: center; font-size: 8pt; color: #333 }
 .rf-marca { left: 0; width: 842pt; top: 250pt; text-align: center; font-size: 90pt; font-weight: bold; color: rgba(200,0,0,.15); transform: rotate(-12deg) }
 .rf-acoes { text-align: center; margin-bottom: 16px; font-family: sans-serif }
@@ -47,6 +50,21 @@ const CSS = `
 
 function dataHora(iso) {
   return new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ' às');
+}
+
+// QR Code que abre a verificação já com o código (mesmo do PDF do cliente recibos.py).
+function QrVerificacao({ url }) {
+  const [src, setSrc] = useState(null);
+  useEffect(() => {
+    QRCode.toDataURL(url, { errorCorrectionLevel: 'M', margin: 0, width: 400 }).then(setSrc).catch(() => setSrc(null));
+  }, [url]);
+  if (!src) return null;
+  return (
+    <>
+      <img className="rf-qr" src={src} alt="QR Code de verificação" />
+      <div className="rf-qr-leg">Aponte a câmera para<br />verificar a autenticidade</div>
+    </>
+  );
 }
 
 function Pagina({ item, simulacao, urlPublica, emissor }) {
@@ -72,6 +90,7 @@ function Pagina({ item, simulacao, urlPublica, emissor }) {
       <div className="rf-a1">{RODAPE[0]}</div>
       <div className="rf-a2">{RODAPE[1]}</div>
       <div className="rf-a3">{RODAPE[2]}</div>
+      {validado && <QrVerificacao url={`${String(urlPublica).replace(/\/$/, '')}/recibos/verificar?codigo=${encodeURIComponent(item.validacao.codigo)}`} />}
       {validado && (
         <div className="rf-carimbo">
           Assinado eletronicamente por {item.signatario.nome} ({item.signatario.cargo}) em {dataHora(item.validacao.em)} · Código de verificação: {item.validacao.codigo} · Confira em {String(urlPublica).replace(/\/$/, '')}/recibos/verificar

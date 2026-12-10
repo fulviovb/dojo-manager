@@ -1977,3 +1977,7 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
 - [x] Ficha da bolsa: seção "Divulgação e contrapartidas" — envio de vários prints de uma vez (postagem em rede social, bandeira/patch, campanha de doação) com data, rede, evento e link; miniaturas com visualizador; aviso quando falta print de rede social (Art. 38 §1º III).
 - [x] Pacote da prestação: pasta "Divulgação" com os prints numerados + seção no TXT (lista, lembrete das marcações obrigatórias, alertas de formato/tamanho da prefeitura).
 - Model DivulgacaoBolsaIncentivo (tabela divulgacoes_bolsa_incentivo), rotas /bolsas/:id/divulgacoes.
+
+## 2026-12-10 — QR Code de verificação nos recibos (FTPK e Nataraja)
+- [x] Recibo validado sai com QR Code → /recibos/verificar?codigo=… (cliente recibos.py com segno embutido em cliente/_vendor; página de impressão do sistema com qrcode). Código e link no rodapé mantidos.
+- [x] 51 recibos FTPK + 7 Nataraja regerados com QR e trocados no lugar (mesmo arquivo) como comprovante dos 58 gastos das bolsas; os antigos ficaram em backup local.
