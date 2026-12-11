@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { useOrdenacao, CabecalhoOrdenavel } from '../components/TabelaOrdenavel';
 import BolsasIncentivo from './BolsasIncentivo';
 import RecibosFtpk from './RecibosFtpk';
 
@@ -515,6 +516,13 @@ function ListaEsportes() {
   const carregar = () => axios.get('/incentivo-esporte/esportes?ativo=todos').then(r => setLista(r.data));
   useEffect(() => { carregar(); }, []);
   const visiveis = lista.filter(e => mostrarInativos || e.ativo);
+  const colunas = [
+    { rotulo: 'Esporte', valor: e => e.nome },
+    { rotulo: 'Olímpico (LA 2028)', valor: e => OLIMPICO_LABEL[e.olimpico] },
+    { rotulo: 'Participantes', valor: e => Number(e.participantes) || 0 },
+    { rotulo: '' },
+  ];
+  const { ordenados, ordem, ordenarPor } = useOrdenacao(visiveis, colunas);
 
   const salvar = async () => {
     setErro('');
@@ -544,15 +552,13 @@ function ListaEsportes() {
       <div style={cardEstilo}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
-            <tr style={{ background: '#fafafa' }}>
-              {['Esporte', 'Olímpico (LA 2028)', 'Participantes', ''].map(h => <th key={h} style={thEstilo}>{h}</th>)}
-            </tr>
+            <CabecalhoOrdenavel colunas={colunas} ordem={ordem} onOrdenar={ordenarPor} estiloTh={thEstilo} />
           </thead>
           <tbody>
             {visiveis.length === 0 && (
               <tr><td colSpan={4} style={{ padding: 32, textAlign: 'center', color: '#aaa' }}>Nenhum esporte cadastrado.</td></tr>
             )}
-            {visiveis.map(e => (
+            {ordenados.map(e => (
               <tr key={e.id} style={{ borderTop: '1px solid #f0f0f0', opacity: e.ativo ? 1 : 0.55 }}>
                 <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600 }}>{e.nome}{!e.ativo && <span style={{ fontWeight: 400, color: '#888' }}> (inativo)</span>}</td>
                 <td style={{ padding: '10px 16px', fontSize: 13 }}>{OLIMPICO_LABEL[e.olimpico]}</td>
@@ -610,6 +616,15 @@ function ListaCalendario() {
   const carregar = () => axios.get('/incentivo-esporte/calendario').then(r => setLista(r.data));
   useEffect(() => { carregar(); }, []);
   const dataBr = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
+  const colunas = [
+    { rotulo: 'Competição', valor: c => c.nome },
+    { rotulo: 'Nível', valor: c => NIVEL_LABEL[c.nivel] || c.nivel },
+    { rotulo: 'Período/data', valor: c => c.data_inicio || (c.ano ? `${c.ano}-99 ${c.periodo_texto || ''}` : c.periodo_texto) },
+    { rotulo: 'Local', valor: c => [c.cidade, c.estado].filter(Boolean).join('/') },
+    { rotulo: 'Entidade', valor: c => c.entidade },
+    { rotulo: '' },
+  ];
+  const { ordenados, ordem, ordenarPor } = useOrdenacao(lista, colunas);
   const periodo = (c) => (c.data_inicio ? `${dataBr(c.data_inicio)}${c.data_fim && c.data_fim !== c.data_inicio ? ` a ${dataBr(c.data_fim)}` : ''}` : (c.periodo_texto || '—'));
 
   const salvar = async () => {
@@ -640,10 +655,10 @@ function ListaCalendario() {
       </div>
       <div style={cardEstilo}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead><tr style={{ background: '#fafafa' }}>{['Competição', 'Nível', 'Período/data', 'Local', 'Entidade', ''].map(h => <th key={h} style={thEstilo}>{h}</th>)}</tr></thead>
+          <thead><CabecalhoOrdenavel colunas={colunas} ordem={ordem} onOrdenar={ordenarPor} estiloTh={thEstilo} /></thead>
           <tbody>
             {lista.length === 0 && <tr><td colSpan={6} style={{ padding: 32, textAlign: 'center', color: '#aaa' }}>Nenhuma competição de {new Date().getFullYear() + 1} em diante cadastrada.</td></tr>}
-            {lista.map(c => (
+            {ordenados.map(c => (
               <tr key={c.id} style={{ borderTop: '1px solid #f0f0f0' }}>
                 <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600 }}>{c.nome}{c.etapa ? ` (${c.etapa})` : ''} <span style={{ fontWeight: 400, color: '#888' }}>{c.ano}</span></td>
                 <td style={{ padding: '10px 16px', fontSize: 13 }}>{NIVEL_LABEL[c.nivel] || c.nivel}</td>
@@ -701,6 +716,14 @@ function ListaLocaisTreino() {
   const carregar = () => axios.get('/incentivo-esporte/locais-treino?ativo=todos').then(r => setLista(r.data));
   useEffect(() => { carregar(); }, []);
   const visiveis = lista.filter(l => mostrarInativos || l.ativo);
+  const colunas = [
+    { rotulo: 'CEP', valor: l => l.cep },
+    { rotulo: 'Local', valor: l => l.nome },
+    { rotulo: 'Endereço', valor: l => l.endereco },
+    { rotulo: 'Horários em uso', valor: l => Number(l.usos) || 0 },
+    { rotulo: '' },
+  ];
+  const { ordenados, ordem, ordenarPor } = useOrdenacao(visiveis, colunas);
 
   const salvar = async () => {
     setErro('');
@@ -744,10 +767,10 @@ function ListaLocaisTreino() {
       </div>
       <div style={cardEstilo}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead><tr style={{ background: '#fafafa' }}>{['CEP', 'Local', 'Endereço', 'Horários em uso', ''].map(h => <th key={h} style={thEstilo}>{h}</th>)}</tr></thead>
+          <thead><CabecalhoOrdenavel colunas={colunas} ordem={ordem} onOrdenar={ordenarPor} estiloTh={thEstilo} /></thead>
           <tbody>
             {visiveis.length === 0 && <tr><td colSpan={5} style={{ padding: 32, textAlign: 'center', color: '#aaa' }}>Nenhum local cadastrado.</td></tr>}
-            {visiveis.map(l => (
+            {ordenados.map(l => (
               <tr key={l.id} style={{ borderTop: '1px solid #f0f0f0', opacity: l.ativo ? 1 : 0.55 }}>
                 <td style={{ padding: '10px 16px', fontSize: 13, whiteSpace: 'nowrap' }}>{l.cep || <span style={{ color: '#c62828', fontWeight: 700 }}>falta CEP</span>}</td>
                 <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600 }}>{l.nome}{!l.ativo && <span style={{ fontWeight: 400, color: '#888' }}> (inativo)</span>}</td>
@@ -838,6 +861,14 @@ function ListaEntidades() {
   useEffect(() => { carregar(); }, []);
 
   const visiveis = lista.filter(e => mostrarInativas || e.ativo);
+  const colunas = [
+    { rotulo: 'Entidade', valor: e => e.nome },
+    { rotulo: 'CNPJ', valor: e => e.cnpj },
+    { rotulo: 'Cidade sede', valor: e => e.cidade },
+    { rotulo: 'Participantes', valor: e => Number(e.participantes) || 0 },
+    { rotulo: '' },
+  ];
+  const { ordenados, ordem, ordenarPor } = useOrdenacao(visiveis, colunas);
 
   const salvar = async () => {
     setErro(''); setSalvando(true);
@@ -868,15 +899,13 @@ function ListaEntidades() {
       <div style={cardEstilo}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
-            <tr style={{ background: '#fafafa' }}>
-              {['Entidade', 'CNPJ', 'Cidade sede', 'Participantes', ''].map(h => <th key={h} style={thEstilo}>{h}</th>)}
-            </tr>
+            <CabecalhoOrdenavel colunas={colunas} ordem={ordem} onOrdenar={ordenarPor} estiloTh={thEstilo} />
           </thead>
           <tbody>
             {visiveis.length === 0 && (
               <tr><td colSpan={5} style={{ padding: 32, textAlign: 'center', color: '#aaa' }}>Nenhuma entidade cadastrada.</td></tr>
             )}
-            {visiveis.map(e => (
+            {ordenados.map(e => (
               <tr key={e.id} style={{ borderTop: '1px solid #f0f0f0', opacity: e.ativo ? 1 : 0.55 }}>
                 <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600 }}>{e.nome}{!e.ativo && <span style={{ fontWeight: 400, color: '#888' }}> (inativa)</span>}</td>
                 <td style={{ padding: '10px 16px', fontSize: 13 }}>{e.cnpj || '—'}</td>
@@ -934,6 +963,14 @@ function ListaContrapartidasGeral() {
   useEffect(() => { axios.get('/incentivo-esporte/contrapartidas').then(r => setLista(r.data)); }, []);
 
   const filtradas = lista.filter(c => filtroStatus === 'todas' || c.status === filtroStatus);
+  const colunas = [
+    { rotulo: 'Participante', valor: c => c.ParticipanteIncentivo?.nome },
+    { rotulo: 'Tipo', valor: c => TIPO_CONTRAPARTIDA_LABEL[c.tipo] },
+    { rotulo: 'Descrição', valor: c => c.descricao },
+    { rotulo: 'Data', valor: c => c.data },
+    { rotulo: 'Status', valor: c => c.status },
+  ];
+  const { ordenados, ordem, ordenarPor } = useOrdenacao(filtradas, colunas);
 
   return (
     <div>
@@ -947,15 +984,13 @@ function ListaContrapartidasGeral() {
       <div style={cardEstilo}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
-            <tr style={{ background: '#fafafa' }}>
-              {['Participante', 'Tipo', 'Descrição', 'Data', 'Status'].map(h => <th key={h} style={thEstilo}>{h}</th>)}
-            </tr>
+            <CabecalhoOrdenavel colunas={colunas} ordem={ordem} onOrdenar={ordenarPor} estiloTh={thEstilo} />
           </thead>
           <tbody>
             {filtradas.length === 0 && (
               <tr><td colSpan={5} style={{ padding: 32, textAlign: 'center', color: '#aaa' }}>Nenhuma contrapartida registrada.</td></tr>
             )}
-            {filtradas.map(c => (
+            {ordenados.map(c => (
               <tr key={c.id} style={{ borderTop: '1px solid #f0f0f0' }}>
                 <td style={{ padding: '10px 16px', fontSize: 13 }}>{c.ParticipanteIncentivo?.nome}</td>
                 <td style={{ padding: '10px 16px', fontSize: 13 }}>{TIPO_CONTRAPARTIDA_LABEL[c.tipo]}</td>
@@ -998,6 +1033,16 @@ function ListaDespesasGeral() {
     return true;
   });
   const total = filtradas.reduce((s, d) => s + parseFloat(d.valor || 0), 0);
+  const colunas = [
+    { rotulo: 'Participante', valor: d => d.ParticipanteIncentivo?.nome },
+    { rotulo: 'Categoria', valor: d => catLabel(d.categoria) },
+    { rotulo: 'Descrição', valor: d => d.descricao },
+    { rotulo: 'Data', valor: d => d.data_despesa },
+    { rotulo: 'Valor', valor: d => parseFloat(d.valor) },
+    { rotulo: 'Comprovante', valor: d => !!d.comprovante_url },
+    { rotulo: 'Prefeitura', valor: d => !!d.reportado_prefeitura },
+  ];
+  const { ordenados, ordem, ordenarPor } = useOrdenacao(filtradas, colunas);
 
   return (
     <div>
@@ -1017,15 +1062,13 @@ function ListaDespesasGeral() {
       <div style={cardEstilo}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
-            <tr style={{ background: '#fafafa' }}>
-              {['Participante', 'Categoria', 'Descrição', 'Data', 'Valor', 'Comprovante', 'Prefeitura'].map(h => <th key={h} style={thEstilo}>{h}</th>)}
-            </tr>
+            <CabecalhoOrdenavel colunas={colunas} ordem={ordem} onOrdenar={ordenarPor} estiloTh={thEstilo} />
           </thead>
           <tbody>
             {filtradas.length === 0 && (
               <tr><td colSpan={7} style={{ padding: 32, textAlign: 'center', color: '#aaa' }}>Nenhuma despesa encontrada.</td></tr>
             )}
-            {filtradas.map(d => (
+            {ordenados.map(d => (
               <tr key={d.id} style={{ borderTop: '1px solid #f0f0f0' }}>
                 <td style={{ padding: '10px 16px', fontSize: 13 }}>{d.ParticipanteIncentivo?.nome}</td>
                 <td style={{ padding: '10px 16px', fontSize: 13 }}>{catLabel(d.categoria)}</td>

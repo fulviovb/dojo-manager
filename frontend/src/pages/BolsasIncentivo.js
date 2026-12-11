@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { baixarDireto } from '../utils/baixarDireto';
+import { useOrdenacao, CabecalhoOrdenavel } from '../components/TabelaOrdenavel';
 import axios from 'axios';
 import { Modal, formatData, formatarMoeda, estiloInput, btnVerde, btnCinza, cardEstilo, thEstilo } from './IncentivoEsporte';
 import { SERVER_ORIGIN } from '../components/Avatar';
@@ -780,6 +781,22 @@ function FichaBolsa({ bolsaId, categorias, onFechar, onAlterado }) {
     recarregar();
   };
 
+  // Filtros e ordenação antes do "Carregando" (hooks não podem vir depois de um return).
+  const gastosFiltrados = (bolsa?.Despesas || [])
+    .filter(g => filtroFonte === 'todas' || (g.alocacao?.[filtroFonte] || 0) > 0)
+    .filter(g => filtroCategoria === 'todas' || g.categoria === filtroCategoria);
+  const verbaOrdem = (a) => ((a?.bolsa || 0) > 0 ? 0 : (a?.suplementacao || 0) > 0 ? 1 : 2);
+  const colunasGastos = [
+    { rotulo: 'Data', valor: g => g.data_despesa },
+    { rotulo: 'Conta para', valor: g => verbaOrdem(g.alocacao) },
+    { rotulo: 'Categoria / descrição', valor: g => `${catLabel(g.categoria)} ${g.descricao || ''}` },
+    { rotulo: 'Valor', valor: g => Number(g.valor) },
+    { rotulo: 'Comprovante', valor: g => !!g.comprovante_url },
+    { rotulo: 'Prestação', valor: g => !!g.prestado_contas },
+    { rotulo: '' },
+  ];
+  const { ordenados: gastos, ordem: ordemGastos, ordenarPor: ordenarGastos } = useOrdenacao(gastosFiltrados, colunasGastos);
+
   if (!bolsa) return <Modal titulo="Carregando..." onFechar={onFechar}><p>Carregando...</p></Modal>;
   const r = bolsa.resumo;
   const sit = SITUACAO[bolsa.situacao_prestacao];
@@ -787,9 +804,6 @@ function FichaBolsa({ bolsaId, categorias, onFechar, onAlterado }) {
   const categoriasUsadas = categorias
     .map(c => ({ ...c, qtd: bolsa.Despesas.filter(g => g.categoria === c.valor).length }))
     .filter(c => c.qtd > 0);
-  const gastos = bolsa.Despesas
-    .filter(g => filtroFonte === 'todas' || (g.alocacao?.[filtroFonte] || 0) > 0)
-    .filter(g => filtroCategoria === 'todas' || g.categoria === filtroCategoria);
   const filtrando = filtroFonte !== 'todas' || filtroCategoria !== 'todas';
   const totalFiltrado = gastos.reduce((s, g) => s + Number(g.valor || 0), 0);
   // Navegação do visualizador: comprovantes dos gastos visíveis, na ordem da lista.
@@ -866,9 +880,7 @@ function FichaBolsa({ bolsaId, categorias, onFechar, onAlterado }) {
       <div style={{ border: '1px solid #eee', borderRadius: 6, overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 720 }}>
           <thead>
-            <tr style={{ background: '#fafafa' }}>
-              {['Data', 'Conta para', 'Categoria / descrição', 'Valor', 'Comprovante', 'Prestação', ''].map(h => <th key={h} style={{ ...thEstilo, padding: '8px 12px' }}>{h}</th>)}
-            </tr>
+            <CabecalhoOrdenavel colunas={colunasGastos} ordem={ordemGastos} onOrdenar={ordenarGastos} estiloTh={{ ...thEstilo, padding: '8px 12px' }} />
           </thead>
           <tbody>
             {gastos.length === 0 && <tr><td colSpan={7} style={{ padding: 24, textAlign: 'center', color: '#aaa', fontSize: 13 }}>{filtrando ? 'Nenhum gasto com esse filtro.' : 'Nenhum gasto lançado.'}</td></tr>}
@@ -948,6 +960,16 @@ export default function BolsasIncentivo() {
   const normalizar = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const termo = normalizar(filtroAtleta);
   const visiveis = termo ? lista.filter(b => normalizar(b.nome).includes(termo)) : lista;
+  const ORDEM_SITUACAO = Object.keys(SITUACAO);
+  const colunasBolsas = [
+    { rotulo: 'Atleta', valor: b => b.nome },
+    { rotulo: 'Bolsa', valor: b => Number(b.valor_bolsa) },
+    { rotulo: 'Suplementação (2º sem.)', valor: b => (b.valor_suplementacao == null ? null : Number(b.valor_suplementacao)) },
+    // Mais pendente primeiro no ▼: sem comprovante pesa mais que não lançado na prestação.
+    { rotulo: 'Pendências', valor: b => (b.resumo.qtd_sem_comprovante || 0) * 1000 + (b.resumo.qtd_nao_prestadas || 0) },
+    { rotulo: 'Prestação de contas', valor: b => ORDEM_SITUACAO.indexOf(b.situacao_prestacao) },
+  ];
+  const { ordenados: bolsasOrdenadas, ordem: ordemBolsas, ordenarPor: ordenarBolsas } = useOrdenacao(visiveis, colunasBolsas);
   const soma = (fn) => visiveis.reduce((s, b) => s + (fn(b) || 0), 0);
   const totalRecebido = soma(b => b.resumo.valor_total);
   const faltaLancarSup = soma(b => b.resumo.falta_lancar_suplementacao);
@@ -999,14 +1021,12 @@ export default function BolsasIncentivo() {
       <div style={{ ...cardEstilo, overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>
           <thead>
-            <tr style={{ background: '#fafafa' }}>
-              {['Atleta', 'Bolsa', 'Suplementação (2º sem.)', 'Pendências', 'Prestação de contas'].map(h => <th key={h} style={thEstilo}>{h}</th>)}
-            </tr>
+            <CabecalhoOrdenavel colunas={colunasBolsas} ordem={ordemBolsas} onOrdenar={ordenarBolsas} estiloTh={thEstilo} />
           </thead>
           <tbody>
             {lista.length === 0 && <tr><td colSpan={5} style={{ padding: 32, textAlign: 'center', color: '#aaa' }}>Nenhuma bolsa cadastrada neste ano.</td></tr>}
             {lista.length > 0 && visiveis.length === 0 && <tr><td colSpan={5} style={{ padding: 32, textAlign: 'center', color: '#aaa' }}>Nenhum atleta encontrado para “{filtroAtleta}”.</td></tr>}
-            {visiveis.map(b => {
+            {bolsasOrdenadas.map(b => {
               const r = b.resumo;
               const sit = SITUACAO[b.situacao_prestacao];
               return (

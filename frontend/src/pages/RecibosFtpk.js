@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
+import { useOrdenacao, CabecalhoOrdenavel } from '../components/TabelaOrdenavel';
 import { estiloInput, btnCinza, btnAzul, cardEstilo, thEstilo } from './IncentivoEsporte';
 
 // Abas "Recibos FTPK" e "Recibos Nataraja" (Incentivo ao Esporte): acompanham
@@ -21,6 +22,10 @@ export function abrirImpressaoFtpk(numeros, emissor = 'ftpk') {
 }
 
 // "Inscrição do(a) atleta no IX Campeonato ..." → "IX Campeonato ..." (curto, para a tabela)
+// "0.0039" (FTPK) → 39; "7/2026" (Nataraja) → 2026·100000 + 7.
+const chaveNumero = (n) => { const m = /^(\d+)\/(\d{4})$/.exec(n || ''); return m ? Number(m[2]) * 100000 + Number(m[1]) : Math.round(parseFloat(n) * 10000); };
+const ORDEM_STATUS = ['pendente', 'recusado', 'validado'];
+
 const resumoReferente = (c) => (c.referente_prefixo.startsWith('Filiação') ? 'Filiação 2026' : c.referente_texto.replace(/^\s*(no|na)\s+/, '').split(',')[0]);
 
 function ResumoSync({ r, onFechar }) {
@@ -74,14 +79,26 @@ export default function RecibosFtpk({ emissor = 'ftpk' }) {
     } finally { setSincronizando(false); }
   };
 
+  // Lista visível + ordenação antes dos returns de erro/carregando (regra dos hooks).
+  const termo = normalizar(busca.trim());
+  const visiveis = (dados?.recibos || []).filter((r) => (filtro === 'todos' || r.status === filtro) && (!termo || normalizar(r.conteudo.nome).includes(termo)));
+  const colunas = [
+    { rotulo: 'Nº', valor: (r) => chaveNumero(r.numero) },
+    { rotulo: 'Atleta', valor: (r) => r.conteudo.nome },
+    { rotulo: 'Referente', valor: (r) => resumoReferente(r.conteudo) },
+    { rotulo: 'Valor', valor: (r) => Number(r.conteudo.valor) },
+    { rotulo: 'Situação', valor: (r) => ORDEM_STATUS.indexOf(r.status) },
+    { rotulo: 'Código / motivo', valor: (r) => r.codigo || r.recusa?.comentario },
+    { rotulo: '' },
+  ];
+  const { ordenados, ordem, ordenarPor } = useOrdenacao(visiveis, colunas);
+
   if (erro) return <div style={{ ...cardEstilo, color: '#c62828' }}>{erro} <button onClick={carregar} style={{ ...btnCinza, marginLeft: 8 }}>Tentar de novo</button></div>;
   if (!dados) return <p style={{ color: '#888' }}>Carregando...</p>;
 
   const recibos = dados.recibos;
   const soma = (lista) => lista.reduce((s, r) => s + Number(r.conteudo.valor), 0);
   const por = (st) => recibos.filter((r) => r.status === st);
-  const termo = normalizar(busca.trim());
-  const visiveis = recibos.filter((r) => (filtro === 'todos' || r.status === filtro) && (!termo || normalizar(r.conteudo.nome).includes(termo)));
   const validadosVisiveis = visiveis.filter((r) => r.status === 'validado');
 
   return (
@@ -123,12 +140,10 @@ export default function RecibosFtpk({ emissor = 'ftpk' }) {
       <div style={{ ...cardEstilo, padding: 0, overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 820 }}>
           <thead>
-            <tr style={{ background: '#fafafa' }}>
-              {['Nº', 'Atleta', 'Referente', 'Valor', 'Situação', 'Código / motivo', ''].map((h) => <th key={h} style={{ ...thEstilo, padding: '8px 10px' }}>{h}</th>)}
-            </tr>
+            <CabecalhoOrdenavel colunas={colunas} ordem={ordem} onOrdenar={ordenarPor} estiloTh={{ ...thEstilo, padding: '8px 10px' }} />
           </thead>
           <tbody>
-            {visiveis.map((r) => {
+            {ordenados.map((r) => {
               const st = STATUS[r.status];
               return (
                 <tr key={r.numero}>

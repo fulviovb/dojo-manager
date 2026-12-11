@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { estiloInput, btnVerde, btnAzul, btnCinza } from './IncentivoEsporte';
+import { useOrdenacao, CabecalhoOrdenavel } from '../components/TabelaOrdenavel';
 
 // Seção "Projeto (formulário da prefeitura)" do participante: os 5 campos
 // da tela "Projeto" do Sistema Incentivo online — modalidade, currículo,
@@ -67,6 +68,26 @@ export default function SecaoProjetoIncentivo({ participante }) {
   };
 
   const nomeComp = (c) => `${c.nome}${c.etapa ? ` (${c.etapa})` : ''} ${String(c.nome).includes(String(c.ano)) ? '' : c.ano}`.trim();
+
+  // Ordenação das duas tabelas (antes do "Carregando": regra dos hooks).
+  const listaComps = dados?.formulario?.competicoes || [];
+  const colunasComps = [
+    { rotulo: 'Evento', valor: c => c.evento },
+    { rotulo: 'Período/data', valor: c => listaComps.indexOf(c) }, // o servidor já manda por data
+    { rotulo: 'Local', valor: c => c.local },
+    { rotulo: '' },
+  ];
+  const comps = useOrdenacao(listaComps, colunasComps);
+  const colunasLocais = [
+    { rotulo: 'CEP', valor: l => l.Local?.cep },
+    { rotulo: 'Endereço', valor: l => l.texto_local },
+    { rotulo: 'Dia', valor: l => Number(l.dia_semana) * 10000 + Number(String(l.hora_inicio).slice(0, 5).replace(':', '')) },
+    { rotulo: 'Início', valor: l => String(l.hora_inicio).slice(0, 5) },
+    { rotulo: 'Fim', valor: l => String(l.hora_fim).slice(0, 5) },
+    { rotulo: '' },
+  ];
+  const locaisOrd = useOrdenacao(dados?.locais || [], colunasLocais);
+  const thPeq = { textAlign: 'left' };
 
   if (!dados) return <div style={card}><div style={cardHeader}><span style={titulo}>Projeto (formulário da prefeitura)</span></div><p style={{ padding: 18, color: '#aaa', fontSize: 13, margin: 0 }}>{erro || 'Carregando...'}</p></div>;
   const f = dados.formulario;
@@ -141,9 +162,9 @@ export default function SecaoProjetoIncentivo({ participante }) {
         <div style={subtitulo}>Competições previstas ({f.competicoes.length})</div>
         {f.competicoes.length > 0 && (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-            <thead><tr style={{ color: '#888', textAlign: 'left' }}><th>Evento</th><th>Período/data</th><th>Local</th><th /></tr></thead>
+            <thead><CabecalhoOrdenavel colunas={colunasComps} ordem={comps.ordem} onOrdenar={comps.ordenarPor} estiloTh={thPeq} estiloTr={{ color: '#888', textAlign: 'left' }} /></thead>
             <tbody>
-              {f.competicoes.map(c => {
+              {comps.ordenados.map(c => {
                 const prevista = dados.competicoes_previstas.find(p => p.competicao_id === c.id);
                 return (
                   <tr key={c.id} style={{ borderTop: '1px solid #f5f5f5' }}>
@@ -173,9 +194,9 @@ export default function SecaoProjetoIncentivo({ participante }) {
         <div style={subtitulo}>Locais de treinamento ({dados.locais.length})</div>
         {dados.locais.length > 0 && (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-            <thead><tr style={{ color: '#888', textAlign: 'left' }}><th>CEP</th><th>Endereço</th><th>Dia</th><th>Início</th><th>Fim</th><th /></tr></thead>
+            <thead><CabecalhoOrdenavel colunas={colunasLocais} ordem={locaisOrd.ordem} onOrdenar={locaisOrd.ordenarPor} estiloTh={thPeq} estiloTr={{ color: '#888', textAlign: 'left' }} /></thead>
             <tbody>
-              {dados.locais.map(l => (
+              {locaisOrd.ordenados.map(l => (
                 <tr key={l.id} style={{ borderTop: '1px solid #f5f5f5' }}>
                   <td style={{ padding: '4px 6px 4px 0', whiteSpace: 'nowrap' }}>{l.Local?.cep || <span style={{ color: '#c62828' }}>falta</span>}</td>
                   <td style={{ padding: '4px 0' }}>{l.texto_local}</td><td>{DIAS[l.dia_semana]}</td>

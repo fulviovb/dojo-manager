@@ -1981,3 +1981,7 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
 ## 2026-12-10 — QR Code de verificação nos recibos (FTPK e Nataraja)
 - [x] Recibo validado sai com QR Code → /recibos/verificar?codigo=… (cliente recibos.py com segno embutido em cliente/_vendor; página de impressão do sistema com qrcode). Código e link no rodapé mantidos.
 - [x] 51 recibos FTPK + 7 Nataraja regerados com QR e trocados no lugar (mesmo arquivo) como comprovante dos 58 gastos das bolsas; os antigos ficaram em backup local.
+
+## 2026-12-10 — Cabeçalhos ordenáveis nas tabelas do Incentivo ao Esporte
+- [x] components/TabelaOrdenavel.js (useOrdenacao + CabecalhoOrdenavel): clique no cabeçalho ordena ▲/▼; vazios sempre no fim; números, datas e status (pela ordem do ciclo) comparados corretamente.
+- [x] Aplicado em: Bolsas recebidas (lista e gastos da ficha), Recibos FTPK/Nataraja, Esportes, Calendário, Locais, Entidades, Contrapartidas, Despesas e, no projeto do participante, Competições previstas e Locais de treinamento (Participantes já era ordenável).
