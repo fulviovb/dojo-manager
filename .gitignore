@@ -46,3 +46,17 @@ Thumbs.db
 
 # Backups locais (dumps e documentos pessoais) — nunca versionar
 backups/
+
+# Documentos pessoais / de terceiros (repo é público) — ficam só na máquina
+modulo-incentivo-esporte/recibos-ftpk/
+modulo-incentivo-esporte/AVALIACAO_ESTATUTOS.md
+modulo-incentivo-esporte/ESTATUTO*.pdf
+modulo-incentivo-esporte/Estatuto*.pdf
+modulo-incentivo-esporte/Recibo_*.pdf
+modulo-incentivo-esporte/alvara-*.pdf
+modulo-incentivo-esporte/*.png
+modulo-karate-infantil/
+gestao-financeira/
+prints/
+relatórios/
+quadro-medalhas.png
