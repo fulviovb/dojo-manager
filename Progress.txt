@@ -2001,3 +2001,6 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
 ## 2026-12-14 — Semáforo de Graduação não usa mais data de exame que já passou
 - [x] Bug: com data_proximo_exame no passado (Jiu 11/12, Karatê 12/12), sobravam 0 aulas "até o exame" e todo aluno com carência pendente ficava 🔴.
 - [x] Data-alvo = a mais próxima, de hoje em diante, entre Configurações → Artes Marciais e os exames futuros do módulo Exames (tipo normal, não cancelado/finalizado). Sem data futura a arte sai do semáforo e volta em artes_sem_data; o Dashboard mostra aviso pedindo a data do próximo exame.
+
+## 2026-12-14 — Pacote da prestação: resultado sem data/local repetidos
+- [x] No TXT, a linha do RESULTADO ALCANÇADO repetia a data e o local que já estão no cabeçalho da competição ("— 24/06/2026 — João Pessoa/PB" + "Realizado em junho, em João Pessoa/PB."). Agora fica só "2 pódios: 1º … e 2º …".

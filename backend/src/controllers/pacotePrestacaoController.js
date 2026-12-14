@@ -27,7 +27,6 @@ const TIPO_PREFEITURA = {
 };
 const tipoDespesa = (cat) => TIPO_PREFEITURA[cat] || (CATEGORIAS_DESPESA.find(c => c.valor === cat)?.label || cat).toUpperCase();
 
-const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const SEP = '────────────────────────────────────────────────────────';
 const norm = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 const moeda = (v) => `R$ ${Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -53,15 +52,15 @@ function cidadeDaDespesa(d, cidadesConhecidas) {
   return { cidade: 'Curitiba', conferir: true };
 }
 
-// "Realizado em junho, em João Pessoa/PB. 5 pódios: 1º Kumite Individual
-// (Adulto faixa preta), …" — base pro RESULTADO ALCANÇADO.
+// "2 pódios: 1º Enbu Masculino (Até 13 anos) e 2º Kumite Individual (…)." —
+// base pro RESULTADO ALCANÇADO. Data e local ficam só no cabeçalho da
+// competição, logo acima no TXT (repetir aqui deixava o texto ambíguo:
+// "— 24/06/2026 — João Pessoa/PB" e de novo "Realizado em junho, em João Pessoa/PB").
 function textoResultado(c) {
-  const quando = /^\d{4}-\d{2}/.test(String(c.periodo || '')) ? MESES[Number(c.periodo.slice(5, 7)) - 1] : c.periodo;
-  const onde = [quando && `em ${quando}`, c.cidade && `em ${c.cidade}`].filter(Boolean).join(', ');
   const provas = c.resultados.map(r => prova(r, true));
   const podios = c.resultados.filter(r => r.colocacao && r.colocacao <= 3).length;
   const cabeca = podios > 1 ? `${podios} pódios` : podios === 1 ? '1 pódio' : 'Resultado';
-  return `${onde ? `Realizado ${onde}. ` : ''}${cabeca}: ${juntarE(provas)}.`;
+  return `${cabeca}: ${juntarE(provas)}.`;
 }
 
 // Como na tela da prefeitura: uma linha por endereço e horário, com os dias
