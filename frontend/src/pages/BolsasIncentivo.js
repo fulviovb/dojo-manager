@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { baixarDireto } from '../utils/baixarDireto';
 import { useOrdenacao, CabecalhoOrdenavel } from '../components/TabelaOrdenavel';
+import CpfCopiavel, { soDigitos } from '../components/CpfCopiavel';
 import axios from 'axios';
 import { Modal, formatData, formatarMoeda, estiloInput, btnVerde, btnCinza, cardEstilo, thEstilo } from './IncentivoEsporte';
 import { SERVER_ORIGIN } from '../components/Avatar';
@@ -818,6 +819,7 @@ function FichaBolsa({ bolsaId, categorias, onFechar, onAlterado }) {
     <Modal titulo={`${bolsa.nome} — bolsa ${bolsa.ano}`} onFechar={onFechar} largura={1040}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 14, flexWrap: 'wrap' }}>
         <span style={{ fontSize: 12, fontWeight: 700, padding: '3px 10px', borderRadius: 10, color: sit.cor, background: sit.bg }}>{sit.label}</span>
+        <CpfCopiavel valor={bolsa.inscricao?.cpf} vazio="sem CPF (cadastre na inscrição do atleta)" />
         <span style={{ fontSize: 12, color: '#888' }}>
           Bolsa recebida {bolsa.data_recebimento_bolsa ? `em ${formatData(bolsa.data_recebimento_bolsa)}` : '(data não informada)'}
           {bolsa.valor_suplementacao != null && ` · Suplementação ${bolsa.data_recebimento_suplementacao ? `em ${formatData(bolsa.data_recebimento_suplementacao)}` : '(data não informada)'}`}
@@ -959,7 +961,10 @@ export default function BolsasIncentivo() {
   // Filtro por atleta: busca por parte do nome, sem diferenciar acento/maiúscula.
   const normalizar = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const termo = normalizar(filtroAtleta);
-  const visiveis = termo ? lista.filter(b => normalizar(b.nome).includes(termo)) : lista;
+  // Filtro por nome ou por CPF (o login do atleta no sistema da prefeitura).
+  const digitosFiltro = soDigitos(filtroAtleta);
+  const visiveis = termo ? lista.filter(b => normalizar(b.nome).includes(termo)
+    || (digitosFiltro.length >= 3 && soDigitos(b.inscricao?.cpf).includes(digitosFiltro))) : lista;
   const ORDEM_SITUACAO = Object.keys(SITUACAO);
   const colunasBolsas = [
     { rotulo: 'Atleta', valor: b => b.nome },
@@ -989,7 +994,7 @@ export default function BolsasIncentivo() {
           {anos.map(a => <option key={a} value={a}>{a}</option>)}
         </select>
         <div style={{ position: 'relative', width: 260, maxWidth: '100%' }}>
-          <input value={filtroAtleta} onChange={e => setFiltroAtleta(e.target.value)} placeholder="🔍 Filtrar por atleta"
+          <input value={filtroAtleta} onChange={e => setFiltroAtleta(e.target.value)} placeholder="🔍 Filtrar por atleta ou CPF"
             list="bolsas-atletas" style={{ ...estiloInput, paddingRight: 28 }} />
           <datalist id="bolsas-atletas">{lista.map(b => <option key={b.id} value={b.nome} />)}</datalist>
           {filtroAtleta && (
@@ -1031,7 +1036,11 @@ export default function BolsasIncentivo() {
               const sit = SITUACAO[b.situacao_prestacao];
               return (
                 <tr key={b.id} onClick={() => setAberta(b.id)} style={{ borderTop: '1px solid #f0f0f0', cursor: 'pointer' }}>
-                  <td style={{ ...td, fontWeight: 600 }}>{b.nome}<div style={{ fontSize: 11, color: '#999', fontWeight: 400 }}>{formatarMoeda(r.valor_total)} no total</div></td>
+                  <td style={{ ...td, fontWeight: 600 }}>
+                    {b.nome}
+                    <div style={{ fontWeight: 400, margin: '2px 0' }}><CpfCopiavel valor={b.inscricao?.cpf} /></div>
+                    <div style={{ fontSize: 11, color: '#999', fontWeight: 400 }}>{formatarMoeda(r.valor_total)} no total</div>
+                  </td>
                   <td style={td}><CelulaVerba valor={b.valor_bolsa} resumo={r} fonte="bolsa" /></td>
                   <td style={td}><CelulaVerba valor={b.valor_suplementacao} resumo={r} fonte="suplementacao" /></td>
                   <td style={{ ...td, fontSize: 12 }}>

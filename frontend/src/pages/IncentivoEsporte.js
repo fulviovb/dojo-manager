@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useOrdenacao, CabecalhoOrdenavel } from '../components/TabelaOrdenavel';
+import CpfCopiavel, { soDigitos } from '../components/CpfCopiavel';
 import BolsasIncentivo from './BolsasIncentivo';
 import RecibosFtpk from './RecibosFtpk';
 
@@ -275,7 +276,8 @@ const ORDEM_STATUS = ['documentacao_pendente', 'documentacao_ok', 'inscrito', 'h
 const COLUNAS_PARTICIPANTES = [
   { rotulo: 'Nome', valor: p => p.nome.toLocaleLowerCase('pt-BR') },
   { rotulo: 'Tipo', valor: p => TIPO_PESSOA_LABEL[p.tipo_pessoa] || '' },
-  { rotulo: 'Origem / CNPJ', valor: p => (p.tipo_pessoa === 'pessoa_juridica' ? `3${p.cnpj || ''}` : p.aluno_id ? '1Aluno' : '2Avulso') },
+  // Login no sistema da prefeitura: CPF (atleta/técnico) ou CNPJ (PJ).
+  { rotulo: 'CPF / CNPJ', valor: p => soDigitos(p.tipo_pessoa === 'pessoa_juridica' ? p.cnpj : p.cpf) },
   { rotulo: 'Status', valor: p => ORDEM_STATUS.indexOf(p.status_programa) },
   { rotulo: 'Documentos', valor: p => p.documentos_progresso?.percentual ?? 0 },
   { rotulo: 'Taxa Gestão', valor: p => (p.taxa_gestao_paga ? 1 : 0) },
@@ -307,7 +309,11 @@ function ListaParticipantes({ onVerParticipante }) {
   const colunaOrdem = COLUNAS_PARTICIPANTES.find(c => c.rotulo === ordem.coluna);
   const filtrados = participantes.filter(p => {
     if (filtroTipo !== 'todos' && p.tipo_pessoa !== filtroTipo) return false;
-    return p.nome.toLowerCase().includes(busca.toLowerCase());
+    if (!busca.trim()) return true;
+    if (p.nome.toLowerCase().includes(busca.toLowerCase())) return true;
+    // Busca por CPF/CNPJ, com ou sem pontuação.
+    const digitos = soDigitos(busca);
+    return digitos.length >= 3 && soDigitos(p.tipo_pessoa === 'pessoa_juridica' ? p.cnpj : p.cpf).includes(digitos);
   }).sort((a, b) => {
     const va = colunaOrdem.valor(a); const vb = colunaOrdem.valor(b);
     const cmp = typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb), 'pt-BR');
@@ -320,7 +326,7 @@ function ListaParticipantes({ onVerParticipante }) {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16, flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <input placeholder="Buscar por nome..." value={busca} onChange={e => setBusca(e.target.value)} style={{ ...estiloInput, maxWidth: 240 }} />
+          <input placeholder="Buscar por nome ou CPF..." value={busca} onChange={e => setBusca(e.target.value)} style={{ ...estiloInput, maxWidth: 240 }} />
           <select value={filtroTipo} onChange={e => setFiltroTipo(e.target.value)} style={{ ...estiloInput, width: 140 }}>
             <option value="todos">Todos os tipos</option>
             <option value="atleta">Atletas</option>
@@ -359,8 +365,15 @@ function ListaParticipantes({ onVerParticipante }) {
                 <td style={{ padding: '10px 16px', fontSize: 13 }}>
                   <button onClick={() => onVerParticipante(p.id)} style={{ background: 'none', border: 'none', color: '#1565c0', cursor: 'pointer', padding: 0, fontSize: 13 }}>{p.nome}</button>
                 </td>
-                <td style={{ padding: '10px 16px', fontSize: 13 }}>{TIPO_PESSOA_LABEL[p.tipo_pessoa]}</td>
-                <td style={{ padding: '10px 16px', fontSize: 13, color: '#666' }}>{p.tipo_pessoa === 'pessoa_juridica' ? (p.cnpj || '—') : p.aluno_id ? 'Aluno' : 'Avulso'}</td>
+                <td style={{ padding: '10px 16px', fontSize: 13 }}>
+                  {TIPO_PESSOA_LABEL[p.tipo_pessoa]}
+                  {p.tipo_pessoa !== 'pessoa_juridica' && <div style={{ fontSize: 11, color: '#999' }}>{p.aluno_id ? 'Aluno' : 'Avulso'}</div>}
+                </td>
+                <td style={{ padding: '10px 16px', whiteSpace: 'nowrap' }}>
+                  {p.tipo_pessoa === 'pessoa_juridica'
+                    ? <CpfCopiavel valor={p.cnpj} rotulo="" vazio="sem CNPJ" />
+                    : <CpfCopiavel valor={p.cpf} rotulo="" />}
+                </td>
                 <td style={{ padding: '10px 16px' }}>
                   <span style={{ background: STATUS_PROGRAMA_BG[p.status_programa], color: STATUS_PROGRAMA_COR[p.status_programa], fontSize: 11, padding: '2px 8px', borderRadius: 10, fontWeight: 700 }}>
                     {p.status_programa === 'inscrito' ? '✓ ' : ''}{STATUS_PROGRAMA_LABEL[p.status_programa]}

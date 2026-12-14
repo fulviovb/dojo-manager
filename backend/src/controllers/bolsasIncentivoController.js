@@ -128,6 +128,38 @@ const serializar = (b) => {
   return { ...json, resumo: resumo(b), periodo_execucao: periodoExecucao(b.ano) };
 };
 
+// Inscrição do atleta no Incentivo (CPF = login no sistema da prefeitura, e
+// nº de protocolo): casa por aluno_id, senão pelo nome. Sem inscrição, o CPF
+// cai no cadastro do aluno. Devolve uma função bolsa → { cpf, numero_protocolo } | null.
+const normNome = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const inscricoesDasBolsas = async (bolsas, escola_id) => {
+  if (!bolsas.length) return () => null;
+  const alunoIds = bolsas.map(b => b.aluno_id).filter(Boolean);
+  const [participantes, alunos] = await Promise.all([
+    ParticipanteIncentivo.findAll({
+      where: {
+        escola_id, tipo_pessoa: 'atleta',
+        [Op.or]: [{ aluno_id: alunoIds }, { nome: bolsas.map(b => b.nome) }],
+      },
+      attributes: ['nome', 'aluno_id', 'cpf', 'numero_protocolo', 'ativo'],
+      order: [['ativo', 'DESC']], // inscrição ativa ganha de projeto excluído
+    }),
+    alunoIds.length
+      ? Usuario.findAll({ where: { escola_id, id: alunoIds }, attributes: ['id', 'cpf'] })
+      : [],
+  ]);
+  return (b) => {
+    const p = participantes.find(x => b.aluno_id && x.aluno_id === b.aluno_id && x.cpf)
+      || participantes.find(x => normNome(x.nome) === normNome(b.nome) && x.cpf)
+      || participantes.find(x => b.aluno_id && x.aluno_id === b.aluno_id)
+      || participantes.find(x => normNome(x.nome) === normNome(b.nome));
+    const cpfAluno = b.aluno_id ? alunos.find(a => a.id === b.aluno_id)?.cpf : null;
+    const cpf = p?.cpf || cpfAluno || null;
+    if (!p && !cpf) return null;
+    return { cpf, numero_protocolo: p?.numero_protocolo || null };
+  };
+};
+
 // ── Relatório de prestação de contas ──────────────────────────────────────
 // Um atleta (bolsa_id) ou todos do ano (opcionalmente filtrados por nome).
 // Devolve cada bolsa já serializada (gastos com alocação por verba + resumo)
@@ -148,21 +180,12 @@ const relatorio = async (req, res) => {
 
     const filtro = String(req.query.atleta || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const selecionadas = filtro ? bolsas.filter(b => norm(b.nome).includes(filtro)) : bolsas;
-
-    // Inscrição do atleta no Incentivo (protocolo, CPF): por aluno_id, senão por nome.
-    const participantes = await ParticipanteIncentivo.findAll({
-      where: {
-        escola_id, tipo_pessoa: 'atleta',
-        [Op.or]: [
-          { aluno_id: selecionadas.map(b => b.aluno_id).filter(Boolean) },
-          { nome: selecionadas.map(b => b.nome) },
-        ],
-      },
-      attributes: ['nome', 'aluno_id', 'cpf', 'numero_protocolo'],
-    });
-    const inscricao = (b) => participantes.find(p => b.aluno_id && p.aluno_id === b.aluno_id)
-      || participantes.find(p => norm(p.nome) === norm(b.nome)) || null;
+    // Filtro por nome ou por CPF (com ou sem pontuação), como na tela.
+    const inscricao = await inscricoesDasBolsas(bolsas, escola_id);
+    const digitos = filtro.replace(/\D/g, '');
+    const selecionadas = filtro ? bolsas.filter(b => norm(b.nome).includes(filtro)
+      || (digitos.length >= 3 && String(inscricao(b)?.cpf || '').replace(/\D/g, '').includes(digitos))) : bolsas;
+    if (!selecionadas.length) return res.status(404).json({ erro: 'Nenhuma bolsa encontrada' });
 
     const escola = await Escola.findByPk(escola_id, { attributes: ['nome', 'logo_url'] });
     res.json({
@@ -171,8 +194,7 @@ const relatorio = async (req, res) => {
       hoje: dataLocalISO(),
       categorias: CATEGORIAS_DESPESA,
       bolsas: selecionadas.map(b => {
-        const insc = inscricao(b);
-        return { ...serializar(b), inscricao: insc ? { cpf: insc.cpf, numero_protocolo: insc.numero_protocolo } : null };
+        return { ...serializar(b), inscricao: inscricao(b) };
       }),
     });
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Erro interno' }); }
@@ -198,9 +220,10 @@ const listar = async (req, res) => {
       include: [{ model: DespesaBolsaIncentivo, as: 'Despesas', attributes: ['valor', 'data_despesa', 'comprovante_url', 'prestado_contas'] }],
       order: [['ano', 'DESC'], ['nome', 'ASC']],
     });
+    const inscricao = await inscricoesDasBolsas(bolsas, req.usuario.escola_id);
     res.json(bolsas.map(b => {
       const { Despesas, ...resto } = b.toJSON();
-      return { ...resto, resumo: resumo(b), periodo_execucao: periodoExecucao(b.ano) };
+      return { ...resto, resumo: resumo(b), periodo_execucao: periodoExecucao(b.ano), inscricao: inscricao(b) };
     }));
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Erro interno' }); }
 };
@@ -209,7 +232,8 @@ const buscar = async (req, res) => {
   try {
     const bolsa = await buscarBolsa(req.params.id, req.usuario.escola_id);
     if (!bolsa) return res.status(404).json({ erro: 'Bolsa não encontrada' });
-    res.json(serializar(bolsa));
+    const inscricao = await inscricoesDasBolsas([bolsa], req.usuario.escola_id);
+    res.json({ ...serializar(bolsa), inscricao: inscricao(bolsa) });
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Erro interno' }); }
 };
 

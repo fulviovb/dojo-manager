@@ -1985,3 +1985,9 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
 ## 2026-12-10 — Cabeçalhos ordenáveis nas tabelas do Incentivo ao Esporte
 - [x] components/TabelaOrdenavel.js (useOrdenacao + CabecalhoOrdenavel): clique no cabeçalho ordena ▲/▼; vazios sempre no fim; números, datas e status (pela ordem do ciclo) comparados corretamente.
 - [x] Aplicado em: Bolsas recebidas (lista e gastos da ficha), Recibos FTPK/Nataraja, Esportes, Calendário, Locais, Entidades, Contrapartidas, Despesas e, no projeto do participante, Competições previstas e Locais de treinamento (Participantes já era ordenável).
+
+## 2026-12-14 — CPF à mão no Incentivo ao Esporte (login na prefeitura)
+- [x] components/CpfCopiavel.js: CPF/CNPJ formatado + botão "📋 Copiar" (copia só os dígitos; não abre a ficha ao clicar).
+- [x] Participantes: coluna "CPF / CNPJ" (ordenável) no lugar de "Origem / CNPJ" (Aluno/Avulso foi para baixo do Tipo); busca por nome ou CPF.
+- [x] Bolsas recebidas: CPF copiável embaixo do nome e no topo da ficha da bolsa; filtro (e o relatório filtrado) aceita CPF.
+- Backend: inscricoesDasBolsas() no bolsasIncentivoController — CPF da inscrição (por aluno_id, senão por nome; prefere quem tem CPF), senão do cadastro do aluno; usado em listar, buscar e relatório.
