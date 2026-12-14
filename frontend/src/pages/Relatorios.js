@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { corDaFaixa } from '../utils/faixaCores';
+import { fundoDaFaixa } from '../utils/faixaCores';
 
 const estiloInput = { width: '100%', padding: '8px 10px', border: '1px solid #ddd', borderRadius: 4, fontSize: 14, boxSizing: 'border-box' };
 const btnVerde = { background: '#2e7d32', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: 4, cursor: 'pointer', fontSize: 13 };
@@ -371,7 +371,7 @@ function CardExameFaixa({ artes }) {
                     <input type="checkbox" checked={marcados.has(a.id)} onChange={() => alternar(a.id)} />
                     <span style={{ flex: 1, fontSize: 13 }}>{a.nome}</span>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#555', minWidth: 110 }}>
-                      {a.faixa_atual && <span style={{ width: 10, height: 10, borderRadius: 2, background: corDaFaixa(a.faixa_atual.nome, a.faixa_atual.cor), border: '1px solid #ccc' }} />}
+                      {a.faixa_atual && <span style={{ width: 10, height: 10, borderRadius: 2, background: fundoDaFaixa(a.faixa_atual), border: '1px solid #ccc' }} />}
                       {a.faixa_atual?.nome || 'Sem faixa'}
                     </span>
                     <span style={{ fontSize: 12, minWidth: 70, textAlign: 'right', color: ok ? '#2e7d32' : '#888', fontWeight: ok ? 600 : 400 }} title="Aulas na faixa atual / mínimo exigido">
@@ -477,7 +477,7 @@ function CardFinanceiroExame({ artes }) {
                     <input type="checkbox" checked={marcados.has(c.id)} onChange={() => alternar(c.id)} />
                     <span style={{ flex: 1, fontSize: 13 }}>{c.nome}{c.externo ? <span style={{ color: '#888' }}> (externo)</span> : ''}</span>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#555', minWidth: 100 }}>
-                      {c.faixa_pretendida && <span style={{ width: 10, height: 10, borderRadius: 2, background: corDaFaixa(c.faixa_pretendida.nome, c.faixa_pretendida.cor), border: '1px solid #ccc' }} />}
+                      {c.faixa_pretendida && <span style={{ width: 10, height: 10, borderRadius: 2, background: fundoDaFaixa(c.faixa_pretendida), border: '1px solid #ccc' }} />}
                       {c.faixa_pretendida?.nome || '—'}
                     </span>
                     <span style={{ fontSize: 12, minWidth: 80, textAlign: 'right' }}>{moeda(c.taxa.devido)}</span>

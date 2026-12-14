@@ -3,103 +3,72 @@ import axios from 'axios';
 import { SITUACAO, moeda } from '../utils/gestaoExame';
 import { SERVER_ORIGIN } from '../components/Avatar';
 import { EvolucaoAluno } from '../components/EvolucaoInfantil';
+import { coresDaFaixa, fundoDaFaixa, ehClara, numGraus } from '../utils/faixaCores';
 
-// ── Cores das faixas ──────────────────────────────────────────────────────────
+// ── Faixas ────────────────────────────────────────────────────────────────────
+// Cores vêm do cadastro (cor + cor_secundaria), via utils/faixaCores — o nome
+// só é plano B. Antes a cor era adivinhada pelo nome e "preta" ganhava de
+// qualquer outra cor: "Amarela - Preta" saía 100% preta.
 
-const COR_FAIXA = {
-  preta: '#1a1a1a', marrom: '#6D4C41', roxa: '#7B1FA2',
-  verde: '#2E7D32', laranja: '#E65100', vermelha: '#C62828',
-  amarela: '#F9A825', azul: '#1565C0', cinza: '#757575',
-  branca: '#FFFFFF',
-};
-
-function corDaFaixa(nome = '') {
-  const n = nome.toLowerCase();
-  const ordem = ['preta', 'marrom', 'roxa', 'verde', 'laranja', 'vermelha', 'amarela', 'azul', 'cinza'];
-  const cor = ordem.find(c => n.startsWith(c) || n.includes(` ${c}`)) || 'branca';
-  return COR_FAIXA[cor] || '#FFFFFF';
-}
-
-// Faixa meio a meio pelo nome "Cor1/Cor2" (ex: Branca/Cinza): Cor1 na
-// metade de cima, Cor2 na de baixo. null se o nome não tiver "/".
-function fundoMeioAMeio(nome = '') {
-  const partes = nome.split('/').map(p => p.trim()).filter(Boolean);
-  if (partes.length !== 2) return null;
-  return `linear-gradient(to bottom, ${corDaFaixa(partes[0])} 50%, ${corDaFaixa(partes[1])} 50%)`;
-}
-
-function corTexto(cor) {
-  if (!cor || cor === '#FFFFFF') return '#333';
-  const r = parseInt(cor.slice(1, 3), 16);
-  const g = parseInt(cor.slice(3, 5), 16);
-  const b = parseInt(cor.slice(5, 7), 16);
-  return (r * 299 + g * 587 + b * 114) / 1000 > 128 ? '#333' : '#fff';
-}
-
-function FaixaChip({ nome, size = 'sm' }) {
-  const bg = corDaFaixa(nome);
-  const fg = corTexto(bg);
-  const isWhite = bg === '#FFFFFF';
-  const nomeLower = nome.toLowerCase();
-  const temStripe = nomeLower.includes('- preta') || nomeLower.includes('- branca');
-  const stripeCor = nomeLower.includes('- preta') ? '#1a1a1a' : '#ffffff';
-
+// Selo com o nome: cor principal no fundo (texto legível) e a segunda cor
+// num bloco à direita.
+function FaixaChip({ faixa, size = 'sm' }) {
+  if (!faixa?.nome) return null;
+  const { principal, secundaria } = coresDaFaixa(faixa);
+  const clara = ehClara(principal);
   const h = size === 'lg' ? 32 : 22;
   const fontSize = size === 'lg' ? 13 : 11;
   const px = size === 'lg' ? 14 : 10;
-  const stripeW = temStripe ? h + 4 : 0;
 
   return (
     <div style={{
       display: 'inline-flex', alignItems: 'center',
       height: h, borderRadius: 4, overflow: 'hidden',
-      border: isWhite ? '1px solid #ccc' : '1px solid rgba(0,0,0,0.18)',
+      border: clara || (secundaria && ehClara(secundaria)) ? '1px solid #ccc' : '1px solid rgba(0,0,0,0.18)',
       boxShadow: '0 2px 5px rgba(0,0,0,0.18)',
       fontWeight: 700, fontSize,
     }}>
-      <div style={{ background: fundoMeioAMeio(nome) || bg, color: fg, paddingLeft: px, paddingRight: temStripe ? 4 : px, height: '100%', display: 'flex', alignItems: 'center' }}>
-        {nome}
+      <div style={{ background: principal, color: clara ? '#333' : '#fff', paddingLeft: px, paddingRight: secundaria ? 6 : px, height: '100%', display: 'flex', alignItems: 'center' }}>
+        {faixa.nome}
       </div>
-      {temStripe && (
-        <div style={{ width: stripeW, height: '100%', background: stripeCor, display: 'flex', alignItems: 'center', justifyContent: 'center' }} />
-      )}
+      {secundaria && <div style={{ width: h + 4, height: '100%', background: secundaria }} />}
     </div>
   );
 }
 
-function BeltBar({ nome, size = 'md' }) {
-  const bg = corDaFaixa(nome);
-  const isWhite = bg === '#FFFFFF' || !!fundoMeioAMeio(nome);
-  const n = nome.toLowerCase();
-  const temPreta = n.includes('- preta');
-  const temBranca = n.includes('- branca') && !n.startsWith('branca');
-  const graus = (n.match(/(\d+) grau/) || [])[1];
-  const numGraus = graus ? parseInt(graus) : 0;
+// Desenho da faixa: meio a meio (cima = cor principal, baixo = segunda cor)
+// ou, nas faixas de graus, ponteira com as listras brancas.
+function BeltBar({ faixa, size = 'md' }) {
+  const nome = faixa?.nome || '';
+  const { principal, secundaria, ponteira } = coresDaFaixa(faixa);
+  const graus = numGraus(nome);
+  const temPonteira = graus > 0 || !!ponteira;
+  const corPonteira = ponteira || '#1a1a1a';
+  const clara = ehClara(principal) || (secundaria && ehClara(secundaria));
 
   const W = size === 'lg' ? 90 : 60;
   const H = size === 'lg' ? 28 : 20;
+  const larguraPonteira = Math.max(W * 0.28, graus * 7 + 8);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
       <div style={{
         width: W, height: H, position: 'relative', borderRadius: 4,
         overflow: 'hidden',
-        border: isWhite ? '1.5px solid #bbb' : '1.5px solid rgba(0,0,0,0.2)',
+        border: clara ? '1.5px solid #bbb' : '1.5px solid rgba(0,0,0,0.2)',
         boxShadow: '0 3px 8px rgba(0,0,0,0.25)',
       }}>
         {/* Corpo da faixa */}
-        <div style={{ position: 'absolute', inset: 0, background: fundoMeioAMeio(nome) || bg }} />
+        <div style={{ position: 'absolute', inset: 0, background: fundoDaFaixa(faixa) }} />
         {/* Costura central */}
-        <div style={{ position: 'absolute', left: 0, right: 0, top: '48%', height: 1, background: 'rgba(0,0,0,0.08)' }} />
-        {/* Ponta preta (Cinza-Preta etc) */}
-        {temPreta && <div style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: W * 0.28, background: '#1a1a1a' }} />}
-        {/* Ponta branca (Cinza-Branca etc) */}
-        {temBranca && <div style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: W * 0.28, background: '#f5f5f5', borderLeft: '1px solid #ccc' }} />}
-        {/* Graus (listras brancas) */}
-        {numGraus > 0 && Array.from({ length: numGraus }).map((_, i) => (
+        {!secundaria && <div style={{ position: 'absolute', left: 0, right: 0, top: '48%', height: 1, background: 'rgba(0,0,0,0.08)' }} />}
+        {/* Ponteira (faixas de graus) */}
+        {temPonteira && <div style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: larguraPonteira, background: corPonteira }} />}
+        {/* Graus (listras brancas na ponteira) */}
+        {graus > 0 && Array.from({ length: graus }).map((_, i) => (
           <div key={i} style={{
-            position: 'absolute', right: 6 + i * 7, top: 3, bottom: 3,
-            width: 4, background: 'rgba(255,255,255,0.85)', borderRadius: 1,
+            position: 'absolute', right: 5 + i * 7, top: 0, bottom: 0,
+            width: 3, background: 'rgba(255,255,255,0.9)',
           }} />
         ))}
       </div>
@@ -253,7 +222,7 @@ function SecaoGraduacao({ dadosGraduacao, alunoId, escolaId, onRefresh }) {
             {/* Faixa atual */}
             {atual ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: 1 }}>
-                <BeltBar nome={atual.Faixa?.nome || ''} size="lg" />
+                <BeltBar faixa={atual.Faixa} size="lg" />
                 {/* Barra de progresso */}
                 <div style={{ flex: 1, minWidth: 120 }}>
                   <div style={{ fontSize: 11, color: '#888', marginBottom: 3 }}>
@@ -265,7 +234,7 @@ function SecaoGraduacao({ dadosGraduacao, alunoId, escolaId, onRefresh }) {
                     <div style={{
                       height: '100%',
                       width: `${atual.min_aulas ? atual.percentual_carencia : Math.min(100, (aulasDesdeGraduacao / 40) * 100)}%`,
-                      background: corDaFaixa(atual.Faixa?.nome || ''),
+                      background: coresDaFaixa(atual.Faixa).principal,
                       borderRadius: 4,
                       minWidth: aulasDesdeGraduacao > 0 ? 4 : 0,
                       transition: 'width 0.4s',
@@ -296,7 +265,7 @@ function SecaoGraduacao({ dadosGraduacao, alunoId, escolaId, onRefresh }) {
               <div style={{ flexBasis: '100%', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', background: '#fff8e1', border: '1px solid #ffe082', borderRadius: 6, padding: '8px 12px' }}>
                 <span style={{ fontSize: 12, fontWeight: 700, color: '#8d6e00' }}>INDICADO AO PRÓXIMO EXAME</span>
                 <span style={{ fontSize: 12, color: '#555', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  → <FaixaChip nome={indicacao.FaixaPretendida?.nome || ''} />
+                  → <FaixaChip faixa={indicacao.FaixaPretendida} />
                   <span style={{ color: '#888' }}>desde {formatData(indicacao.data_indicacao)}</span>
                 </span>
                 {indicacao.exame && (
@@ -329,7 +298,7 @@ function SecaoGraduacao({ dadosGraduacao, alunoId, escolaId, onRefresh }) {
                   display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0',
                   borderBottom: i < grupo.historico.length - 1 ? '1px solid #f0f0f0' : 'none',
                 }}>
-                  <BeltBar nome={h.Faixa?.nome || ''} size="md" />
+                  <BeltBar faixa={h.Faixa} size="md" />
                   <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: 600, fontSize: 13 }}>{h.Faixa?.nome}</div>
                     <div style={{ fontSize: 11, color: '#888' }}>
@@ -360,7 +329,7 @@ function SecaoGraduacao({ dadosGraduacao, alunoId, escolaId, onRefresh }) {
             {escolhaFaixa.opcoes.map(f => (
               <button key={f.id} disabled={processandoArte === escolhaFaixa.arte.id} onClick={() => indicarExame(escolhaFaixa.arte, f.id)}
                 style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', border: '1px solid #ddd', borderRadius: 6, background: '#fff', cursor: 'pointer', textAlign: 'left' }}>
-                <BeltBar nome={f.nome} size="md" />
+                <BeltBar faixa={f} size="md" />
                 <span style={{ fontSize: 13, fontWeight: 600 }}>{f.nome}</span>
                 <span style={{ fontSize: 11, color: '#888', marginLeft: 'auto' }}>{f.opcional ? 'faixa opcional' : `pula ${escolhaFaixa.opcoes.filter(o => o.opcional).map(o => o.nome).join(' e ')}`}</span>
               </button>
@@ -379,7 +348,7 @@ function SecaoGraduacao({ dadosGraduacao, alunoId, escolaId, onRefresh }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div>
               <div style={{ fontSize: 12, marginBottom: 6 }}>Nova graduação</div>
-              <BeltBar nome={modalAprovar.indicacao.FaixaPretendida?.nome || ''} size="lg" />
+              <BeltBar faixa={modalAprovar.indicacao.FaixaPretendida} size="lg" />
               <div style={{ fontSize: 13, fontWeight: 600, marginTop: 4 }}>{modalAprovar.indicacao.FaixaPretendida?.nome}</div>
             </div>
             <div>
@@ -417,7 +386,7 @@ function SecaoGraduacao({ dadosGraduacao, alunoId, escolaId, onRefresh }) {
               {/* Preview da faixa selecionada */}
               {formGrad.faixa_id && (() => {
                 const f = faixas.find(x => x.id === formGrad.faixa_id);
-                return f ? <div style={{ marginTop: 8 }}><BeltBar nome={f.nome} size="lg" /></div> : null;
+                return f ? <div style={{ marginTop: 8 }}><BeltBar faixa={f} size="lg" /></div> : null;
               })()}
             </div>
             <div>
@@ -543,7 +512,7 @@ function SecaoTurmas({ matriculas, alunoId, graduacoes, onRefresh }) {
                   <td style={{ padding: '8px 8px' }}>{m.Turma?.nome}</td>
                   <td style={{ padding: '8px 8px', color: '#666' }}>{m.Turma?.ArteMarcial?.nome || '—'}</td>
                   <td style={{ padding: '8px 8px' }}>
-                    {m.FaixaAtual ? <FaixaChip nome={m.FaixaAtual.nome} /> : <span style={{ color: '#aaa', fontSize: 12 }}>—</span>}
+                    {m.FaixaAtual ? <FaixaChip faixa={m.FaixaAtual} /> : <span style={{ color: '#aaa', fontSize: 12 }}>—</span>}
                   </td>
                   <td style={{ padding: '8px 8px', color: '#888', fontSize: 12 }}>{formatData(m.data_matricula)}</td>
                 </tr>
@@ -841,7 +810,7 @@ function SecaoConquistas({ conquistas, alunoId, alunoNome, onRefresh }) {
                 <div style={{ fontSize: 12, color: '#444', marginTop: 3, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                   <span>{c.modalidade}</span>
                   {c.categoria && <span style={{ color: '#888' }}>· {c.categoria}</span>}
-                  {(c.Faixa?.nome || c.faixa_nome_livre) && <FaixaChip nome={c.Faixa?.nome || c.faixa_nome_livre} />}
+                  {(c.Faixa?.nome || c.faixa_nome_livre) && <FaixaChip faixa={c.Faixa || { nome: c.faixa_nome_livre }} />}
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
@@ -1286,7 +1255,7 @@ export default function AlunoDetalhe({ alunoId, onVoltar }) {
           ) : (
             <div style={{
               width: 56, height: 56, borderRadius: '50%',
-              background: `linear-gradient(135deg, ${corDaFaixa(faixasAtuais[0]?.faixa?.nome || '')} 0%, #1e2a38 100%)`,
+              background: `linear-gradient(135deg, ${coresDaFaixa(faixasAtuais[0]?.faixa).principal} 0%, #1e2a38 100%)`,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               color: '#fff', fontWeight: 700, fontSize: 22, flexShrink: 0,
               boxShadow: '0 2px 8px rgba(0,0,0,0.18)',

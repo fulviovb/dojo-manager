@@ -1,21 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import Avatar from '../components/Avatar';
+import { coresDaFaixa, ehClara, AmostraFaixa } from '../utils/faixaCores';
 
 const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-
-const COR_FAIXA = {
-  branca: '#f5f5f5', cinza: '#9e9e9e', azul: '#1565c0', amarela: '#fbc02d',
-  vermelha: '#c62828', laranja: '#ef6c00', verde: '#2e7d32', roxa: '#6a1b9a',
-  marrom: '#5d4037', preta: '#212121',
-};
-
-function corDaFaixa(faixa) {
-  if (!faixa) return '#ccc';
-  if (faixa.cor && faixa.cor.toLowerCase() !== '#808080') return faixa.cor;
-  const chave = Object.keys(COR_FAIXA).find(k => faixa.nome?.toLowerCase().includes(k));
-  return chave ? COR_FAIXA[chave] : '#808080';
-}
 
 function calcularIdade(dataNascimentoIso) {
   if (!dataNascimentoIso) return null;
@@ -30,15 +18,18 @@ function calcularIdade(dataNascimentoIso) {
 
 function Badge({ faixa }) {
   if (!faixa) return <span style={{ color: '#aaa', fontSize: 12 }}>—</span>;
-  const cor = corDaFaixa(faixa);
-  const textoEscuro = ['branca', 'amarela'].some(k => faixa.nome?.toLowerCase().includes(k));
+  // Cor principal no fundo do selo; a segunda cor (faixas meio a meio) num
+  // quadradinho dentro, pro texto continuar legível.
+  const { principal, secundaria } = coresDaFaixa(faixa);
+  const textoEscuro = ehClara(principal);
   return (
     <span style={{
-      display: 'inline-block', padding: '3px 10px', borderRadius: 12, fontSize: 12,
-      background: cor, color: textoEscuro ? '#333' : '#fff',
+      display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 10px', borderRadius: 12, fontSize: 12,
+      background: principal, color: textoEscuro ? '#333' : '#fff',
       border: textoEscuro ? '1px solid #ddd' : 'none',
     }}>
       {faixa.nome}
+      {secundaria && <AmostraFaixa faixa={faixa} tamanho={10} style={{ borderRadius: 3 }} />}
     </span>
   );
 }

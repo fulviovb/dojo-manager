@@ -282,14 +282,14 @@ const graduacao = async (req, res) => {
     const escola_id = req.usuario.escola_id;
     const criterios = await CriterioGraduacao.findAll({
       where: { escola_id },
-      include: [{ model: Faixa, attributes: ['id', 'nome', 'cor', 'ordem'] }],
+      include: [{ model: Faixa, attributes: ['id', 'nome', 'cor', 'cor_secundaria', 'ordem'] }],
     });
 
     const matriculas = await MatriculaAluno.findAll({
       where: { ativa: true },
       include: [
         { model: Usuario, as: 'Aluno', where: { escola_id, role: 'aluno', ativo: true }, attributes: ['id', 'nome'] },
-        { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor', 'ordem', 'arte_marcial_id'] },
+        { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor', 'cor_secundaria', 'ordem', 'arte_marcial_id'] },
         { model: Turma, attributes: ['id', 'nome', 'arte_marcial_id'] },
       ],
     });
@@ -340,7 +340,7 @@ const graduacao = async (req, res) => {
           aluno: { id: grupo.aluno.id, nome: grupo.aluno.nome },
           turma: [...new Set(grupo.turmaNomes)].join(', '),
           faixa_atual: grupo.faixaAtual.nome,
-          faixa_cor: grupo.faixaAtual.cor || null,
+          faixa_cor: grupo.faixaAtual.cor || null, faixa_cor_secundaria: grupo.faixaAtual.cor_secundaria || null,
           aulas_desde_graduacao: aulasPresentes,
           min_aulas_criterio: criterio.min_aulas,
         });
@@ -378,7 +378,7 @@ const semaforoGraduacao = async (req, res) => {
 
     const criterios = await CriterioGraduacao.findAll({
       where: { escola_id },
-      include: [{ model: Faixa, attributes: ['id', 'nome', 'cor', 'ordem'] }],
+      include: [{ model: Faixa, attributes: ['id', 'nome', 'cor', 'cor_secundaria', 'ordem'] }],
     });
 
     // Turma precisa estar ativa: uma turma desativada não vai ter mais aula
@@ -388,7 +388,7 @@ const semaforoGraduacao = async (req, res) => {
       where: { ativa: true },
       include: [
         { model: Usuario, as: 'Aluno', where: { escola_id, role: 'aluno', ativo: true }, attributes: ['id', 'nome'] },
-        { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor', 'ordem', 'arte_marcial_id'] },
+        { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor', 'cor_secundaria', 'ordem', 'arte_marcial_id'] },
         { model: Turma, attributes: ['id', 'nome', 'arte_marcial_id'], where: { ativa: true } },
       ],
     });
@@ -452,7 +452,7 @@ const semaforoGraduacao = async (req, res) => {
         arte_marcial_id: grupo.faixaAtual.arte_marcial_id,
         arte_marcial_nome: nomePorArte.get(grupo.faixaAtual.arte_marcial_id) || null,
         faixa_atual: grupo.faixaAtual.nome,
-        faixa_cor: grupo.faixaAtual.cor || null,
+        faixa_cor: grupo.faixaAtual.cor || null, faixa_cor_secundaria: grupo.faixaAtual.cor_secundaria || null,
         aulas_faltando: aulasFaltando,
         aulas_restantes_ate_exame: aulasRestantes,
         data_exame: dataExame,

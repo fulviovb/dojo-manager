@@ -27,7 +27,7 @@ const alunosPorGraduacao = async (req, res) => {
       where: { ativa: true },
       include: [
         { model: Usuario, as: 'Aluno', attributes: ['id', 'nome'], where: { escola_id, role: 'aluno', ativo: true } },
-        { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor', 'ordem', 'arte_marcial_id'] },
+        { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor', 'cor_secundaria', 'ordem', 'arte_marcial_id'] },
         { model: Turma, attributes: ['id', 'nome'], where: { ativa: true, ...(arte_marcial_id ? { arte_marcial_id } : {}) } },
       ],
     });
@@ -47,7 +47,7 @@ const alunosPorGraduacao = async (req, res) => {
     const faixas = [...porFaixa.values()]
       .sort((a, b) => (a.faixa.ordem ?? 0) - (b.faixa.ordem ?? 0))
       .map((g) => ({
-        faixa: { id: g.faixa.id, nome: g.faixa.nome, cor: g.faixa.cor },
+        faixa: { id: g.faixa.id, nome: g.faixa.nome, cor: g.faixa.cor, cor_secundaria: g.faixa.cor_secundaria },
         alunos: [...g.alunos.values()]
           .sort((a, b) => a.nome.localeCompare(b.nome))
           .map((a) => ({ id: a.id, nome: a.nome, turmas: exibirTurmas ? [...a.turmas] : undefined })),
@@ -80,7 +80,7 @@ const alunosPorTurma = async (req, res) => {
       where: { turma_id, ativa: true },
       include: [
         { model: Usuario, as: 'Aluno', attributes: ['id', 'nome'] },
-        { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor'] },
+        { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor', 'cor_secundaria'] },
       ],
     });
 
@@ -98,7 +98,7 @@ const alunosPorTurma = async (req, res) => {
         id: m.Aluno.id,
         nome: m.Aluno.nome,
         faixa: m.FaixaAtual?.nome || null,
-        faixa_cor: m.FaixaAtual?.cor || null,
+        faixa_cor: m.FaixaAtual?.cor || null, faixa_cor_secundaria: m.FaixaAtual?.cor_secundaria || null,
         plano: comPlano ? (planosPorAluno[m.aluno_id] || null) : undefined,
       }))
       .sort((a, b) => a.nome.localeCompare(b.nome));
@@ -140,7 +140,7 @@ const fichaCadastral = async (req, res) => {
       GraduacaoAluno.findAll({
         where: { aluno_id, atual: true },
         include: [
-          { model: Faixa, attributes: ['id', 'nome', 'cor'] },
+          { model: Faixa, attributes: ['id', 'nome', 'cor', 'cor_secundaria'] },
           { model: ArteMarcial, attributes: ['id', 'nome'] },
         ],
       }),
@@ -149,7 +149,7 @@ const fichaCadastral = async (req, res) => {
     res.json({
       aluno: aluno.toJSON(),
       turmas: matriculas.map((m) => m.Turma?.nome).filter(Boolean),
-      graduacoes_atuais: graduacoesAtuais.map((g) => ({ arte: g.ArteMarcial?.nome, faixa: g.Faixa?.nome, faixa_cor: g.Faixa?.cor || null })),
+      graduacoes_atuais: graduacoesAtuais.map((g) => ({ arte: g.ArteMarcial?.nome, faixa: g.Faixa?.nome, faixa_cor: g.Faixa?.cor || null, faixa_cor_secundaria: g.Faixa?.cor_secundaria || null })),
     });
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Erro interno' }); }
 };
@@ -309,7 +309,7 @@ const exameFaixa = async (req, res) => {
       exame = await Exame.findOne({ where: { id: req.query.exame_id, escola_id, arte_marcial_id }, attributes: ['id', 'nome', 'data'] });
       if (!exame) return res.status(404).json({ erro: 'Exame não encontrado' });
     }
-    const includePretendida = [{ model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor'] }];
+    const includePretendida = [{ model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor', 'cor_secundaria'] }];
     const indicacoes = exame
       ? await ExameParticipante.findAll({ where: { exame_id: exame.id, aluno_id: { [Op.ne]: null }, status_inscricao: ['indicado', 'confirmado'] }, include: includePretendida })
       : await IndicacaoExame.findAll({ where: { escola_id, arte_marcial_id, status: 'indicado' }, include: includePretendida });
@@ -323,7 +323,7 @@ const exameFaixa = async (req, res) => {
       where: { ativa: true },
       include: [
         { model: Usuario, as: 'Aluno', attributes: ['id', 'nome', 'data_nascimento', 'foto_url'], where: whereAluno },
-        { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor', 'ordem', 'arte_marcial_id'] },
+        { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor', 'cor_secundaria', 'ordem', 'arte_marcial_id'] },
         { model: Turma, attributes: ['id', 'nome'], where: whereTurma },
       ],
     });
@@ -359,8 +359,8 @@ const exameFaixa = async (req, res) => {
         data_nascimento: g.aluno.data_nascimento,
         idade: idadeEm(g.aluno.data_nascimento, hoje),
         turmas: [...g.turmas],
-        faixa_atual: g.faixa ? { id: g.faixa.id, nome: g.faixa.nome, cor: g.faixa.cor, ordem: g.faixa.ordem } : null,
-        faixa_pretendida: proxima ? { id: proxima.id, nome: proxima.nome, cor: proxima.cor } : null,
+        faixa_atual: g.faixa ? { id: g.faixa.id, nome: g.faixa.nome, cor: g.faixa.cor, cor_secundaria: g.faixa.cor_secundaria, ordem: g.faixa.ordem } : null,
+        faixa_pretendida: proxima ? { id: proxima.id, nome: proxima.nome, cor: proxima.cor, cor_secundaria: proxima.cor_secundaria } : null,
         data_inicio_faixa: dataInicio,
         aulas_na_faixa: await aulasNaFaixaAtual(id, arte_marcial_id, dataInicio),
         min_aulas: criterio ? criterio.min_aulas : null,
@@ -393,14 +393,14 @@ const frequenciaPercentual = async (req, res) => {
 
     const criterios = await CriterioGraduacao.findAll({
       where: { escola_id },
-      include: [{ model: Faixa, attributes: ['id', 'nome', 'cor', 'ordem'] }],
+      include: [{ model: Faixa, attributes: ['id', 'nome', 'cor', 'cor_secundaria', 'ordem'] }],
     });
 
     const matriculas = await MatriculaAluno.findAll({
       where: { ativa: true },
       include: [
         { model: Usuario, as: 'Aluno', attributes: ['id', 'nome', 'foto_url'], where: { escola_id, role: 'aluno', ativo: true } },
-        { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor', 'ordem', 'arte_marcial_id'] },
+        { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor', 'cor_secundaria', 'ordem', 'arte_marcial_id'] },
         {
           model: Turma, attributes: ['id', 'nome', 'arte_marcial_id'],
           where: { ativa: true, ...(arte_marcial_id ? { arte_marcial_id } : {}), ...(turma_id ? { id: turma_id } : {}) },
@@ -450,7 +450,7 @@ const frequenciaPercentual = async (req, res) => {
         foto_url: grupo.aluno.foto_url,
         turmas: [...new Set(grupo.turmaNomes)],
         faixa_atual: grupo.faixaAtual.nome,
-        faixa_cor: grupo.faixaAtual.cor || null,
+        faixa_cor: grupo.faixaAtual.cor || null, faixa_cor_secundaria: grupo.faixaAtual.cor_secundaria || null,
         faixa_ordem: grupo.faixaAtual.ordem ?? 0,
         aulas_presentes: aulasPresentes,
         min_aulas_criterio: criterio ? criterio.min_aulas : null,
@@ -678,7 +678,7 @@ const financeiroExame = async (req, res) => {
       where: { exame_id: exame.id, status_inscricao: ['indicado', 'confirmado'] },
       include: [
         { model: Usuario, as: 'Aluno', attributes: ['id', 'nome'] },
-        { model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor', 'ordem'] },
+        { model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor', 'cor_secundaria', 'ordem'] },
         { model: ExamePagamento, as: 'Pagamentos' },
       ],
     });
@@ -692,7 +692,7 @@ const financeiroExame = async (req, res) => {
           nome: p.Aluno?.nome || p.externo_nome || '—',
           externo: !p.aluno_id,
           status_inscricao: p.status_inscricao,
-          faixa_pretendida: p.FaixaPretendida ? { nome: p.FaixaPretendida.nome, cor: p.FaixaPretendida.cor, ordem: p.FaixaPretendida.ordem } : null,
+          faixa_pretendida: p.FaixaPretendida ? { nome: p.FaixaPretendida.nome, cor: p.FaixaPretendida.cor, cor_secundaria: p.FaixaPretendida.cor_secundaria, ordem: p.FaixaPretendida.ordem } : null,
           isento: p.isento,
           desconto: Number(p.desconto || 0),
           taxa: f.taxa, valor_taxa: f.valor_taxa,

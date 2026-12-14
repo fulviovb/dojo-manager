@@ -1991,3 +1991,9 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
 - [x] Participantes: coluna "CPF / CNPJ" (ordenável) no lugar de "Origem / CNPJ" (Aluno/Avulso foi para baixo do Tipo); busca por nome ou CPF.
 - [x] Bolsas recebidas: CPF copiável embaixo do nome e no topo da ficha da bolsa; filtro (e o relatório filtrado) aceita CPF.
 - Backend: inscricoesDasBolsas() no bolsasIncentivoController — CPF da inscrição (por aluno_id, senão por nome; prefere quem tem CPF), senão do cadastro do aluno; usado em listar, buscar e relatório.
+
+## 2026-12-14 — Faixas de duas cores exibidas certo (Amarela-Preta, Branca/Cinza…)
+- [x] Bug: na ficha do aluno a cor vinha do nome e "preta" era procurada primeiro → "Amarela - Preta" saía 100% preta (corpo preto + ponta preta). A cor secundária do cadastro só era usada em Configurações.
+- [x] utils/faixaCores.js virou a fonte única: coresDaFaixa/fundoDaFaixa usam cor + cor_secundaria do cadastro (meio a meio: cima principal, baixo secundária; em faixa de graus a secundária é a ponteira com as listras). Nome só como plano B, lendo as cores na ordem em que aparecem.
+- [x] Aplicado em: ficha do aluno (barra, selos, histórico, indicação, conquistas), selo da turma, exame (ui.js), Relatórios e RelatorioPage; TurmaDetalhe e AlunoDetalhe perderam as cópias locais da tabela de cores.
+- [x] Backend: cor_secundaria incluída em todos os includes de Faixa e nas serializações manuais (faixa_cor_secundaria nos relatórios/dashboard).

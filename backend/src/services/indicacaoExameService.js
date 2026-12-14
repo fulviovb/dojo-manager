@@ -56,7 +56,7 @@ const opcoesDeFaixa = (faixasOrdenadas, ordemAtual) => {
   return opcoes;
 };
 
-const resumoFaixa = (f) => (f ? { id: f.id, nome: f.nome, cor: f.cor, ordem: f.ordem, opcional: f.opcional } : null);
+const resumoFaixa = (f) => (f ? { id: f.id, nome: f.nome, cor: f.cor, cor_secundaria: f.cor_secundaria, ordem: f.ordem, opcional: f.opcional } : null);
 
 // Devolve a indicação aberta do aluno na arte, criando se não houver.
 // Permissão e existência do aluno são checadas por quem chama.

@@ -44,7 +44,7 @@ const minhasAvaliacoes = async (req, res) => {
           model: ExameParticipante,
           include: [
             { model: Usuario, as: 'Aluno', attributes: ['id', 'nome'] },
-            { model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor'] },
+            { model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor', 'cor_secundaria'] },
           ],
         },
       ],

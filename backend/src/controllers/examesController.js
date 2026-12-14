@@ -38,8 +38,8 @@ const detalhar = async (req, res) => {
       where: { exame_id: exame.id, ...(permitidos ? { aluno_id: [...permitidos] } : {}) },
       include: [
         { model: Usuario, as: 'Aluno', attributes: ['id', 'nome'] },
-        { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor'] },
-        { model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor'] },
+        { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor', 'cor_secundaria'] },
+        { model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor', 'cor_secundaria'] },
       ],
     });
 
@@ -517,8 +517,8 @@ const fichaParticipante = async (req, res) => {
       where: { id: req.params.participante_id, exame_id: exame.id },
       include: [
         { model: Usuario, as: 'Aluno', attributes: ['id', 'nome'] },
-        { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor'] },
-        { model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor'] },
+        { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor', 'cor_secundaria'] },
+        { model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor', 'cor_secundaria'] },
       ],
     });
     if (!participante) return res.status(404).json({ erro: 'Participante não encontrado' });
@@ -583,8 +583,8 @@ const relatorio = async (req, res) => {
       where: { exame_id: exame.id, ...(permitidos ? { aluno_id: [...permitidos] } : {}) },
       include: [
         { model: Usuario, as: 'Aluno', attributes: ['id', 'nome'] },
-        { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor'] },
-        { model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor'] },
+        { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor', 'cor_secundaria'] },
+        { model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor', 'cor_secundaria'] },
       ],
     });
 

@@ -10,8 +10,8 @@ const ehDataISO = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
 
 const comFaixas = (id) => IndicacaoExame.findByPk(id, {
   include: [
-    { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor', 'ordem'] },
-    { model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor', 'ordem'] },
+    { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor', 'cor_secundaria', 'ordem'] },
+    { model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor', 'cor_secundaria', 'ordem'] },
   ],
 });
 

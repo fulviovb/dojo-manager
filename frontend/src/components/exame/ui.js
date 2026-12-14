@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { corDaFaixa } from '../../utils/faixaCores';
+import { fundoDaFaixa } from '../../utils/faixaCores';
 
 export const estiloInput = { width: '100%', padding: '8px 10px', border: '1px solid #ddd', borderRadius: 4, fontSize: 14, boxSizing: 'border-box' };
 export const btnPrimario = { background: '#1e2a38', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: 4, cursor: 'pointer', fontSize: 13 };
@@ -12,12 +12,9 @@ export const tdEstilo = { padding: '8px 10px', fontSize: 13, borderTop: '1px sol
 
 export function Faixa({ faixa }) {
   if (!faixa) return <span style={{ color: '#aaa' }}>—</span>;
-  const cor = corDaFaixa(faixa.nome, faixa.cor);
-  const partes = faixa.nome.split('/');
-  const fundo = partes.length === 2 ? `linear-gradient(${corDaFaixa(partes[0])} 50%, ${corDaFaixa(partes[1])} 50%)` : cor;
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}>
-      <span style={{ width: 11, height: 11, borderRadius: 2, background: fundo, border: '1px solid #bbb', flexShrink: 0 }} />{faixa.nome}
+      <span style={{ width: 11, height: 11, borderRadius: 2, background: fundoDaFaixa(faixa), border: '1px solid #bbb', flexShrink: 0 }} />{faixa.nome}
     </span>
   );
 }

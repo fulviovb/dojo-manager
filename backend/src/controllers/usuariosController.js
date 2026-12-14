@@ -203,14 +203,14 @@ const perfil = async (req, res) => {
         where: { aluno_id: aluno.id, ativa: true },
         include: [
           { model: Turma, include: [{ model: ArteMarcial, attributes: ['id', 'nome'] }] },
-          { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor', 'ordem'] },
+          { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor', 'cor_secundaria', 'ordem'] },
         ],
       }),
 
       GraduacaoAluno.findAll({
         where: { aluno_id: aluno.id },
         include: [
-          { model: Faixa, attributes: ['id', 'nome', 'cor', 'ordem'] },
+          { model: Faixa, attributes: ['id', 'nome', 'cor', 'cor_secundaria', 'ordem'] },
           { model: ArteMarcial, attributes: ['id', 'nome'] },
         ],
         order: [['data_inicio', 'ASC']],
@@ -249,7 +249,7 @@ const perfil = async (req, res) => {
       Conquista.findAll({
         where: { aluno_id: aluno.id, escola_id: req.usuario.escola_id },
         include: [
-          { model: Faixa, attributes: ['id', 'nome', 'cor'] },
+          { model: Faixa, attributes: ['id', 'nome', 'cor', 'cor_secundaria'] },
           { model: Competicao, attributes: ['id', 'ano', 'nome', 'etapa', 'nivel', 'entidade', 'cidade', 'estado', 'pais'] },
         ],
         order: [[{ model: Competicao }, 'ano', 'DESC']],
@@ -257,7 +257,7 @@ const perfil = async (req, res) => {
 
       IndicacaoExame.findAll({
         where: { aluno_id: aluno.id, escola_id: req.usuario.escola_id, status: 'indicado' },
-        include: [{ model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor', 'ordem'] }],
+        include: [{ model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor', 'cor_secundaria', 'ordem'] }],
       }),
     ]);
 

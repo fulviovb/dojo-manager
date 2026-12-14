@@ -11,7 +11,7 @@ const carenciaEmLote = async (escola_id, arte_marcial_id, alunoIds) => {
   const [graus, criterios] = await Promise.all([
     GraduacaoAluno.findAll({
       where: { escola_id, arte_marcial_id, atual: true, aluno_id: alunoIds },
-      include: [{ model: Faixa, attributes: ['id', 'nome', 'cor', 'ordem'] }],
+      include: [{ model: Faixa, attributes: ['id', 'nome', 'cor', 'cor_secundaria', 'ordem'] }],
     }),
     CriterioGraduacao.findAll({ where: { escola_id, arte_marcial_id } }),
   ]);

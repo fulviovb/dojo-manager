@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import ExcelJS from 'exceljs';
-import { corDaFaixa } from '../utils/faixaCores';
+import { fundoDaFaixa } from '../utils/faixaCores';
 import Avatar from '../components/Avatar';
 
 const DIAS_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
@@ -32,11 +32,11 @@ function formatData(iso) {
   return iso ? iso.slice(0, 10).split('-').reverse().join('/') : '—';
 }
 
-function FaixaSwatch({ nome, cor }) {
+function FaixaSwatch({ nome, cor, sec }) {
   if (!nome) return <span>—</span>;
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-      <span style={{ width: 12, height: 12, borderRadius: 3, background: corDaFaixa(nome, cor), border: '1px solid #ccc', display: 'inline-block', flexShrink: 0 }} />
+      <span style={{ width: 12, height: 12, borderRadius: 3, background: fundoDaFaixa({ nome, cor, cor_secundaria: sec }), border: '1px solid #ccc', display: 'inline-block', flexShrink: 0 }} />
       {nome}
     </span>
   );
@@ -60,7 +60,7 @@ function TabelaAlunosPorGraduacao({ dados }) {
       {dados.faixas.map((f) => (
         <div key={f.faixa.id} style={{ marginBottom: 20 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-            <span style={{ width: 14, height: 14, borderRadius: 3, background: corDaFaixa(f.faixa.nome, f.faixa.cor), border: '1px solid #ccc', display: 'inline-block' }} />
+            <span style={{ width: 14, height: 14, borderRadius: 3, background: fundoDaFaixa(f.faixa), border: '1px solid #ccc', display: 'inline-block' }} />
             <strong>{f.faixa.nome}</strong>
             <span style={{ color: '#888', fontSize: 12 }}>({f.alunos.length})</span>
           </div>
@@ -101,7 +101,7 @@ function TabelaAlunosPorTurma({ dados }) {
           {dados.alunos.map((a) => (
             <tr key={a.id}>
               <td style={tdEstilo}>{a.nome}</td>
-              <td style={tdEstilo}><FaixaSwatch nome={a.faixa} cor={a.faixa_cor} /></td>
+              <td style={tdEstilo}><FaixaSwatch nome={a.faixa} cor={a.faixa_cor} sec={a.faixa_cor_secundaria} /></td>
               {dados.com_plano_pagamento && <td style={tdEstilo}>{a.plano || '—'}</td>}
             </tr>
           ))}
@@ -142,7 +142,7 @@ function FichaCadastral({ dados }) {
         <span style={{ fontSize: 13, display: 'flex', flexDirection: 'column', gap: 4 }}>
           {dados.graduacoes_atuais.length === 0 && '—'}
           {dados.graduacoes_atuais.map((g, i) => (
-            <span key={i}>{g.arte}: <FaixaSwatch nome={g.faixa} cor={g.faixa_cor} /></span>
+            <span key={i}>{g.arte}: <FaixaSwatch nome={g.faixa} cor={g.faixa_cor} sec={g.faixa_cor_secundaria} /></span>
           ))}
         </span>
       </div>
@@ -269,7 +269,7 @@ function PresencaMinima({ dados }) {
             <tr key={e.aluno.id}>
               <td style={tdEstilo}>{e.aluno.nome}</td>
               <td style={tdEstilo}>{e.turma}</td>
-              <td style={tdEstilo}><FaixaSwatch nome={e.faixa_atual} cor={e.faixa_cor} /></td>
+              <td style={tdEstilo}><FaixaSwatch nome={e.faixa_atual} cor={e.faixa_cor} sec={e.faixa_cor_secundaria} /></td>
               <td style={tdEstilo}>{e.aulas_desde_graduacao} / {e.min_aulas_criterio}</td>
             </tr>
           ))}
@@ -305,7 +305,7 @@ function FrequenciaPercentual({ dados }) {
                 </span>
               </td>
               <td style={{ ...tdEstilo, color: '#666' }}>{(a.turmas || []).map(t => t.split('\n')[0]).join(', ')}</td>
-              <td style={tdEstilo}><FaixaSwatch nome={a.faixa_atual} cor={a.faixa_cor} /></td>
+              <td style={tdEstilo}><FaixaSwatch nome={a.faixa_atual} cor={a.faixa_cor} sec={a.faixa_cor_secundaria} /></td>
               <td style={tdEstilo}>{a.min_aulas_criterio === null ? '—' : `${a.aulas_presentes} / ${a.min_aulas_criterio}`}</td>
               <td style={tdEstilo}>{a.percentual === null ? '—' : `${a.percentual}%`}</td>
             </tr>
@@ -339,8 +339,8 @@ function ExameFaixa({ dados }) {
               <td style={{ ...tdEstilo, color: '#888' }}>{i + 1}</td>
               <td style={tdEstilo}>{a.nome}</td>
               <td style={centro}>{a.idade ?? '—'}</td>
-              <td style={tdEstilo}><FaixaSwatch nome={a.faixa_atual?.nome} cor={a.faixa_atual?.cor} /></td>
-              <td style={tdEstilo}>{a.faixa_pretendida ? <FaixaSwatch nome={a.faixa_pretendida.nome} cor={a.faixa_pretendida.cor} /> : '— (última faixa)'}</td>
+              <td style={tdEstilo}><FaixaSwatch nome={a.faixa_atual?.nome} cor={a.faixa_atual?.cor} sec={a.faixa_atual?.cor_secundaria} /></td>
+              <td style={tdEstilo}>{a.faixa_pretendida ? <FaixaSwatch nome={a.faixa_pretendida.nome} cor={a.faixa_pretendida.cor} sec={a.faixa_pretendida.cor_secundaria} /> : '— (última faixa)'}</td>
             </tr>
           ))}
         </tbody>
@@ -518,7 +518,7 @@ function RelatorioFinanceiroExame({ dados }) {
             return (
               <tr key={c.id}>
                 <td style={tdEstilo}>{c.nome}{c.externo ? <span style={{ color: '#888' }}> (externo)</span> : ''}</td>
-                <td style={tdEstilo}><FaixaSwatch nome={c.faixa_pretendida?.nome} cor={c.faixa_pretendida?.cor} /></td>
+                <td style={tdEstilo}><FaixaSwatch nome={c.faixa_pretendida?.nome} cor={c.faixa_pretendida?.cor} sec={c.faixa_pretendida?.cor_secundaria} /></td>
                 <td style={num}>{formatarMoeda(c.taxa.devido)}</td>
                 <td style={num}>{formatarMoeda(c.taxa.pago)}</td>
                 <td style={{ ...tdEstilo, color: cor, fontWeight: 600, fontSize: 12 }}>{sit}</td>

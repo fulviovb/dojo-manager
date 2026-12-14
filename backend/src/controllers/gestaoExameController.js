@@ -53,7 +53,7 @@ const exigirInscricoesAbertas = (exame) => {
 
 const includeFinanceiro = [
   { model: ExamePagamento, as: 'Pagamentos', include: [{ model: Usuario, as: 'RegistradoPor', attributes: ['id', 'nome'] }] },
-  { model: ExamePedidoFaixa, as: 'PedidoFaixa', include: [{ model: Faixa, attributes: ['id', 'nome', 'cor', 'ordem'] }] },
+  { model: ExamePedidoFaixa, as: 'PedidoFaixa', include: [{ model: Faixa, attributes: ['id', 'nome', 'cor', 'cor_secundaria', 'ordem'] }] },
 ];
 
 // Campos de gestão do corpo (RF-01). Usado na criação e na edição.
@@ -201,8 +201,8 @@ const listarCandidatos = async (req, res) => {
       where: { exame_id: exame.id, ...(permitidos ? { aluno_id: [...permitidos] } : {}) },
       include: [
         { model: Usuario, as: 'Aluno', attributes: ['id', 'nome', 'data_nascimento', 'telefone', 'mae', 'pai', 'foto_url'] },
-        { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor', 'ordem'] },
-        { model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor', 'ordem'] },
+        { model: Faixa, as: 'FaixaAtual', attributes: ['id', 'nome', 'cor', 'cor_secundaria', 'ordem'] },
+        { model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor', 'cor_secundaria', 'ordem'] },
         { model: Turma, as: 'Turma', attributes: ['id', 'nome'] },
         ...includeFinanceiro,
       ],
@@ -270,7 +270,7 @@ const listarElegiveis = async (req, res) => {
 
     const indicacoes = await IndicacaoExame.findAll({
       where: { escola_id, arte_marcial_id, status: 'indicado' },
-      include: [{ model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor', 'ordem', 'opcional'] }],
+      include: [{ model: Faixa, as: 'FaixaPretendida', attributes: ['id', 'nome', 'cor', 'cor_secundaria', 'ordem', 'opcional'] }],
     });
     const indPorAluno = new Map(indicacoes.map((i) => [i.aluno_id, i]));
 

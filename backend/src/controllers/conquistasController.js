@@ -4,7 +4,7 @@ const { Competicao, Conquista, Usuario, ArteMarcial, Faixa } = require('../model
 const includeConquista = [
   { model: Usuario, as: 'Aluno', attributes: ['id', 'nome', 'foto_url'] },
   { model: ArteMarcial, attributes: ['id', 'nome'] },
-  { model: Faixa, attributes: ['id', 'nome', 'cor'] },
+  { model: Faixa, attributes: ['id', 'nome', 'cor', 'cor_secundaria'] },
   { model: Competicao, attributes: ['id', 'ano', 'nome', 'etapa', 'nivel', 'entidade', 'cidade', 'estado', 'pais'] },
 ];
 
@@ -27,7 +27,7 @@ const listar = async (req, res) => {
       include: [
         { model: Usuario, as: 'Aluno', attributes: ['id', 'nome', 'foto_url'] },
         { model: ArteMarcial, attributes: ['id', 'nome'] },
-        { model: Faixa, attributes: ['id', 'nome', 'cor'] },
+        { model: Faixa, attributes: ['id', 'nome', 'cor', 'cor_secundaria'] },
         {
           model: Competicao,
           attributes: ['id', 'ano', 'nome', 'etapa', 'nivel', 'entidade', 'cidade', 'estado', 'pais'],
