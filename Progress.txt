@@ -1997,3 +1997,7 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
 - [x] utils/faixaCores.js virou a fonte única: coresDaFaixa/fundoDaFaixa usam cor + cor_secundaria do cadastro (meio a meio: cima principal, baixo secundária; em faixa de graus a secundária é a ponteira com as listras). Nome só como plano B, lendo as cores na ordem em que aparecem.
 - [x] Aplicado em: ficha do aluno (barra, selos, histórico, indicação, conquistas), selo da turma, exame (ui.js), Relatórios e RelatorioPage; TurmaDetalhe e AlunoDetalhe perderam as cópias locais da tabela de cores.
 - [x] Backend: cor_secundaria incluída em todos os includes de Faixa e nas serializações manuais (faixa_cor_secundaria nos relatórios/dashboard).
+
+## 2026-12-14 — Semáforo de Graduação não usa mais data de exame que já passou
+- [x] Bug: com data_proximo_exame no passado (Jiu 11/12, Karatê 12/12), sobravam 0 aulas "até o exame" e todo aluno com carência pendente ficava 🔴.
+- [x] Data-alvo = a mais próxima, de hoje em diante, entre Configurações → Artes Marciais e os exames futuros do módulo Exames (tipo normal, não cancelado/finalizado). Sem data futura a arte sai do semáforo e volta em artes_sem_data; o Dashboard mostra aviso pedindo a data do próximo exame.

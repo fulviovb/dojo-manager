@@ -170,6 +170,7 @@ export default function Dashboard({ onVerAluno }) {
   const [resumo, setResumo] = useState(null);
   const [semaforo, setSemaforo] = useState([]);
   const [semaforoGraduacao, setSemaforoGraduacao] = useState([]);
+  const [artesSemDataExame, setArtesSemDataExame] = useState([]); // data do exame já passou
   const [artes, setArtes] = useState([]);
   const [filtroArte, setFiltroArte] = useState('');
   const [horasPorTurma, setHorasPorTurma] = useState(null);
@@ -184,7 +185,7 @@ export default function Dashboard({ onVerAluno }) {
     Promise.all([
       axios.get('/dashboard').then(r => r.data),
       axios.get('/dashboard/semaforo').then(r => r.data.alertas),
-      axios.get('/dashboard/semaforo-graduacao').then(r => r.data.alertas),
+      axios.get('/dashboard/semaforo-graduacao').then(r => r.data),
       axios.get('/artes-marciais').then(r => r.data),
       axios.get('/dashboard/horas-por-turma').then(r => r.data),
       axios.get('/dashboard/horas-por-local').then(r => r.data),
@@ -192,7 +193,7 @@ export default function Dashboard({ onVerAluno }) {
       axios.get('/relatorios/alunos-sem-plano').then(r => r.data.alunos),
       axios.get('/dashboard/ausencias').then(r => r.data),
     ]).then(([r, s, sg, a, h, hl, an, asp, aus]) => {
-      setResumo(r); setSemaforo(s); setSemaforoGraduacao(sg); setArtes(a);
+      setResumo(r); setSemaforo(s); setSemaforoGraduacao(sg.alertas || []); setArtesSemDataExame(sg.artes_sem_data || []); setArtes(a);
       setHorasPorTurma(h); setHorasPorLocal(hl); setAniversariantes(an); setAlunosSemPlano(asp);
       setAusencias(aus);
     })
@@ -287,8 +288,18 @@ export default function Dashboard({ onVerAluno }) {
               </p>
               {(() => {
                 const lista = filtroArte ? semaforoGraduacao.filter(a => a.arte_marcial_id === filtroArte) : semaforoGraduacao;
-                if (lista.length === 0) return <p style={{ color: '#888' }}>✅ Nenhum aluno em risco de não bater a carência a tempo.</p>;
-                return lista.map((a, i) => (
+                const semData = filtroArte ? artesSemDataExame.filter(a => a.id === filtroArte) : artesSemDataExame;
+                // Exame que já passou não serve de alvo: a arte fica de fora até
+                // cadastrar a data do próximo (Configurações ou módulo de Exames).
+                const avisoSemData = semData.length > 0 && (
+                  <div style={{ padding: '10px 14px', borderRadius: 6, marginBottom: 12, background: '#f5f5f5', border: '1px dashed #bbb', fontSize: 13, color: '#555' }}>
+                    📅 {semData.map(a => `${a.nome} (último exame em ${formatData(a.ultima_data)})`).join(' · ')}
+                    {semData.length > 1 ? ' — ficaram' : ' — ficou'} de fora: a data do exame já passou. Cadastre a data do próximo exame em
+                    Configurações → Artes Marciais (ou crie o exame em Exames) para o semáforo voltar a projetar.
+                  </div>
+                );
+                if (lista.length === 0) return <>{avisoSemData}{!avisoSemData || semData.length < (filtroArte ? 1 : artes.length) ? <p style={{ color: '#888' }}>✅ Nenhum aluno em risco de não bater a carência a tempo.</p> : null}</>;
+                return <>{avisoSemData}{lista.map((a, i) => (
                   <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', borderRadius: 6, marginBottom: 8, background: BG_SEMAFORO[a.cor], border: "1px solid " + COR_SEMAFORO[a.cor] }}>
                     <span style={{ fontSize: 20 }}>{a.cor === 'amarelo' ? '🟡' : a.cor === 'laranja' ? '🟠' : '🔴'}</span>
                     <div style={{ flex: 1 }}>
@@ -303,7 +314,7 @@ export default function Dashboard({ onVerAluno }) {
                       </div>
                     </div>
                   </div>
-                ));
+                ))}</>;
               })()}
             </div>
           </div>

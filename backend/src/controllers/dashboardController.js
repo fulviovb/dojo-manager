@@ -3,7 +3,7 @@ const sequelize = require('../config/database');
 const {
   Escola, Usuario, Turma, Aula, Chamada, MatriculaAluno, Mensalidade, Pagamento,
   CriterioGraduacao, Faixa, GraduacaoAluno, ArteMarcial, HorarioTurma, Sala,
-  AssinaturaAluno, PlanoMensalidade,
+  AssinaturaAluno, PlanoMensalidade, Exame,
 } = require('../models');
 const { dataLocalISO } = require('../utils/data');
 const { feriadosNoIntervalo } = require('../utils/feriados');
@@ -369,12 +369,32 @@ const semaforoGraduacao = async (req, res) => {
 
     const artes = await ArteMarcial.findAll({ where: { escola_id } });
     const nomePorArte = new Map(artes.map((a) => [a.id, a.nome]));
-    const dataExamePorArte = new Map(
-      artes
-        .filter((a) => a.data_proximo_exame && (!filtroArteId || a.id === filtroArteId))
-        .map((a) => [a.id, a.data_proximo_exame])
-    );
-    if (dataExamePorArte.size === 0) return res.json({ total: 0, alertas: [] });
+
+    // Data-alvo por arte: a mais próxima, de hoje em diante, entre a data
+    // de Configurações e os exames futuros do módulo de Exames (não
+    // cancelados/finalizados). Data que já passou não conta — senão sobram
+    // 0 aulas "até o exame" e todo mundo com carência pendente fica vermelho.
+    // Sem data futura, a arte sai do semáforo e volta em `artes_sem_data`
+    // pro Dashboard pedir a data do próximo exame.
+    const examesFuturos = await Exame.findAll({
+      where: {
+        escola_id, tipo: 'normal', data: { [Op.gte]: hoje },
+        status: { [Op.notIn]: ['cancelado', 'finalizado'] },
+      },
+      attributes: ['arte_marcial_id', 'data'],
+    });
+    const dataExamePorArte = new Map();
+    const artesSemData = [];
+    for (const a of artes) {
+      if (filtroArteId && a.id !== filtroArteId) continue;
+      const candidatas = [
+        a.data_proximo_exame && a.data_proximo_exame >= hoje ? a.data_proximo_exame : null,
+        ...examesFuturos.filter((e) => e.arte_marcial_id === a.id).map((e) => e.data),
+      ].filter(Boolean).sort();
+      if (candidatas.length) dataExamePorArte.set(a.id, candidatas[0]);
+      else if (a.data_proximo_exame) artesSemData.push({ id: a.id, nome: a.nome, ultima_data: a.data_proximo_exame });
+    }
+    if (dataExamePorArte.size === 0) return res.json({ total: 0, alertas: [], artes_sem_data: artesSemData });
 
     const criterios = await CriterioGraduacao.findAll({
       where: { escola_id },
@@ -403,7 +423,7 @@ const semaforoGraduacao = async (req, res) => {
       }
       porAlunoArte.get(chave).turmaIds.push(m.turma_id);
     }
-    if (porAlunoArte.size === 0) return res.json({ total: 0, alertas: [] });
+    if (porAlunoArte.size === 0) return res.json({ total: 0, alertas: [], artes_sem_data: artesSemData });
 
     const graduacoesAtuais = await GraduacaoAluno.findAll({
       where: { escola_id, atual: true },
@@ -463,7 +483,7 @@ const semaforoGraduacao = async (req, res) => {
 
     alertas.sort((a, b) => (b.percentual_necessario ?? 999) - (a.percentual_necessario ?? 999));
 
-    res.json({ total: alertas.length, alertas });
+    res.json({ total: alertas.length, alertas, artes_sem_data: artesSemData });
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Erro interno' }); }
 };
 
