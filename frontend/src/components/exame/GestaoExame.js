@@ -4,7 +4,7 @@ import AdicionarCandidatos from './AdicionarCandidatos';
 import FichaCandidato from './FichaCandidato';
 import { Faixa, Selo, Modal, Campo, useCelular, btnPrimario, btnVerde, btnCinza, btnLink, cardEstilo, estiloInput, thEstilo, tdEstilo } from './ui';
 import {
-  moeda, formatData, SITUACAO, INSCRICAO, PEDIDO, FORMAS, FILTROS_VAZIOS, filtrar, ordenar, textoCarencia, textoPedido, ativos, pendentes, saldoTotal, faixasSemTaxa,
+  moeda, formatData, SITUACAO, INSCRICAO, PEDIDO, FORMAS, FILTROS_VAZIOS, filtrar, ordenar, textoPedido, ativos, pendentes, saldoTotal, faixasSemTaxa,
   diasAtraso, consolidarFaixas, csvCandidatos, csvFaixas, textoCobranca, copiarTexto,
 } from '../../utils/gestaoExame';
 
@@ -74,9 +74,8 @@ function Filtros({ candidatos, f, setF }) {
   );
 }
 
-const COLUNAS = [['aluno', 'Aluno'], ['turma', 'Turma'], ['faixa', 'Faixa atual → pretendida'], ['carencia', 'Carência'], ['taxa', 'Taxa'], ['pago', 'Pago'], ['situacao', 'Situação'], ['pedido', 'Faixa'], ['inscricao', 'Inscrição']];
+const COLUNAS = [['aluno', 'Aluno'], ['turma', 'Turma'], ['faixa', 'Faixa atual → pretendida'], ['taxa', 'Taxa'], ['pago', 'Pago'], ['situacao', 'Situação'], ['pedido', 'Faixa'], ['inscricao', 'Inscrição']];
 
-const corCarencia = (c) => (c?.situacao === 'abaixo' ? '#c62828' : c?.situacao === 'ok' ? '#2e7d32' : '#888');
 
 export function AbaCandidatos({ dados, recarregar, onAbrir, onAdicionar, onDefinirTaxas }) {
   const { exame, candidatos, totais } = dados;
@@ -142,7 +141,7 @@ export function AbaCandidatos({ dados, recarregar, onAbrir, onAdicionar, onDefin
             <div onClick={() => onAbrir(c.id)} style={{ cursor: 'pointer' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><strong style={{ fontSize: 14 }}>{c.aluno.nome}</strong><Selo cor={SITUACAO[c.financeiro.taxa.situacao].cor}>{SITUACAO[c.financeiro.taxa.situacao].label}</Selo></div>
               <div style={{ fontSize: 12, margin: '4px 0' }}><Faixa faixa={c.faixa_atual} /> → <Faixa faixa={c.faixa_pretendida} /></div>
-              <div style={{ fontSize: 12, color: '#666' }}><span style={{ color: corCarencia(c.carencia) }}>{textoCarencia(c.carencia)} aulas</span> · pago {moeda(c.financeiro.taxa.pago)} de {moeda(c.financeiro.taxa.devido)} · {INSCRICAO[c.status_inscricao].label}</div>
+              <div style={{ fontSize: 12, color: '#666' }}>pago {moeda(c.financeiro.taxa.pago)} de {moeda(c.financeiro.taxa.devido)} · {INSCRICAO[c.status_inscricao].label}</div>
             </div>
             {c.status_inscricao !== 'desistiu' && saldoTotal(c) > 0 && <button style={{ ...btnVerde, marginTop: 8, width: '100%', padding: 10 }} onClick={() => onAbrir(c.id, true)}>Registrar pagamento ({moeda(saldoTotal(c))})</button>}
           </div>
@@ -165,12 +164,11 @@ export function AbaCandidatos({ dados, recarregar, onAbrir, onAdicionar, onDefin
               </tr></thead>
               <tbody>
                 {visiveis.map((c) => (
-                  <tr key={c.id} style={{ opacity: c.status_inscricao === 'desistiu' ? 0.5 : 1, background: c.carencia?.situacao === 'abaixo' ? '#fffaf5' : undefined }}>
+                  <tr key={c.id} style={{ opacity: c.status_inscricao === 'desistiu' ? 0.5 : 1 }}>
                     <td style={tdEstilo}><input type="checkbox" aria-label={`Marcar ${c.aluno.nome}`} checked={marcados.has(c.id)} onChange={() => alternar(c.id)} /></td>
                     <td style={tdEstilo}><button style={{ ...btnLink(), fontSize: 13, textAlign: 'left' }} onClick={() => onAbrir(c.id)}>{c.aluno.nome}</button></td>
                     <td style={{ ...tdEstilo, fontSize: 12, color: '#666' }}>{c.externo ? `Externo${c.externo.origem ? ` (${c.externo.origem})` : ''}` : c.turma?.nome || '—'}</td>
                     <td style={{ ...tdEstilo, whiteSpace: 'nowrap' }}><Faixa faixa={c.faixa_atual} /> → <Faixa faixa={c.faixa_pretendida} /></td>
-                    <td style={{ ...tdEstilo, color: corCarencia(c.carencia), fontWeight: c.carencia?.situacao === 'abaixo' ? 700 : 400, whiteSpace: 'nowrap' }}>{textoCarencia(c.carencia)}</td>
                     <td style={{ ...tdEstilo, whiteSpace: 'nowrap' }}>{moeda(c.financeiro.taxa.devido)}</td>
                     <td style={{ ...tdEstilo, whiteSpace: 'nowrap' }}>{moeda(c.financeiro.taxa.pago)}{c.financeiro.taxa.credito > 0 && <span title={`Crédito a devolver: ${moeda(c.financeiro.taxa.credito)}`} style={{ color: '#c62828' }}> ⚠</span>}</td>
                     <td style={tdEstilo}><Selo cor={SITUACAO[c.financeiro.taxa.situacao].cor}>{SITUACAO[c.financeiro.taxa.situacao].label}</Selo></td>
