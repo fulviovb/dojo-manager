@@ -258,6 +258,10 @@ export function AbaFinanceiro({ dados, onAbrir, onDefinirTaxas }) {
   return (
     <>
       <AvisoSemTaxa candidatos={candidatos} onDefinir={onDefinirTaxas} />
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 10 }}>
+        <button style={btnPrimario} onClick={() => abrirImpressao(exame.id, 'financeiro')}
+          title="Certificado, exame e faixas discriminados — por candidato e no total">📄 Relatório financeiro (PDF)</button>
+      </div>
       <Totais t={totais} />
       <div style={cardEstilo}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>

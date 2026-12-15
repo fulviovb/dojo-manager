@@ -66,6 +66,22 @@ export const ordenar = (lista, coluna, desc) => {
 };
 
 export const ativos = (lista) => lista.filter((c) => c.status_inscricao !== 'desistiu');
+
+// Taxa do certificado: está DENTRO da taxa do exame e é igual para todos.
+// O relatório financeiro mostra as duas partes separadas. Quem não paga
+// taxa (isento, ex.: exame pela federação) não entra na conta do certificado.
+// Pagamento parcial quita o certificado primeiro.
+export const TAXA_CERTIFICADO = 15;
+export const separarCertificado = (c) => {
+  const { devido, pago } = c.financeiro.taxa;
+  const certDevido = Math.min(TAXA_CERTIFICADO, devido);
+  const pagoUtil = Math.min(pago, devido); // excedente é crédito, não receita
+  const certPago = Math.min(certDevido, pagoUtil);
+  return {
+    certificado: { devido: certDevido, pago: certPago },
+    exame: { devido: devido - certDevido, pago: pagoUtil - certPago },
+  };
+};
 // Faixas pretendidas com candidato e sem taxa definida no exame
 export const faixasSemTaxa = (lista) => [...new Map(ativos(lista).filter((c) => c.financeiro.taxa.situacao === 'sem_taxa').map((c) => [c.faixa_pretendida?.id, c.faixa_pretendida])).values()]
   .filter(Boolean).sort((a, b) => a.ordem - b.ordem);

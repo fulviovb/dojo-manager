@@ -2007,3 +2007,8 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
 
 ## 2026-12-15 — Exame: lista de candidatos sem a coluna Carência
 - [x] Gestão do exame: removida a coluna "Carência" da tabela de candidatos (e do resumo no celular e do destaque laranja da linha). O filtro de carência e o "Relatório de carência" continuam.
+
+## 2026-12-15 — Relatório financeiro do exame (PDF) com certificado discriminado
+- [x] Aba Financeiro da Gestão do Exame: botão "📄 Relatório financeiro (PDF)" → /exame/:id/listas/financeiro (imprimir / salvar PDF, A4 paisagem).
+- [x] Taxa do exame dividida em Certificado (R$ 15,00, igual para todos — TAXA_CERTIFICADO em utils/gestaoExame.js) + Exame; faixas à parte. Resumo (previsto/recebido/pendente) e tabela por candidato. Isentos não entram no certificado; pagamento parcial quita o certificado primeiro.
+- Conferido no exame Nataraja DEZ/2026: 22 certificados = R$ 330; exame R$ 3.760; taxa R$ 4.090; faixas R$ 618; total R$ 4.708.
