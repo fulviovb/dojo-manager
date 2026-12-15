@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Faixa, btnPrimario } from '../components/exame/ui';
 import {
-  moeda, formatData, filtrar, ordenar, FILTROS_VAZIOS, SITUACAO, INSCRICAO, textoCarencia, textoPedido, ativos, pendentes, saldoTotal, diasAtraso, consolidarFaixas, TAXA_CERTIFICADO, separarCertificado,
+  moeda, formatData, filtrar, ordenar, FILTROS_VAZIOS, SITUACAO, INSCRICAO, textoCarencia, textoPedido, ativos, pendentes, saldoTotal, diasAtraso, consolidarFaixas, TAXA_CERTIFICADO, separarCertificado, REPASSE_ASSOCIACAO,
 } from '../utils/gestaoExame';
 
 const TITULOS = { completa: 'Lista de candidatos', chamada: 'Lista de chamada', pendencias: 'Pendências de pagamento', faixas: 'Pedido de faixas', financeiro: 'Relatório financeiro' };
@@ -33,6 +33,8 @@ function Financeiro({ candidatos }) {
   const cert = [somar(l, (x) => x.certificado.devido), somar(l, (x) => x.certificado.pago)];
   const ex = [somar(l, (x) => x.exame.devido), somar(l, (x) => x.exame.pago)];
   const fx = [somar(l, (x) => x.c.financeiro.faixa.devido), somar(l, (x) => Math.min(x.c.financeiro.faixa.pago, x.c.financeiro.faixa.devido))];
+  const pct = REPASSE_ASSOCIACAO.percentual / 100;
+  const repasse = ex.map((v) => Math.round(v * pct * 100) / 100);
   const nFaixas = l.filter((x) => x.c.financeiro.faixa.devido > 0).length;
   const nome = (c) => c.aluno?.nome || c.externo?.nome || '—';
   return (
@@ -41,6 +43,8 @@ function Financeiro({ candidatos }) {
       <Tabela colunas={['Item', 'Qtde', 'Previsto', 'Recebido', 'Pendente']} linhas={[
         linhaResumo(`Certificados (${moeda(TAXA_CERTIFICADO)} cada)`, comCert.length, ...cert),
         linhaResumo('Exame (taxa sem o certificado)', comCert.length, ...ex),
+        linhaResumo(<span style={{ paddingLeft: 14 }}>↳ Taxa {REPASSE_ASSOCIACAO.nome} ({REPASSE_ASSOCIACAO.percentual}% do exame)</span>, '', ...repasse),
+        linhaResumo(<span style={{ paddingLeft: 14 }}>↳ Exame líquido (após a taxa da associação)</span>, '', ex[0] - repasse[0], ex[1] - repasse[1]),
         linhaResumo('Subtotal — taxa do exame', comCert.length, cert[0] + ex[0], cert[1] + ex[1]),
         linhaResumo('Faixas', nFaixas, ...fx),
       ]} rodape={linhaResumo('Total geral', '', cert[0] + ex[0] + fx[0], cert[1] + ex[1] + fx[1])} />
@@ -53,6 +57,7 @@ function Financeiro({ candidatos }) {
         rodape={['', 'Total', '', moeda(cert[0]), moeda(ex[0]), moeda(cert[0] + ex[0]), moeda(somar(l, (x) => x.c.financeiro.taxa.pago)), moeda(fx[0]), moeda(somar(l, (x) => x.c.financeiro.faixa.pago)), '']} />
 
       <div style={{ fontSize: 11, color: '#555', marginTop: 12, lineHeight: 1.6 }}>
+        <div>• A taxa da {REPASSE_ASSOCIACAO.nome} é {REPASSE_ASSOCIACAO.percentual}% sobre a parte do exame (sem o certificado); já está dentro do valor do exame, não soma no total.</div>
         <div>• O certificado ({moeda(TAXA_CERTIFICADO)}) está incluído na taxa do exame; aqui aparece separado. Em pagamento parcial, o certificado é quitado primeiro.</div>
         {isentos.length > 0 && <div>• Isentos da taxa (sem certificado nesta conta): {isentos.map((x) => `${nome(x.c)}${x.c.motivo_desconto ? ` (${x.c.motivo_desconto})` : ''}`).join('; ')}.</div>}
         {desistentesPagaram.length > 0 && <div>• Desistentes com pagamento (fora do relatório; ver crédito a devolver): {desistentesPagaram.map(nome).join(', ')}.</div>}

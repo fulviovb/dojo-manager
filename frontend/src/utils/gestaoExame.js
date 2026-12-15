@@ -72,6 +72,9 @@ export const ativos = (lista) => lista.filter((c) => c.status_inscricao !== 'des
 // taxa (isento, ex.: exame pela federação) não entra na conta do certificado.
 // Pagamento parcial quita o certificado primeiro.
 export const TAXA_CERTIFICADO = 15;
+// Repasse à Associação Nataraja: % sobre a parte do exame (taxa sem o
+// certificado). Só aparece no relatório financeiro, separado.
+export const REPASSE_ASSOCIACAO = { nome: 'Associação Nataraja', percentual: 10 };
 export const separarCertificado = (c) => {
   const { devido, pago } = c.financeiro.taxa;
   const certDevido = Math.min(TAXA_CERTIFICADO, devido);
