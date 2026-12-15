@@ -260,7 +260,7 @@ export function AbaFinanceiro({ dados, onAbrir, onDefinirTaxas }) {
       <AvisoSemTaxa candidatos={candidatos} onDefinir={onDefinirTaxas} />
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 10 }}>
         <button style={btnPrimario} onClick={() => abrirImpressao(exame.id, 'financeiro')}
-          title="Certificado, exame e faixas discriminados — por candidato e no total">📄 Relatório financeiro (PDF)</button>
+          title="Taxa do exame discriminada (certificado, exame e taxa da associação) — por candidato e no total">📄 Relatório financeiro (PDF)</button>
       </div>
       <Totais t={totais} />
       <div style={cardEstilo}>
