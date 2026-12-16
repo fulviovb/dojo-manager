@@ -311,6 +311,13 @@ turma e candidatos das turmas dele; ações no evento inteiro exigem que todos
 os candidatos sejam dele (`services/exameAcessoService.js`). Exame com
 pagamento ou graduação não é excluído, só finalizado/cancelado.
 
+Relatório financeiro (aba Financeiro → `/exame/:id/listas/financeiro`, A4
+paisagem) trata só da taxa do exame, sem as faixas: divide a taxa em
+certificado (`TAXA_CERTIFICADO` = R$ 15, igual para todos; no pagamento
+parcial é quitado primeiro) e exame, e mostra o repasse de 10% da Associação
+Nataraja (`REPASSE_ASSOCIACAO`, sobre o exame sem o certificado) e o exame
+líquido. As constantes ficam em `utils/gestaoExame.js` (não há coluna no banco).
+
 ### Módulo de Exame de Faixa
 
 Módulo **opcional** (especificação original em `modulo-exame-faixa.txt`) pra

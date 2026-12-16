@@ -2014,3 +2014,4 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
 - Conferido no exame Nataraja DEZ/2026: 22 certificados = R$ 330; exame R$ 3.760; taxa R$ 4.090; faixas R$ 618; total R$ 4.708.
 - [x] (15/12) Linha "Taxa Associação Nataraja (10% do exame)" + "Exame líquido" no resumo — 10% sobre a parte do exame sem o certificado (REPASSE_ASSOCIACAO em utils/gestaoExame.js). Nataraja DEZ/2026: R$ 376,00; líquido R$ 3.384,00.
 - [x] (15/12) Faixas retiradas do relatório financeiro do exame (resumo e tabela por candidato): ele trata só da taxa do exame. Pedidos de faixa continuam na aba Faixas / impressão "Pedido de faixas".
+- Decisão (15/12): candidato com exame pela Federação (Elisson, Nataraja DEZ/2026) — taxa de R$ 1.500 estornada e marcado isento ("taxa fora da contabilidade da escola"); só o pedido de faixa (R$ 74) fica no exame.
