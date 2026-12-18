@@ -2015,3 +2015,9 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
 - [x] (15/12) Linha "Taxa Associação Nataraja (10% do exame)" + "Exame líquido" no resumo — 10% sobre a parte do exame sem o certificado (REPASSE_ASSOCIACAO em utils/gestaoExame.js). Nataraja DEZ/2026: R$ 376,00; líquido R$ 3.384,00.
 - [x] (15/12) Faixas retiradas do relatório financeiro do exame (resumo e tabela por candidato): ele trata só da taxa do exame. Pedidos de faixa continuam na aba Faixas / impressão "Pedido de faixas".
 - Decisão (15/12): candidato com exame pela Federação (Elisson, Nataraja DEZ/2026) — taxa de R$ 1.500 estornada e marcado isento ("taxa fora da contabilidade da escola"); só o pedido de faixa (R$ 74) fica no exame.
+
+## 2026-12-18 — Bolsas recebidas: conferência do CPF do bolsista no comprovante
+- [x] Ao enviar o comprovante de um gasto (criar gasto, substituir ou "Enviar comprovante"), o backend lê o arquivo (pdftotext / OCR, local) e procura o CPF do bolsista (inscrição no Incentivo, senão cadastro do aluno). Não achou, não deu pra ler ou bolsista sem CPF → `despesas_bolsa_incentivo.revisar_cpf` ligado. Arquivo novo com o CPF → desliga sozinho. Aceita CPF com ou sem pontuação, espaços de OCR e CPF quebrado em duas linhas pelo layout do PDF.
+- [x] Tela: marca "⚑ CPF não achado" no gasto (clique = analisado, desliga); aviso na ficha com "ver quais"; filtro "CPF a revisar"; na lista, "⚑ N com CPF a revisar" nas pendências.
+- [x] Script `src/scripts/2026-12-despesa-bolsa-revisar-cpf.js` (cria a coluna e confere os comprovantes existentes; `--reconferir` confere tudo de novo, sobrescrevendo as marcas desligadas à mão). Rodado: 170 comprovantes, 62 marcados (cupons/bilhetes sem CPF, recibos ACC da Isabele com CPF de outro titular, 1 cupom com CPF mal lido pelo OCR).
+- Motivação: recibos da ACC (karatê) da Isabele saíram com o CPF do titular do "Plano Família", não o dela.

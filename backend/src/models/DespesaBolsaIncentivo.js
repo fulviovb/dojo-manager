@@ -22,6 +22,10 @@ const DespesaBolsaIncentivo = sequelize.define('DespesaBolsaIncentivo', {
   prestado_contas: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
   data_prestado_contas: { type: DataTypes.DATEONLY },
   observacao: { type: DataTypes.TEXT },
+  // Ligado quando o CPF do bolsista não foi achado no comprovante enviado
+  // (services/cpfComprovante) — análise individual. Desliga sozinho se um
+  // novo arquivo tiver o CPF, ou à mão depois de analisado.
+  revisar_cpf: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
 }, { tableName: 'despesas_bolsa_incentivo' });
 
 module.exports = DespesaBolsaIncentivo;

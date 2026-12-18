@@ -7,6 +7,7 @@ const { Op } = require('sequelize');
 const { CATEGORIAS_DESPESA } = require('../constants/incentivoEsporte');
 const { dataLocalISO } = require('../utils/data');
 const { lerNotaFiscal } = require('../services/leituraNotaFiscal');
+const { cpfNoArquivo } = require('../services/cpfComprovante');
 const { montarRelatorioTecnico } = require('../utils/relatorioTecnico');
 const os = require('os');
 
@@ -92,6 +93,7 @@ function resumo(bolsa) {
     qtd_despesas: despesas.length,
     qtd_sem_comprovante: despesas.filter(d => !d.comprovante_url).length,
     qtd_nao_prestadas: despesas.filter(d => !d.prestado_contas).length,
+    qtd_revisar_cpf: despesas.filter(d => d.revisar_cpf).length,
   };
 }
 
@@ -217,7 +219,7 @@ const listar = async (req, res) => {
     if (req.query.ano) where.ano = parseInt(req.query.ano, 10);
     const bolsas = await BolsaIncentivo.findAll({
       where,
-      include: [{ model: DespesaBolsaIncentivo, as: 'Despesas', attributes: ['valor', 'data_despesa', 'comprovante_url', 'prestado_contas'] }],
+      include: [{ model: DespesaBolsaIncentivo, as: 'Despesas', attributes: ['valor', 'data_despesa', 'comprovante_url', 'prestado_contas', 'revisar_cpf'] }],
       order: [['ano', 'DESC'], ['nome', 'ASC']],
     });
     const inscricao = await inscricoesDasBolsas(bolsas, req.usuario.escola_id);
@@ -330,6 +332,13 @@ const buscarDespesa = (id, escola_id) => DespesaBolsaIncentivo.findOne({
   where: { id, escola_id }, include: [{ model: BolsaIncentivo, where: { escola_id } }],
 });
 
+// Titularidade: o CPF do bolsista (inscrição no Incentivo, senão cadastro
+// do aluno) está no comprovante? true = revisar (não achou / sem CPF).
+const precisaRevisarCpf = async (bolsa, arquivo) => {
+  const inscricao = await inscricoesDasBolsas([bolsa], bolsa.escola_id);
+  return !(await cpfNoArquivo(path.join(PASTA, arquivo), inscricao(bolsa)?.cpf));
+};
+
 const criarDespesa = (req, res) => {
   uploadMiddleware(req, res, async (err) => {
     if (err) return res.status(400).json({ erro: err.message || 'Erro no upload' });
@@ -347,6 +356,7 @@ const criarDespesa = (req, res) => {
         comprovante_url: req.file ? URL_BASE + req.file.filename : null,
         prestado_contas: bool(prestado_contas),
         data_prestado_contas: bool(prestado_contas) ? dataLocalISO() : null,
+        revisar_cpf: req.file ? await precisaRevisarCpf(bolsa, req.file.filename) : false,
       });
       res.status(201).json(despesa);
     } catch (e) { console.error(e); res.status(500).json({ erro: 'Erro interno' }); }
@@ -373,8 +383,13 @@ const atualizarDespesa = (req, res) => {
         dados.prestado_contas = prestado;
         dados.data_prestado_contas = prestado ? (despesa.prestado_contas ? despesa.data_prestado_contas : dataLocalISO()) : null;
       }
+      // Desmarcar à mão depois da análise individual (ou religar).
+      if (req.body.revisar_cpf !== undefined) dados.revisar_cpf = bool(req.body.revisar_cpf);
       const anterior = despesa.comprovante_url;
-      if (novoArquivo) dados.comprovante_url = novoArquivo;
+      if (novoArquivo) {
+        dados.comprovante_url = novoArquivo;
+        dados.revisar_cpf = await precisaRevisarCpf(despesa.BolsaIncentivo, req.file.filename);
+      }
       await despesa.update(dados);
       if (novoArquivo) apagarArquivo(anterior);
       res.json(despesa);
@@ -410,4 +425,5 @@ module.exports = {
   listarAnos, listar, buscar, relatorio, relatorioTecnico, criar, atualizar, remover,
   criarDespesa, atualizarDespesa, removerDespesa, lerComprovante,
   _test: { validarDespesa, resumo, alocarGastos },
+  precisaRevisarCpf,
 };

@@ -776,6 +776,12 @@ function FichaBolsa({ bolsaId, categorias, onFechar, onAlterado }) {
     await axios.put(`/incentivo-esporte/bolsas/${bolsaId}/despesas/${g.id}`, { prestado_contas: !g.prestado_contas });
     recarregar();
   };
+  // Flag de titularidade: ligada quando o CPF do bolsista não foi achado no
+  // comprovante. Desmarcar = analisado individualmente.
+  const alternarRevisarCpf = async (g) => {
+    await axios.put(`/incentivo-esporte/bolsas/${bolsaId}/despesas/${g.id}`, { revisar_cpf: !g.revisar_cpf });
+    recarregar();
+  };
   const remover = async (g) => {
     if (!window.confirm(`Remover o gasto de ${formatarMoeda(g.valor)} (${formatData(g.data_despesa)})?`)) return;
     await axios.delete(`/incentivo-esporte/bolsas/${bolsaId}/despesas/${g.id}`);
@@ -784,7 +790,7 @@ function FichaBolsa({ bolsaId, categorias, onFechar, onAlterado }) {
 
   // Filtros e ordenação antes do "Carregando" (hooks não podem vir depois de um return).
   const gastosFiltrados = (bolsa?.Despesas || [])
-    .filter(g => filtroFonte === 'todas' || (g.alocacao?.[filtroFonte] || 0) > 0)
+    .filter(g => filtroFonte === 'todas' || (filtroFonte === 'revisar_cpf' ? g.revisar_cpf : (g.alocacao?.[filtroFonte] || 0) > 0))
     .filter(g => filtroCategoria === 'todas' || g.categoria === filtroCategoria);
   const verbaOrdem = (a) => ((a?.bolsa || 0) > 0 ? 0 : (a?.suplementacao || 0) > 0 ? 1 : 2);
   const colunasGastos = [
@@ -855,6 +861,15 @@ function FichaBolsa({ bolsaId, categorias, onFechar, onAlterado }) {
           ⚠ {r.qtd_sem_comprovante} gasto(s) lançado(s) sem comprovante, somando {formatarMoeda(r.sem_comprovante)}. Envie o comprovante pela lista abaixo.
         </div>
       )}
+      {r.qtd_revisar_cpf > 0 && (
+        <div style={{ fontSize: 13, color: '#8a3c00', background: '#fff3e0', border: '1px solid #ffcc80', borderRadius: 4, padding: '8px 12px', marginBottom: 14 }}>
+          ⚑ {r.qtd_revisar_cpf} comprovante(s) sem o CPF do bolsista{bolsa.inscricao?.cpf ? ` (${bolsa.inscricao.cpf})` : ' (CPF não cadastrado)'} — analise individualmente
+          {filtroFonte !== 'revisar_cpf' && (
+            <button onClick={() => setFiltroFonte('revisar_cpf')} style={{ marginLeft: 6, background: 'none', border: 'none', color: '#1565c0', cursor: 'pointer', fontSize: 13, padding: 0 }}>ver quais</button>
+          )}
+          . Depois de analisar, clique na marca ⚑ do gasto para desligá-la.
+        </div>
+      )}
       {bolsa.observacao && <div style={{ fontSize: 13, color: '#555', background: '#fafafa', padding: 10, borderRadius: 4, marginBottom: 14, whiteSpace: 'pre-wrap' }}>{bolsa.observacao}</div>}
 
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
@@ -864,6 +879,7 @@ function FichaBolsa({ bolsaId, categorias, onFechar, onAlterado }) {
           <option value="bolsa">Contam para a bolsa</option>
           <option value="suplementacao">Contam para a suplementação</option>
           <option value="excedente">Excedente</option>
+          <option value="revisar_cpf">CPF a revisar ({r.qtd_revisar_cpf || 0})</option>
         </select>
         <select value={filtroCategoria} onChange={e => setFiltroCategoria(e.target.value)} title="Filtrar por tipo de despesa"
           style={{ ...estiloInput, width: 'auto', maxWidth: 380, padding: '5px 8px' }}>
@@ -902,6 +918,12 @@ function FichaBolsa({ bolsaId, categorias, onFechar, onAlterado }) {
                   {g.comprovante_url
                     ? <Miniatura url={urlArquivo(g.comprovante_url)} onClick={() => setVendo(comComprovante.indexOf(g))} />
                     : <BotaoEnviarComprovante bolsaId={bolsaId} gasto={g} onEnviado={recarregar} />}
+                  {g.comprovante_url && g.revisar_cpf && (
+                    <button onClick={() => alternarRevisarCpf(g)} title="O CPF do bolsista não foi encontrado neste comprovante. Clique depois de analisar para desligar a marca."
+                      style={{ display: 'block', marginTop: 4, fontSize: 11, fontWeight: 700, padding: '2px 7px', borderRadius: 10, border: 'none', cursor: 'pointer', background: '#fff3e0', color: '#e65100', whiteSpace: 'nowrap' }}>
+                      ⚑ CPF não achado
+                    </button>
+                  )}
                 </td>
                 <td style={{ ...td, padding: '8px 12px' }}>
                   <button onClick={() => alternarPrestado(g)} title={g.prestado_contas ? `Lançado na prestação em ${formatData(g.data_prestado_contas)}` : ''}
@@ -1047,7 +1069,8 @@ export default function BolsasIncentivo() {
                     {r.qtd_despesas === 0 && <div style={{ color: '#999' }}>Nenhum gasto lançado</div>}
                     {r.qtd_sem_comprovante > 0 && <div style={{ color: '#c62828' }}>{r.qtd_sem_comprovante} sem comprovante</div>}
                     {r.qtd_nao_prestadas > 0 && <div style={{ color: '#ef6c00' }}>{r.qtd_nao_prestadas} não lançado(s) na prestação</div>}
-                    {r.qtd_despesas > 0 && !r.qtd_sem_comprovante && !r.qtd_nao_prestadas && <div style={{ color: '#2e7d32' }}>✓ Em dia</div>}
+                    {r.qtd_revisar_cpf > 0 && <div style={{ color: '#e65100' }}>⚑ {r.qtd_revisar_cpf} com CPF a revisar</div>}
+                    {r.qtd_despesas > 0 && !r.qtd_sem_comprovante && !r.qtd_nao_prestadas && !r.qtd_revisar_cpf && <div style={{ color: '#2e7d32' }}>✓ Em dia</div>}
                   </td>
                   <td style={td}><span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 10, color: sit.cor, background: sit.bg, whiteSpace: 'nowrap' }}>{sit.label}</span></td>
                 </tr>

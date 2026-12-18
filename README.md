@@ -205,10 +205,12 @@ ParticipanteIncentivo 1―* DespesaIncentivo  (comprovante_url e reportado_prefe
                  são status independentes, não um ciclo de vida único)
 BolsaIncentivo 1―* DespesaBolsaIncentivo  (bolsa JÁ RECEBIDA num ciclo — aba "Bolsas
                  recebidas"; separada de ParticipanteIncentivo, que é a inscrição
-                 do ciclo seguinte. Aluno nullable. Gasto só no ano da bolsa; a verba
-                 é calculada (2º semestre cobre a suplementação primeiro, sobra +
-                 1º semestre cobrem a bolsa) — `fonte` é legado ignorado.
-                 FK RESTRICT: apagar bolsa exige remover os gastos antes)
+                 do ciclo seguinte. Aluno nullable. Gasto de 01/03 a 31/12 do ano
+                 da bolsa; a verba é calculada (por data, enche a bolsa e depois a
+                 suplementação) — `fonte` é legado ignorado. `revisar_cpf`: ligado
+                 quando o CPF do bolsista não aparece no comprovante enviado
+                 (services/cpfComprovante.js); desliga se um novo arquivo tiver o
+                 CPF, ou à mão. FK RESTRICT: apagar bolsa exige remover os gastos antes)
 ```
 
 `Usuario.email` **não é único** (ver "Unicidade de cadastro" abaixo); `Usuario.cpf`
