@@ -11,6 +11,9 @@ const Aula = sequelize.define('Aula', {
   hora_inicio: { type: DataTypes.TIME, allowNull: false },
   hora_fim: { type: DataTypes.TIME, allowNull: false },
   status: { type: DataTypes.ENUM('aberta', 'fechada'), defaultValue: 'aberta' },
+  // Pedagógico: a aula respeitou a grade de cada graduação — cada presente só
+  // leva, das técnicas registradas, as do programa da faixa que tinha no dia.
+  conteudo_por_faixa: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
 }, { tableName: 'aulas' });
 
 module.exports = Aula;

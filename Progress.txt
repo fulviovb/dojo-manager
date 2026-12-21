@@ -2033,3 +2033,5 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
 - [x] (21/12) Todos os 26 katas do Shotokan + Kitei cadastrados (21 novos, na faixa Preta). Script 2026-12-katas-shotokan.js.
 - [x] (21/12) Kata dos faixas marrons (1, 2 e 3) passa a ser Bassai Dai; Tekki Shodan fica só com a Roxa. Script 2026-12-kata-marrom-bassai-dai.js. Na chamada, a linha "Roxa e Marrom" mostra os dois katas com a faixa de cada um.
 - [x] (21/12) KUMITE: incluídos Jyu Ippon Kumite, Shiai Kumite e Ko-go Kumite (na faixa Preta, a confirmar). Script 2026-12-kumites-extras.js.
+- [x] (21/12) Aula por graduação: checkbox "Conteúdo respeitou a grade de cada graduação" — cada aluno leva só o programa da própria faixa; resumo por faixa com aviso de quem ficou sem conteúdo; inclusão de KIHON/KATA/KUMITE de cada faixa em um toque. Script 2026-12-aula-conteudo-por-faixa.js.
+- [x] (21/12) Correção: recarga da tela não sobrescreve mais toques ainda não gravados.

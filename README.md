@@ -656,6 +656,11 @@ completas.
   aulas; categorias só são comparadas dentro da mesma parte. Jiu-Jitsu: nulo.
 - Katas: os 26 do Shotokan + Kitei; os que não estão nos programas ficam na
   faixa Preta (sem faixa contariam como programa de todas).
+- **Conteúdo por graduação** (`aulas.conteudo_por_faixa`, checkbox na aula): cada
+  presente só leva, das técnicas registradas, as do programa da faixa que tinha
+  no dia. Técnica de faixa sem ninguém presente não conta como dada. Botões
+  "+ KIHON/KATA/KUMITE de cada faixa" incluem o programa das faixas presentes.
+  Regra única em `tecnicasValidas` (dashboard e mapa de calor).
 - Tabelas: `tecnicas`, `tecnicas_faixas` (faixa de QUEM TREINA; sem faixa =
   todas), `blocos_tecnicas` + `_itens` (só atalho; a aula guarda técnicas),
   `aulas_tecnicas`, `ciclos_pedagogicos` (zeragem manual).

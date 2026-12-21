@@ -274,7 +274,7 @@ function DetalheAula({ aulaId, onVoltar, onFechada, onVerAluno }) {
         </div>
       </div>
 
-      <TecnicasAula aulaId={aulaId} />
+      <TecnicasAula aulaId={aulaId} presencas={chamadas.map(c => c.aluno_id).sort().join()} />
 
       <div style={{ ...cardEstilo, padding: 16, marginTop: 16 }}>
         <strong style={{ fontSize: 14 }}>🔍 Adicionar aluno de outra turma</strong>

@@ -42,12 +42,21 @@ function nivelDaTecnica(faixasTecnica, faixasAlunos, ordemFaixa) {
 
 const serveParaFaixa = (tecnica, faixaId) => !tecnica.faixas.length || tecnica.faixas.includes(faixaId);
 
+// Técnicas da aula que valem para um conjunto de faixas. Aula comum: todas.
+// Aula "por graduação": só as do programa de alguma dessas faixas — a que ficou
+// registrada para uma faixa sem ninguém presente não conta como dada.
+// Sem nenhuma presença lançada não há como separar: vale o que foi registrado.
+const tecnicasValidas = (aula, tecnicas, faixasIds) => (!aula.por_faixa || !aula.presentes.length ? tecnicas
+  : tecnicas.filter((t) => faixasIds.some((f) => serveParaFaixa(t, f))));
+
 /**
  * dados = {
  *   inicio, fim, hoje,
  *   tecnicas: [{ id, nome, parte, categoria, ordem, ativa, faixas: [faixa_id] }]  (já no foco técnica/categoria)
  *   ordemFaixa: { faixa_id: ordem },
- *   aulas: [{ id, turma_id, data, presentes: [aluno_id], tecnicas: [tecnica_id] }]  (já filtradas)
+ *   aulas: [{ id, turma_id, data, presentes: [aluno_id], tecnicas: [tecnica_id], por_faixa, alvo? }]  (já filtradas)
+ *     por_faixa: cada presente só leva o conteúdo da própria faixa
+ *     alvo: [aluno_id] do filtro de aluno/faixa — restringe o conteúdo das aulas por_faixa
  *   turmas: [{ id, nome }], alunos: [{ id, nome, faixa_id, turma_ids }] (matriculados do escopo),
  *   graduacoes: { aluno_id: [{ faixa_id, data_inicio }] },
  *   focado: 'tudo' (filtro de técnica/categoria), 'parte' ou null — o que está filtrado não pode ser comparado
@@ -59,7 +68,11 @@ function analisar(dados) {
   // Aula gerada pela grade mas sem ninguém nem conteúdo = não aconteceu.
   const realizadas = dados.aulas
     .filter((a) => a.presentes.length || a.tecnicas.length)
-    .map((a) => ({ ...a, registrada: a.tecnicas.length > 0, tecnicas: a.tecnicas.filter((id) => porId.has(id)) }));
+    .map((a) => {
+      const doFoco = a.tecnicas.filter((id) => porId.has(id)).map((id) => porId.get(id));
+      const faixasAlvo = (a.alvo || a.presentes).map((id) => faixaNaData(graduacoes[id], a.data));
+      return { ...a, registrada: a.tecnicas.length > 0, doFoco, faixasAlvo, tecnicas: tecnicasValidas(a, doFoco, faixasAlvo).map((t) => t.id) };
+    });
   const registradas = realizadas.filter((a) => a.registrada);
   const primeiro = registradas.map((a) => a.data).sort()[0] || null;
   // Aulas anteriores ao primeiro registro não são "esquecimento".
@@ -72,7 +85,7 @@ function analisar(dados) {
   const niveis = { turma: 0, revisao: 0, avancado: 0 };
   const categoriasNaAula = {}; const partesNaAula = {};
   for (const a of registradas) {
-    const faixasPresentes = a.presentes.map((id) => faixaNaData(graduacoes[id], a.data)).filter(Boolean);
+    const faixasPresentes = (a.por_faixa ? a.faixasAlvo : a.presentes.map((id) => faixaNaData(graduacoes[id], a.data))).filter(Boolean);
     const cats = new Set(); const pts = new Set();
     for (const id of a.tecnicas) {
       const t = porId.get(id); const u = uso.get(id);
@@ -86,10 +99,11 @@ function analisar(dados) {
         const { nivel } = nivelDaTecnica(t.faixas, faixasPresentes, ordemFaixa);
         niveis[nivel === 'livre' ? 'turma' : nivel] += 1;
       }
-      for (const al of a.presentes) {
-        if (!vistasPorAluno.has(al)) vistasPorAluno.set(al, new Map());
-        const m = vistasPorAluno.get(al); m.set(id, (m.get(id) || 0) + 1);
-      }
+    }
+    for (const al of a.presentes) {
+      if (!vistasPorAluno.has(al)) vistasPorAluno.set(al, new Map());
+      const m = vistasPorAluno.get(al);
+      tecnicasValidas(a, a.doFoco, [faixaNaData(graduacoes[al], a.data)]).forEach((t) => m.set(t.id, (m.get(t.id) || 0) + 1));
     }
     pts.forEach((p) => { partesNaAula[p] = (partesNaAula[p] || 0) + 1; });
     cats.forEach((c) => { categoriasNaAula[c] = (categoriasNaAula[c] || 0) + 1; });
@@ -258,4 +272,4 @@ function gerarAlertas({ indicadores: i, partes, categorias, niveis, lacunas, tec
   return out;
 }
 
-module.exports = { periodoDoCiclo, faixaNaData, nivelDaTecnica, analisar };
+module.exports = { periodoDoCiclo, faixaNaData, nivelDaTecnica, tecnicasValidas, analisar };

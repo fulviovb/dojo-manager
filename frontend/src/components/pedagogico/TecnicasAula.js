@@ -36,7 +36,38 @@ function CartaoTecnica({ t, faixas, marcada, campo, maximo, onAlternar }) {
   );
 }
 
-export default function TecnicasAula({ aulaId, semCartao }) {
+// Aula por graduação: o que cada presente leva, faixa a faixa.
+function ResumoPorFaixa({ presentes, faixas, selecionadas, temPartes }) {
+  if (!presentes.length) return <p style={{ fontSize: 13, color: '#555', margin: '8px 0 0' }}>Ainda não há presenças nesta aula. Conforme você lançar, cada aluno leva o conteúdo da própria faixa.</p>;
+  const grupos = [...faixas, null].map((f) => ({ faixa: f, alunos: presentes.filter((p) => (f ? p.faixa_id === f.id : !faixas.some((x) => x.id === p.faixa_id))) })).filter((g) => g.alunos.length);
+  const semUso = selecionadas.filter((t) => t.faixas.length && !presentes.some((p) => t.faixas.includes(p.faixa_id)));
+  return (
+    <div style={{ marginTop: 10 }}>
+      <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>O que cada faixa leva desta aula</div>
+      {grupos.map(({ faixa, alunos }) => {
+        const leva = selecionadas.filter((t) => !t.faixas.length || (faixa && t.faixas.includes(faixa.id)));
+        const kihon = leva.filter((t) => t.parte === 'KIHON');
+        const textos = [
+          ...(temPartes && kihon.length > 2 ? [`KIHON (${kihon.length} técnicas)`] : kihon.map((t) => t.nome)),
+          ...leva.filter((t) => t.parte !== 'KIHON').map((t) => t.nome),
+        ];
+        return (
+          <div key={faixa?.id || 'sem'} style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 12px', padding: '6px 0', borderTop: '1px solid #e3e9f0', fontSize: 13 }}>
+            <span style={{ flex: '0 0 130px', display: 'inline-flex', alignItems: 'center', gap: 6 }}>{faixa ? <><AmostraFaixa faixa={faixa} /> {faixa.nome}</> : 'Sem faixa'}</span>
+            <span style={{ flex: '1 1 220px', minWidth: 0 }}>
+              {textos.length ? textos.join(' · ') : <strong style={{ color: '#b23c00' }}>⚠ {faixa ? 'Nada do programa desta faixa' : 'Sem faixa registrada, não leva conteúdo de graduação'}</strong>}
+              <span style={{ display: 'block', fontSize: 12, color: '#555' }}>{alunos.map((a) => a.nome).join(', ')}</span>
+            </span>
+          </div>
+        );
+      })}
+      {semUso.length > 0 && <p style={{ fontSize: 12, color: '#555', margin: '6px 0 0' }}>Sem ninguém dessa faixa presente, não contam: {semUso.map((t) => t.nome).join('; ')}.</p>}
+    </div>
+  );
+}
+
+// presencas: muda quando a chamada muda, para recarregar as faixas presentes.
+export default function TecnicasAula({ aulaId, semCartao, presencas }) {
   const [dados, setDados] = useState(null);
   const [marcadas, setMarcadas] = useState([]);
   const [busca, setBusca] = useState('');
@@ -49,10 +80,31 @@ export default function TecnicasAula({ aulaId, semCartao }) {
   const [modal, setModal] = useState(null); // 'tecnica' | 'bloco'
   const fila = useRef(Promise.resolve());
 
+  // Toques ainda não gravados. Enquanto houver algum, a resposta de uma recarga
+  // já nasce velha: é descartada e refeita quando a fila esvaziar.
+  const naFila = useRef(0);
+  const recarregarDepois = useRef(false);
+
   const carregar = useCallback(() => axios.get(`/pedagogico/aulas/${aulaId}`)
-    .then((r) => { setDados(r.data); setMarcadas(r.data.selecionadas); })
+    .then((r) => {
+      if (naFila.current > 0) { recarregarDepois.current = true; return; }
+      setDados(r.data); setMarcadas(r.data.selecionadas);
+    })
     .catch((e) => setErro(mensagemErro(e, 'Não foi possível carregar as técnicas'))), [aulaId]);
-  useEffect(() => { carregar(); }, [carregar]);
+  useEffect(() => { fila.current = fila.current.then(carregar); }, [carregar, presencas]);
+
+  const enfileirar = (corpo, { recarregar, aoFalhar }) => {
+    naFila.current += 1; setPendentes(naFila.current);
+    fila.current = fila.current
+      .then(() => axios.put(`/pedagogico/aulas/${aulaId}`, corpo))
+      .then(() => { if (recarregar) recarregarDepois.current = true; })
+      .catch((e) => { recarregarDepois.current = true; setErro(aoFalhar(e)); })
+      .then(async () => {
+        naFila.current -= 1;
+        if (!naFila.current && recarregarDepois.current) { recarregarDepois.current = false; await carregar(); }
+        setPendentes(naFila.current);
+      });
+  };
 
   if (!dados) return <div style={semCartao ? {} : { ...cardEstilo, padding: 16, marginTop: 16 }}><span style={{ fontSize: 13, color: '#666' }}>{erro || 'Carregando técnicas...'}</span></div>;
 
@@ -63,18 +115,41 @@ export default function TecnicasAula({ aulaId, semCartao }) {
     setMarcadas((v) => [...v.filter((id) => !remover.includes(id)), ...adicionar.filter((id) => !v.includes(id))]);
     const delta = (id) => (adicionar.includes(id) ? 1 : 0) - (remover.includes(id) ? 1 : 0);
     setDados((d) => ({ ...d, tecnicas: d.tecnicas.map((t) => (delta(t.id) ? { ...t, vezes_turma: t.vezes_turma + delta(t.id), vezes_total: t.vezes_total + delta(t.id) } : t)) }));
-    setPendentes((n) => n + 1);
-    fila.current = fila.current
-      .then(() => axios.put(`/pedagogico/aulas/${aulaId}`, { adicionar, remover }))
-      .catch(async (e) => { await carregar(); setErro(`${mensagemErro(e, 'Falha ao salvar')}. A lista voltou ao que está gravado; marque de novo.`); })
-      .finally(() => setPendentes((n) => n - 1));
+    enfileirar({ adicionar, remover }, { aoFalhar: (e) => `${mensagemErro(e, 'Falha ao salvar')}. A lista voltou ao que está gravado; marque de novo.` });
+  };
+  const porFaixa = !!dados.aula.por_faixa;
+  const mudarPorFaixa = (valor) => {
+    setErro(''); setAviso(null);
+    setDados((d) => ({ ...d, aula: { ...d.aula, por_faixa: valor } }));
+    enfileirar({ por_faixa: valor }, { recarregar: true, aoFalhar: (e) => mensagemErro(e, 'Falha ao salvar') });
+  };
+  // Inclui a parte do programa de cada faixa presente (ou da turma, se a chamada
+  // ainda está vazia). KATA e KUMITE de exame são um por faixa: havendo mais de
+  // uma opção (Preta), quem escolhe é o professor.
+  const incluirParteDeCadaFaixa = (p) => {
+    const ids = new Set((dados.presentes.length ? dados.presentes : dados.faixas_turma.map((f) => ({ faixa_id: f.id }))).map((x) => x.faixa_id));
+    const incluir = new Set(); const sem = []; const escolher = [];
+    faixas.filter((f) => ids.has(f.id)).forEach((f) => {
+      const ts = tecnicas.filter((t) => t.ativa && t.parte === p && t.faixas.includes(f.id));
+      if (!ts.length) sem.push(f.nome);
+      else if (p !== 'KIHON' && ts.length > 1) { if (!ts.some((t) => marcadas.includes(t.id))) escolher.push(f.nome); }
+      else ts.forEach((t) => incluir.add(t.id));
+    });
+    const novos = [...incluir].filter((id) => !marcadas.includes(id));
+    if (novos.length) alterar(novos, []);
+    setAviso({
+      texto: [novos.length ? `${p} de cada faixa: ${novos.length} técnica(s) incluída(s).` : `Nenhuma técnica nova de ${p} para incluir.`,
+        sem.length ? `Sem ${p} cadastrado: ${sem.join(', ')}.` : '',
+        escolher.length ? `Mais de uma opção de ${p}, marque na lista: ${escolher.join(', ')}.` : ''].filter(Boolean).join(' '),
+      ids: novos,
+    });
   };
   const alternar = (id) => { setAviso(null); if (marcadas.includes(id)) alterar([], [id]); else alterar([id], []); };
   const incluirBloco = (b) => {
     const ativos = b.tecnica_ids.filter((id) => tecnicas.some((t) => t.id === id));
     const novos = ativos.filter((id) => !marcadas.includes(id));
     if (novos.length) alterar(novos, []);
-    setAviso({ texto: novos.length ? `${b.nome}: ${novos.length} técnica(s) incluída(s). Remova acima o que não aplicou.` : `Todas as técnicas de ${b.nome} já estavam na aula.`, ids: novos });
+    setAviso({ texto: novos.length ? `${b.nome}: ${novos.length} técnica(s) incluída(s). Remova da lista o que não aplicou.` : `Todas as técnicas de ${b.nome} já estavam na aula.`, ids: novos });
   };
 
   const maximo = Math.max(0, ...tecnicas.map((t) => t[campo]));
@@ -129,6 +204,23 @@ export default function TecnicasAula({ aulaId, semCartao }) {
       )}
       {erro && <p role="alert" style={{ color: '#c62828', fontSize: 13 }}>{erro}</p>}
 
+      {tecnicas.some((t) => t.faixas.length) && (
+        <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 6, border: `1px solid ${porFaixa ? '#1565c0' : '#ddd'}`, background: porFaixa ? '#f3f8fe' : '#fafafa' }}>
+          <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', cursor: 'pointer', fontSize: 14 }}>
+            <input type="checkbox" checked={porFaixa} onChange={(e) => mudarPorFaixa(e.target.checked)} style={{ width: 18, height: 18, margin: 0, flexShrink: 0 }} />
+            <span><strong>Conteúdo respeitou a grade de cada graduação</strong>
+              <span style={{ display: 'block', fontSize: 12, color: '#555' }}>{porFaixa ? 'Cada aluno leva só o que é do programa da faixa que tinha no dia.' : 'Desmarcado: todas as técnicas da aula contam para todos os presentes.'}</span>
+            </span>
+          </label>
+          {porFaixa && temPartes && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
+              {PARTES.map((p) => <button key={p} onClick={() => incluirParteDeCadaFaixa(p)} style={{ ...btnClaro, fontWeight: 700 }}>+ {p} de cada faixa</button>)}
+            </div>
+          )}
+          {porFaixa && <ResumoPorFaixa presentes={dados.presentes} faixas={faixas} selecionadas={selecionadas} temPartes={temPartes} />}
+        </div>
+      )}
+
       {selecionadas.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '12px 0' }}>
           {selecionadas.map((t) => (
@@ -137,6 +229,12 @@ export default function TecnicasAula({ aulaId, semCartao }) {
               <button onClick={() => alternar(t.id)} aria-label={`Remover ${t.nome}`} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', padding: '7px 10px', fontSize: 13 }}>✕</button>
             </span>
           ))}
+        </div>
+      )}
+
+      {aviso && (
+        <div role="status" style={{ fontSize: 13, marginTop: 8, background: '#f3f6fa', padding: '8px 10px', borderRadius: 4 }}>
+          {aviso.texto} {aviso.ids.length > 0 && <button style={btnLink} onClick={() => { alterar([], aviso.ids); setAviso(null); }}>Desfazer</button>}
         </div>
       )}
 
@@ -161,11 +259,6 @@ export default function TecnicasAula({ aulaId, semCartao }) {
           {selecionadas.length ? 'Salvar a seleção como bloco' : 'Criar bloco'}
         </button>
       </div>
-      {aviso && (
-        <div role="status" style={{ fontSize: 13, marginTop: 8, background: '#f3f6fa', padding: '8px 10px', borderRadius: 4 }}>
-          {aviso.texto} {aviso.ids.length > 0 && <button style={btnLink} onClick={() => { alterar([], aviso.ids); setAviso(null); }}>Desfazer</button>}
-        </div>
-      )}
 
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', margin: '18px 0 10px' }}>
         <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar técnica..." aria-label="Buscar técnica" style={{ ...estiloInput, flex: '1 1 200px', maxWidth: 320 }} />

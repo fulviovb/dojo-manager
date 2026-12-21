@@ -323,7 +323,7 @@ export default function DashboardPedagogico({ catalogo, onVerAluno }) {
               celulas={(t) => [<button style={{ ...btnLink, textAlign: 'left' }} onClick={() => setF((v) => ({ ...v, turma_id: t.id }))}>{t.nome}</button>, t.alunos, `${t.registradas} de ${t.realizadas}`,
                 t.media_por_aula == null ? '—' : String(t.media_por_aula).replace('.', ','), <Cobertura valor={t.cobertura} dado={t.programa_dado} total={t.programa} />]} />
           </Cartao>
-          <Cartao titulo="Alunos" nota="Considera a faixa atual e só as aulas em que o aluno esteve presente. Quem trocou de faixa há pouco começa com número baixo.">
+          <Cartao titulo="Alunos" nota="Considera a faixa atual e só as aulas em que o aluno esteve presente. Em aula por graduação, conta apenas o que era da faixa dele no dia. Quem trocou de faixa há pouco começa com número baixo.">
             <Tabela colunas={colAlunos} linhas={dados.alunos} inicial={{ coluna: 'Programa da faixa já visto' }} vazio="Nenhum aluno matriculado neste recorte."
               celulas={(a) => [<button style={{ ...btnLink, textAlign: 'left' }} onClick={() => onVerAluno?.(a.id)}>{a.nome}</button>,
                 nomeFaixa(a.faixa_id) ? <span style={{ whiteSpace: 'nowrap' }}><AmostraFaixa faixa={nomeFaixa(a.faixa_id)} /> {nomeFaixa(a.faixa_id).nome}</span> : '—', a.presencas, a.presencas_registradas,

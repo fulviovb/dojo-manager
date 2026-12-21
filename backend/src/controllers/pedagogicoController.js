@@ -6,7 +6,7 @@ const {
 } = require('../models');
 const { ehDonoDaTurma } = require('../middleware/autorizacao');
 const { dataLocalISO } = require('../utils/data');
-const { periodoDoCiclo, faixaNaData, nivelDaTecnica, analisar } = require('../utils/analisePedagogica');
+const { periodoDoCiclo, faixaNaData, nivelDaTecnica, tecnicasValidas, analisar } = require('../utils/analisePedagogica');
 
 // Módulo Pedagógico: conteúdo técnico dado em cada aula, blocos de técnicas e
 // dashboard de vieses/lacunas. Tudo filtrado por escola_id; professor só
@@ -278,7 +278,7 @@ const tecnicasDaAula = async (req, res) => {
     const [{ tecnicas, faixas }, blocos, zs, matriculas, chamadas, marcadas] = await Promise.all([
       carregarTecnicas(escola_id, arteId), carregarBlocos(escola_id, arteId), zeragens(escola_id, arteId),
       MatriculaAluno.findAll({ where: { turma_id: aula.turma_id, ativa: true }, attributes: ['aluno_id'], raw: true }),
-      Chamada.findAll({ where: { aula_id: aula.id }, attributes: ['aluno_id'], raw: true }),
+      Chamada.findAll({ where: { aula_id: aula.id }, attributes: ['aluno_id'], include: [{ model: Usuario, as: 'Aluno', attributes: ['nome'] }] }),
       AulaTecnica.findAll({ where: { aula_id: aula.id }, attributes: ['tecnica_id'], raw: true }),
     ]);
     const alunoIds = [...new Set([...matriculas, ...chamadas].map((x) => x.aluno_id))];
@@ -291,10 +291,21 @@ const tecnicasDaAula = async (req, res) => {
     const ciclo = periodoDoCiclo(aula.data, zerada);
     const usos = tecnicas.length ? await AulaTecnica.findAll({
       where: { tecnica_id: tecnicas.map((t) => t.id) }, attributes: ['tecnica_id'],
-      include: [{ model: Aula, attributes: ['id', 'data', 'turma_id'], required: true, where: { data: { [Op.between]: [ciclo.inicio, ciclo.fim] } } }],
+      include: [{ model: Aula, attributes: ['id', 'data', 'turma_id', 'conteudo_por_faixa'], required: true, where: { data: { [Op.between]: [ciclo.inicio, ciclo.fim] } } }],
     }) : [];
+    // Nas aulas por graduação, só conta o que era da faixa de algum presente.
+    const idsPorFaixa = [...new Set(usos.filter((u) => u.Aula.conteudo_por_faixa).map((u) => u.Aula.id))];
+    const presencas = idsPorFaixa.length ? await Chamada.findAll({ where: { aula_id: idsPorFaixa }, attributes: ['aula_id', 'aluno_id'], raw: true }) : [];
+    const gradsUso = await carregarGraduacoes(escola_id, arteId, [...new Set(presencas.map((p) => p.aluno_id))]);
+    const presentesDe = {};
+    presencas.forEach((p) => { (presentesDe[p.aula_id] = presentesDe[p.aula_id] || []).push(p.aluno_id); });
+    const porId = new Map(tecnicas.map((t) => [t.id, t]));
+    const contou = (u) => {
+      const presentes = presentesDe[u.Aula.id] || [];
+      return tecnicasValidas({ por_faixa: u.Aula.conteudo_por_faixa, presentes }, [porId.get(u.tecnica_id)], presentes.map((id) => faixaNaData(gradsUso[id], u.Aula.data))).length > 0;
+    };
     const calor = {};
-    usos.forEach((u) => {
+    usos.filter(contou).forEach((u) => {
       const c = calor[u.tecnica_id] = calor[u.tecnica_id] || { vezes_turma: 0, vezes_total: 0, ultima_turma: null };
       c.vezes_total += 1;
       if (u.Aula.turma_id === aula.turma_id) {
@@ -306,7 +317,9 @@ const tecnicasDaAula = async (req, res) => {
     const contagem = {};
     faixasAlunos.forEach((f) => { contagem[f] = (contagem[f] || 0) + 1; });
     res.json({
-      aula: { id: aula.id, data: aula.data, turma: nomeTurma(aula.Turma) },
+      aula: { id: aula.id, data: aula.data, turma: nomeTurma(aula.Turma), por_faixa: aula.conteudo_por_faixa },
+      presentes: chamadas.map((c) => ({ id: c.aluno_id, nome: c.Aluno?.nome || '', faixa_id: faixaNaData(graduacoes[c.aluno_id], aula.data) }))
+        .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
       arte: aula.Turma.ArteMarcial, ciclo, faixas, blocos, selecionadas,
       faixas_turma: faixas.filter((f) => contagem[f.id]).map((f) => ({ ...f, alunos: contagem[f.id] })),
       tecnicas: tecnicas.filter((t) => t.ativa || selecionadas.includes(t.id)).map((t) => ({
@@ -317,21 +330,24 @@ const tecnicasDaAula = async (req, res) => {
   } catch (e) { erro500(res, e); }
 };
 
-// PUT /pedagogico/aulas/:aula_id  { adicionar: [id], remover: [id] } — idempotente
+// PUT /pedagogico/aulas/:aula_id  { adicionar: [id], remover: [id], por_faixa: bool } — idempotente
 const alterarTecnicasDaAula = async (req, res) => {
   try {
     const aula = await buscarAula(req, res);
     if (!aula) return;
+    const { por_faixa } = req.body;
+    if (por_faixa !== undefined && typeof por_faixa !== 'boolean') return res.status(400).json({ erro: 'por_faixa deve ser verdadeiro ou falso' });
     const adicionar = unicos(req.body.adicionar); const remover = unicos(req.body.remover);
     if (adicionar.length && await Tecnica.count({ where: { id: adicionar, escola_id: req.usuario.escola_id, arte_marcial_id: aula.Turma.arte_marcial_id } }) !== adicionar.length) {
       return res.status(400).json({ erro: 'Técnica inválida para a modalidade desta aula' });
     }
     await sequelize.transaction(async (transaction) => {
+      if (por_faixa !== undefined) await aula.update({ conteudo_por_faixa: por_faixa }, { transaction });
       if (remover.length) await AulaTecnica.destroy({ where: { aula_id: aula.id, tecnica_id: remover }, transaction });
       if (adicionar.length) await AulaTecnica.bulkCreate(adicionar.map((tecnica_id) => ({ aula_id: aula.id, tecnica_id })), { ignoreDuplicates: true, transaction });
     });
     const atuais = await AulaTecnica.findAll({ where: { aula_id: aula.id }, attributes: ['tecnica_id'], raw: true });
-    res.json({ selecionadas: atuais.map((a) => a.tecnica_id) });
+    res.json({ selecionadas: atuais.map((a) => a.tecnica_id), por_faixa: aula.conteudo_por_faixa });
   } catch (e) { erro500(res, e); }
 };
 
@@ -340,6 +356,7 @@ const alterarTecnicasDaAula = async (req, res) => {
 // GET /pedagogico/dashboard?arte_marcial_id&inicio&fim&turma_id&aluno_id&faixa_id&tecnica_id&parte&categoria
 //   turma    → aulas da turma            aluno → aulas em que ele esteve presente
 //   faixa    → aulas com aluno que tinha essa faixa no dia; compara com o programa dela
+//   Em aula "por graduação", aluno e faixa também restringem o conteúdo ao que era deles.
 //   técnica / parte / categoria → foco: as aulas continuam todas, só o conteúdo é filtrado
 const dashboard = async (req, res) => {
   try {
@@ -364,7 +381,7 @@ const dashboard = async (req, res) => {
         where: { turma_id: turmaIds, ativa: true, ...(q.aluno_id ? { aluno_id: q.aluno_id } : {}) },
         include: [{ model: Usuario, as: 'Aluno', attributes: ['id', 'nome'] }],
       }) : [],
-      turmaIds.length ? Aula.findAll({ where: { turma_id: turmaIds, data: { [Op.between]: [inicio, fim] } }, attributes: ['id', 'turma_id', 'data'], raw: true }) : [],
+      turmaIds.length ? Aula.findAll({ where: { turma_id: turmaIds, data: { [Op.between]: [inicio, fim] } }, attributes: ['id', 'turma_id', 'data', 'conteudo_por_faixa'], raw: true }) : [],
     ]);
     const aulaIds = aulasBanco.map((a) => a.id);
     const [chamadas, registros] = aulaIds.length ? await Promise.all([
@@ -376,9 +393,12 @@ const dashboard = async (req, res) => {
 
     const graduacoes = await carregarGraduacoes(escola_id, arte.id,
       [...new Set([...matriculas.map((m) => m.aluno_id), ...chamadas.map((c) => c.aluno_id)])]);
-    let aulas = aulasBanco.map((a) => ({ ...a, presentes: presentes[a.id] || [], tecnicas: dadas[a.id] || [] }));
+    let aulas = aulasBanco.map((a) => ({ ...a, por_faixa: !!a.conteudo_por_faixa, presentes: presentes[a.id] || [], tecnicas: dadas[a.id] || [] }));
     if (q.aluno_id) aulas = aulas.filter((a) => a.presentes.includes(q.aluno_id));
     if (q.faixa_id) aulas = aulas.filter((a) => a.presentes.some((al) => faixaNaData(graduacoes[al], a.data) === q.faixa_id));
+    if (q.aluno_id || q.faixa_id) {
+      aulas = aulas.map((a) => ({ ...a, alvo: a.presentes.filter((al) => (!q.aluno_id || al === q.aluno_id) && (!q.faixa_id || faixaNaData(graduacoes[al], a.data) === q.faixa_id)) }));
+    }
 
     const mapaAlunos = new Map();
     matriculas.filter((m) => m.Aluno).forEach((m) => {
