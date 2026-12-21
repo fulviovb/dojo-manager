@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { AmostraFaixa } from '../../utils/faixaCores';
-import { btnClaro, btnLink, cardEstilo, estiloInput, mensagemErro, porCategoria, semAcento, FaixasDaTecnica, ModalBloco, ModalTecnica } from './comum';
+import { btnClaro, btnLink, cardEstilo, estiloInput, mensagemErro, porCategoria, rotuloCategoria, semAcento, FaixasDaTecnica, ModalBloco, ModalTecnica } from './comum';
 
 // Cadastro de técnicas e blocos de uma modalidade.
 export default function Catalogo({ catalogo, onAlterado }) {
@@ -11,7 +11,7 @@ export default function Catalogo({ catalogo, onAlterado }) {
   const [erro, setErro] = useState('');
   const fechar = () => setModal(null);
   const salvo = () => { fechar(); onAlterado(); };
-  const visiveis = tecnicas.filter((t) => semAcento(`${t.nome} ${t.categoria}`).includes(semAcento(busca)));
+  const visiveis = tecnicas.filter((t) => semAcento(`${t.nome} ${rotuloCategoria(t)}`).includes(semAcento(busca)));
 
   const executar = async (acao) => { setErro(''); try { await acao(); onAlterado(); } catch (e) { setErro(mensagemErro(e, 'Não foi possível concluir')); } };
   const removerTecnica = (t) => {
@@ -71,7 +71,7 @@ export default function Catalogo({ catalogo, onAlterado }) {
         {visiveis.length === 0 && <p style={{ fontSize: 13, color: '#555' }}>Nenhuma técnica encontrada.</p>}
       </div>
 
-      {modal?.tipo === 'tecnica' && <ModalTecnica arteId={arte.id} tecnica={modal.item} faixas={faixas} categorias={[...new Set(tecnicas.map((t) => t.categoria))]} onFechar={fechar} onSalvo={salvo} />}
+      {modal?.tipo === 'tecnica' && <ModalTecnica arteId={arte.id} tecnica={modal.item} faixas={faixas} tecnicas={tecnicas} onFechar={fechar} onSalvo={salvo} />}
       {modal?.tipo === 'bloco' && <ModalBloco arteId={arte.id} bloco={modal.item} tecnicas={tecnicas} faixas={faixas} onFechar={fechar} onSalvo={salvo} />}
     </div>
   );

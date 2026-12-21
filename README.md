@@ -651,6 +651,11 @@ completas.
   (nesta turma ou em todas). Bloco inclui tudo de uma vez; remove-se item a item.
 - **Menu Pedagógico**: uma aba por modalidade, com dashboard (filtros período,
   turma, aluno, faixa, categoria, técnica) e cadastro de técnicas e blocos.
+- **Karatê em três partes** (`tecnicas.parte`): KIHON, KATA e KUMITE; a categoria
+  detalha o KIHON (Zuki, Uke, Geri...). Equilíbrio entre partes é medido em % de
+  aulas; categorias só são comparadas dentro da mesma parte. Jiu-Jitsu: nulo.
+- Katas: os 26 do Shotokan + Kitei; os que não estão nos programas ficam na
+  faixa Preta (sem faixa contariam como programa de todas).
 - Tabelas: `tecnicas`, `tecnicas_faixas` (faixa de QUEM TREINA; sem faixa =
   todas), `blocos_tecnicas` + `_itens` (só atalho; a aula guarda técnicas),
   `aulas_tecnicas`, `ciclos_pedagogicos` (zeragem manual).

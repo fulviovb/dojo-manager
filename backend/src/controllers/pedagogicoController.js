@@ -16,6 +16,7 @@ const DATA = /^\d{4}-\d{2}-\d{2}$/;
 const erro500 = (res, e) => { console.error(e); res.status(500).json({ erro: 'Erro interno' }); };
 const texto = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
 const nomeTurma = (t) => String(t?.nome || '').split('\n')[0].replace(/^Turma de Aula:\s*/i, '');
+const PARTES = ['KIHON', 'KATA', 'KUMITE'];
 const unicos = (v) => [...new Set(Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [])];
 
 const buscarArte = (req, id) => (id ? ArteMarcial.findOne({ where: { id, escola_id: req.usuario.escola_id } }) : null);
@@ -30,7 +31,9 @@ async function carregarTecnicas(escola_id, arte_marcial_id) {
   vinculos.forEach((v) => { (mapa[v.tecnica_id] = mapa[v.tecnica_id] || []).push(v.faixa_id); });
   return {
     faixas,
-    tecnicas: tecnicas.map((t) => ({ id: t.id, nome: t.nome, categoria: t.categoria, ordem: t.ordem, ativa: t.ativa, faixas: mapa[t.id] || [] })),
+    // Na ordem do programa: KIHON, KATA, KUMITE.
+    tecnicas: tecnicas.map((t) => ({ id: t.id, nome: t.nome, parte: t.parte, categoria: t.categoria, ordem: t.ordem, ativa: t.ativa, faixas: mapa[t.id] || [] }))
+      .sort((a, b) => PARTES.indexOf(a.parte) - PARTES.indexOf(b.parte)),
   };
 }
 
@@ -101,11 +104,14 @@ async function validarTecnica(req, arteId, atualId) {
   if (nome.length > 160) return { erro: 'Nome muito longo (máximo 160 caracteres)' };
   if (!categoria) return { erro: 'Informe a categoria' };
   if (categoria.length > 80) return { erro: 'Categoria muito longa (máximo 80 caracteres)' };
+  const parte = req.body.parte || null;
+  if (parte && !PARTES.includes(parte)) return { erro: 'Parte inválida' };
+  if (!parte && await Tecnica.count({ where: { arte_marcial_id: arteId, parte: PARTES } })) return { erro: 'Escolha a parte: KIHON, KATA ou KUMITE' };
   const faixaIds = unicos(req.body.faixa_ids);
   if (faixaIds.length && await Faixa.count({ where: { id: faixaIds, arte_marcial_id: arteId } }) !== faixaIds.length) return { erro: 'Faixa inválida para esta modalidade' };
   const igual = await Tecnica.findOne({ where: { arte_marcial_id: arteId, nome, ...(atualId ? { id: { [Op.ne]: atualId } } : {}) } });
   if (igual) return { erro: igual.ativa ? 'Já existe uma técnica com esse nome' : 'Já existe uma técnica com esse nome, desativada — reative-a em vez de criar outra' };
-  return { dados: { nome, categoria }, faixaIds };
+  return { dados: { nome, parte, categoria }, faixaIds };
 }
 
 const gravarFaixas = async (tecnica_id, faixaIds, transaction) => {
@@ -125,7 +131,7 @@ const criarTecnica = async (req, res) => {
       await gravarFaixas(nova.id, v.faixaIds, transaction);
       return nova;
     });
-    res.status(201).json({ id: t.id, nome: t.nome, categoria: t.categoria, ordem: t.ordem, ativa: true, faixas: v.faixaIds });
+    res.status(201).json({ id: t.id, nome: t.nome, parte: t.parte, categoria: t.categoria, ordem: t.ordem, ativa: true, faixas: v.faixaIds });
   } catch (e) { erro500(res, e); }
 };
 
@@ -145,7 +151,7 @@ const atualizarTecnica = async (req, res) => {
       await t.update(v.dados, { transaction });
       await gravarFaixas(t.id, v.faixaIds, transaction);
     });
-    res.json({ id: t.id, nome: t.nome, categoria: t.categoria, ordem: t.ordem, ativa: t.ativa, faixas: v.faixaIds });
+    res.json({ id: t.id, nome: t.nome, parte: t.parte, categoria: t.categoria, ordem: t.ordem, ativa: t.ativa, faixas: v.faixaIds });
   } catch (e) { erro500(res, e); }
 };
 
@@ -331,10 +337,10 @@ const alterarTecnicasDaAula = async (req, res) => {
 
 // ── Dashboard ───────────────────────────────────────────────────────────────
 
-// GET /pedagogico/dashboard?arte_marcial_id&inicio&fim&turma_id&aluno_id&faixa_id&tecnica_id&categoria
+// GET /pedagogico/dashboard?arte_marcial_id&inicio&fim&turma_id&aluno_id&faixa_id&tecnica_id&parte&categoria
 //   turma    → aulas da turma            aluno → aulas em que ele esteve presente
 //   faixa    → aulas com aluno que tinha essa faixa no dia; compara com o programa dela
-//   técnica / categoria → foco: as aulas continuam todas, só o conteúdo é filtrado
+//   técnica / parte / categoria → foco: as aulas continuam todas, só o conteúdo é filtrado
 const dashboard = async (req, res) => {
   try {
     const { escola_id } = req.usuario; const q = req.query;
@@ -383,13 +389,13 @@ const dashboard = async (req, res) => {
     let alunos = [...mapaAlunos.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     if (q.faixa_id) alunos = alunos.filter((a) => a.faixa_id === q.faixa_id);
 
-    const foco = tecnicas.filter((t) => (!q.tecnica_id || t.id === q.tecnica_id) && (!q.categoria || t.categoria === q.categoria));
+    const foco = tecnicas.filter((t) => (!q.tecnica_id || t.id === q.tecnica_id) && (!q.parte || t.parte === q.parte) && (!q.categoria || t.categoria === q.categoria));
     res.json({
       periodo: { inicio, fim }, ciclo, faixas,
       ...analisar({
         inicio, fim, hoje, tecnicas: foco, aulas, alunos, graduacoes,
         turmas: turmas.map((t) => ({ id: t.id, nome: nomeTurma(t) })),
-        ordemFaixa: Object.fromEntries(faixas.map((f) => [f.id, f.ordem])), focado: !!(q.tecnica_id || q.categoria),
+        ordemFaixa: Object.fromEntries(faixas.map((f) => [f.id, f.ordem])), focado: q.tecnica_id || q.categoria ? 'tudo' : q.parte ? 'parte' : null,
       }),
     });
   } catch (e) { erro500(res, e); }

@@ -16,10 +16,14 @@ export const formatarData = (d) => (d ? d.split('-').reverse().join('/') : '—'
 export const semAcento = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 export const mensagemErro = (e, padrao) => e.response?.data?.erro || padrao;
 
-// Agrupa mantendo a ordem de aparição: [[categoria, [itens]]]
+export const PARTES = ['KIHON', 'KATA', 'KUMITE'];
+// "KIHON · Uke (defesas)"; em KATA e KUMITE a categoria só repetiria a parte.
+export const rotuloCategoria = (t) => (!t.parte ? t.categoria : semAcento(t.categoria) === t.parte.toLowerCase() ? t.parte : `${t.parte} · ${t.categoria}`);
+
+// Agrupa mantendo a ordem de aparição: [[rótulo, [itens]]]
 export function porCategoria(itens) {
   const m = new Map();
-  itens.forEach((t) => { if (!m.has(t.categoria)) m.set(t.categoria, []); m.get(t.categoria).push(t); });
+  itens.forEach((t) => { const r = rotuloCategoria(t); if (!m.has(r)) m.set(r, []); m.get(r).push(t); });
   return [...m.entries()];
 }
 
@@ -77,7 +81,10 @@ function Rodape({ onFechar, onSalvar, salvando, erro }) {
   );
 }
 
-export function ModalTecnica({ arteId, tecnica, categorias, faixas, onFechar, onSalvo }) {
+export function ModalTecnica({ arteId, tecnica, tecnicas, faixas, onFechar, onSalvo }) {
+  const temPartes = tecnicas.some((t) => t.parte);
+  const [parte, setParte] = useState(tecnica?.parte || '');
+  const categorias = [...new Set(tecnicas.filter((t) => !temPartes || t.parte === parte).map((t) => t.categoria))];
   const [nome, setNome] = useState(tecnica?.nome || '');
   const [categoria, setCategoria] = useState(tecnica?.categoria || '');
   const [faixaIds, setFaixaIds] = useState(tecnica?.faixas || []);
@@ -87,7 +94,7 @@ export function ModalTecnica({ arteId, tecnica, categorias, faixas, onFechar, on
 
   const salvar = async () => {
     setErro(''); setSalvando(true);
-    const corpo = { arte_marcial_id: arteId, nome, categoria, faixa_ids: faixaIds };
+    const corpo = { arte_marcial_id: arteId, nome, parte: parte || null, categoria, faixa_ids: faixaIds };
     try {
       const r = tecnica ? await axios.put(`/pedagogico/tecnicas/${tecnica.id}`, corpo) : await axios.post('/pedagogico/tecnicas', corpo);
       onSalvo(r.data);
@@ -99,6 +106,18 @@ export function ModalTecnica({ arteId, tecnica, categorias, faixas, onFechar, on
       <label style={rotulo}>Nome
         <input autoFocus value={nome} maxLength={160} onChange={(e) => setNome(e.target.value)} style={{ ...estiloInput, width: '100%', margin: '4px 0 12px' }} />
       </label>
+      {temPartes && (
+        <fieldset style={{ border: 'none', padding: 0, margin: '0 0 12px' }}>
+          <legend style={rotulo}>Parte do programa</legend>
+          <div style={{ display: 'flex', gap: 14 }}>
+            {PARTES.map((p) => (
+              <label key={p} style={{ fontSize: 13, cursor: 'pointer' }}>
+                <input type="radio" name="parte-tecnica" checked={parte === p} onChange={() => { setParte(p); setCategoria({ KATA: 'Kata', KUMITE: 'Kumite' }[p] || (tecnica?.parte === p ? tecnica.categoria : '')); }} /> {p}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <label style={rotulo}>Categoria (escolha ou digite uma nova)
         <input list="categorias-tecnica" value={categoria} maxLength={80} onChange={(e) => setCategoria(e.target.value)} style={{ ...estiloInput, width: '100%', margin: '4px 0 12px' }} />
       </label>
@@ -126,7 +145,7 @@ export function ModalBloco({ arteId, bloco, tecnicas, faixas, iniciais = [], onF
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
   const alternar = (id) => setIds((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
-  const visiveis = tecnicas.filter((t) => (t.ativa || ids.includes(t.id)) && semAcento(`${t.nome} ${t.categoria}`).includes(semAcento(busca)));
+  const visiveis = tecnicas.filter((t) => (t.ativa || ids.includes(t.id)) && semAcento(`${t.nome} ${rotuloCategoria(t)}`).includes(semAcento(busca)));
 
   const salvar = async () => {
     setErro(''); setSalvando(true);

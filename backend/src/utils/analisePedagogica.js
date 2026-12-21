@@ -45,12 +45,12 @@ const serveParaFaixa = (tecnica, faixaId) => !tecnica.faixas.length || tecnica.f
 /**
  * dados = {
  *   inicio, fim, hoje,
- *   tecnicas: [{ id, nome, categoria, ordem, ativa, faixas: [faixa_id] }]  (já no foco técnica/categoria)
+ *   tecnicas: [{ id, nome, parte, categoria, ordem, ativa, faixas: [faixa_id] }]  (já no foco técnica/categoria)
  *   ordemFaixa: { faixa_id: ordem },
  *   aulas: [{ id, turma_id, data, presentes: [aluno_id], tecnicas: [tecnica_id] }]  (já filtradas)
  *   turmas: [{ id, nome }], alunos: [{ id, nome, faixa_id, turma_ids }] (matriculados do escopo),
  *   graduacoes: { aluno_id: [{ faixa_id, data_inicio }] },
- *   focado: boolean — há filtro de técnica/categoria (percentuais entre categorias perdem o sentido)
+ *   focado: 'tudo' (filtro de técnica/categoria), 'parte' ou null — o que está filtrado não pode ser comparado
  * }
  */
 function analisar(dados) {
@@ -70,10 +70,10 @@ function analisar(dados) {
   const uso = new Map(tecnicas.map((t) => [t.id, { vezes: 0, ultima: null, por_mes: {}, por_turma: {} }]));
   const vistasPorAluno = new Map(); // aluno_id → Map(tecnica_id → vezes)
   const niveis = { turma: 0, revisao: 0, avancado: 0 };
-  const categoriasNaAula = {};
+  const categoriasNaAula = {}; const partesNaAula = {};
   for (const a of registradas) {
     const faixasPresentes = a.presentes.map((id) => faixaNaData(graduacoes[id], a.data)).filter(Boolean);
-    const cats = new Set();
+    const cats = new Set(); const pts = new Set();
     for (const id of a.tecnicas) {
       const t = porId.get(id); const u = uso.get(id);
       u.vezes += 1;
@@ -81,7 +81,7 @@ function analisar(dados) {
       const mes = a.data.slice(0, 7);
       u.por_mes[mes] = (u.por_mes[mes] || 0) + 1;
       u.por_turma[a.turma_id] = (u.por_turma[a.turma_id] || 0) + 1;
-      cats.add(t.categoria);
+      cats.add(t.categoria); if (t.parte) pts.add(t.parte);
       if (faixasPresentes.length) {
         const { nivel } = nivelDaTecnica(t.faixas, faixasPresentes, ordemFaixa);
         niveis[nivel === 'livre' ? 'turma' : nivel] += 1;
@@ -91,6 +91,7 @@ function analisar(dados) {
         const m = vistasPorAluno.get(al); m.set(id, (m.get(id) || 0) + 1);
       }
     }
+    pts.forEach((p) => { partesNaAula[p] = (partesNaAula[p] || 0) + 1; });
     cats.forEach((c) => { categoriasNaAula[c] = (categoriasNaAula[c] || 0) + 1; });
   }
 
@@ -98,7 +99,7 @@ function analisar(dados) {
     const u = uso.get(t.id);
     const noNivel = t.ativa ? alunos.filter((a) => serveParaFaixa(t, a.faixa_id)) : [];
     return {
-      id: t.id, nome: t.nome, categoria: t.categoria, ordem: t.ordem, ativa: t.ativa, faixas: t.faixas,
+      id: t.id, nome: t.nome, parte: t.parte, categoria: t.categoria, ordem: t.ordem, ativa: t.ativa, faixas: t.faixas,
       ...u, dias_sem: u.ultima ? Math.max(0, dias(u.ultima, referencia)) : null,
       alunos_no_nivel: noNivel.length,
       alunos_nunca_viram: noNivel.filter((a) => !vistasPorAluno.get(a.id)?.has(t.id)).length,
@@ -110,15 +111,28 @@ function analisar(dados) {
     .sort((a, b) => (a.vezes === 0 ? 0 : 1) - (b.vezes === 0 ? 0 : 1)
       || b.alunos_no_nivel - a.alunos_no_nivel || (b.dias_sem || 0) - (a.dias_sem || 0) || a.ordem - b.ordem);
 
-  // ── Categorias ──
+  // ── Partes (Karatê): o KIHON tem muito mais técnicas que KATA e KUMITE,
+  // então o equilíbrio se mede em AULAS onde a parte apareceu, não em registros.
+  const partes = ['KIHON', 'KATA', 'KUMITE'].filter((p) => linhas.some((t) => t.parte === p)).map((nome) => {
+    const prog = programa.filter((t) => t.parte === nome);
+    return {
+      nome, aulas: partesNaAula[nome] || 0, pct_aulas: pct(partesNaAula[nome] || 0, registradas.length),
+      no_programa: prog.length, dadas: prog.filter((t) => t.vezes > 0).length,
+    };
+  });
+
+  // ── Categorias: comparadas dentro da mesma parte ──
   const categorias = [...new Set(linhas.map((t) => t.categoria))].map((nome) => {
     const ts = linhas.filter((t) => t.categoria === nome);
     const prog = programa.filter((t) => t.categoria === nome);
     const vezes = ts.reduce((s, t) => s + t.vezes, 0);
+    const parte = ts[0].parte || null;
+    const daParte = (t) => (t.parte || null) === parte;
+    const totalParte = linhas.filter(daParte).reduce((s, t) => s + t.vezes, 0);
     return {
-      nome, vezes, aulas: categoriasNaAula[nome] || 0,
+      nome, parte, vezes, aulas: categoriasNaAula[nome] || 0,
       pct_aulas: pct(categoriasNaAula[nome] || 0, registradas.length),
-      pct_registros: pct(vezes, totalRegistros), pct_programa: pct(prog.length, programa.length),
+      pct_registros: pct(vezes, totalParte), pct_programa: pct(prog.length, programa.filter(daParte).length),
       no_programa: prog.length, dadas: prog.filter((t) => t.vezes > 0).length,
     };
   });
@@ -173,14 +187,14 @@ function analisar(dados) {
     total_registros: totalRegistros, alunos: alunos.length,
   };
 
-  const resultado = { indicadores, categorias, niveis, meses, tecnicas: linhas, lacunas, turmas: linhasTurmas, alunos: linhasAlunos };
+  const resultado = { indicadores, partes, categorias, niveis, meses, tecnicas: linhas, lacunas, turmas: linhasTurmas, alunos: linhasAlunos };
   return { ...resultado, alertas: gerarAlertas(resultado, focado) };
 }
 
 const lista = (nomes, max = 3) => nomes.slice(0, max).join('; ') + (nomes.length > max ? `; e mais ${nomes.length - max}` : '');
 
 // Leitura em texto dos vieses e lacunas. tipo: 'dados' | 'lacuna' | 'vies' | 'ok'
-function gerarAlertas({ indicadores: i, categorias, niveis, lacunas, tecnicas, turmas, alunos }, focado) {
+function gerarAlertas({ indicadores: i, partes, categorias, niveis, lacunas, tecnicas, turmas, alunos }, focado) {
   const out = [];
   const add = (tipo, titulo, detalhe) => out.push({ tipo, titulo, detalhe });
   if (!i.aulas_registradas) {
@@ -199,16 +213,25 @@ function gerarAlertas({ indicadores: i, categorias, niveis, lacunas, tecnicas, t
   const esquecidas = lacunas.filter((t) => t.vezes > 0).sort((a, b) => b.dias_sem - a.dias_sem);
   if (esquecidas.length) add('lacuna', `${esquecidas.length} técnica(s) sem aparecer há ${DIAS_ESQUECIDA} dias ou mais`, lista(esquecidas.map((t) => `${t.nome} (${t.dias_sem} dias)`)));
 
-  if (!focado) {
-    const zeradas = categorias.filter((x) => x.no_programa > 0 && x.vezes === 0);
+  if (!focado && partes.length > 1) {
+    const maior = Math.max(...partes.map((p) => p.pct_aulas));
+    for (const p of partes.filter((x) => x.no_programa > 0 && x.pct_aulas <= maior / 3)) {
+      const outra = partes.find((x) => x.pct_aulas === maior);
+      add('vies', p.aulas ? `${p.nome} apareceu em só ${p.pct_aulas}% das aulas registradas` : `${p.nome} não apareceu em nenhuma das ${i.aulas_registradas} aulas registradas`,
+        `${outra.nome} esteve em ${outra.pct_aulas}%.`);
+    }
+  }
+  if (focado !== 'tudo') {
+    const zeradas = categorias.filter((x) => x.no_programa > 0 && x.vezes === 0 && x.pct_programa < 100);
     if (zeradas.length) {
       add('lacuna', `${zeradas.length} categoria(s) sem aparecer nenhuma vez em ${i.aulas_registradas} aulas registradas`,
         lista(zeradas.map((c) => `${c.nome} (${c.no_programa} no programa)`), 12));
     }
     for (const c of categorias.filter((x) => x.vezes > 0 && x.no_programa > 0)) {
       const dif = c.pct_registros - c.pct_programa;
-      if (dif >= 10 && c.pct_registros >= 1.5 * c.pct_programa) add('vies', `${c.nome} aparece mais do que o peso no programa`, `${c.pct_registros}% de tudo o que você registrou, contra ${c.pct_programa}% das técnicas do programa.`);
-      if ((dif <= -10 && c.pct_registros <= 0.5 * c.pct_programa) || (dif <= -5 && c.pct_registros <= c.pct_programa / 3)) add('vies', `${c.nome} aparece menos do que o peso no programa`, `${c.pct_registros}% de tudo o que você registrou, contra ${c.pct_programa}% das técnicas do programa.`);
+      const onde = c.parte ? ` do ${c.parte}` : '';
+      if (dif >= 10 && c.pct_registros >= 1.5 * c.pct_programa) add('vies', `${c.nome} aparece mais do que o peso no programa`, `${c.pct_registros}% do que você registrou${onde}, contra ${c.pct_programa}% das técnicas do programa${onde}.`);
+      if ((dif <= -10 && c.pct_registros <= 0.5 * c.pct_programa) || (dif <= -5 && c.pct_registros <= c.pct_programa / 3)) add('vies', `${c.nome} aparece menos do que o peso no programa`, `${c.pct_registros}% do que você registrou${onde}, contra ${c.pct_programa}% das técnicas do programa${onde}.`);
     }
     const usadas = tecnicas.filter((t) => t.vezes).sort((a, b) => b.vezes - a.vezes);
     const top = usadas.slice(0, 5);

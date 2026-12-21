@@ -2,7 +2,8 @@
 // (controle-pedagogico/). É só a CARGA INICIAL (scripts/2026-12-pedagogico.js):
 // depois disso a verdade é o banco, editável em Pedagógico → Técnicas e blocos.
 //
-// Karatê: cada PDF é o programa de um exame ("Branca → Cinza"). `faixas` são
+// Karatê: cada PDF é o programa de um exame ("Branca → Cinza"), em 3 partes:
+// KIHON (a lista longa de técnicas), KATA e KUMITE. `faixas` são
 // as faixas de QUEM TREINA aquele programa — então o KIHON Faixa Branca é o
 // programa Branca → Cinza. Grafias unificadas entre os PDFs: Keague→Keage,
 // Kikomi→Kekomi, "Ushi Geri"→Ushiro Geri.
@@ -113,6 +114,18 @@ const PROGRAMAS_KARATE = [
   },
 ];
 
+// Os 26 katas do Shotokan + Kitei (kata obrigatório do karatê tradicional).
+// Os que não estão em nenhum PDF ficam na faixa Preta: sem faixa contariam
+// como programa de TODAS, e virariam lacuna até de faixa branca.
+const KATAS_SHOTOKAN = [
+  'Heian Shodan', 'Heian Nidan', 'Heian Sandan', 'Heian Yondan', 'Heian Godan',
+  'Tekki Shodan', 'Tekki Nidan', 'Tekki Sandan',
+  'Bassai Dai', 'Bassai Sho', 'Kanku Dai', 'Kanku Sho', 'Empi', 'Jion', 'Jitte', "Ji'in", 'Hangetsu', 'Gankaku',
+  'Chinte', 'Sochin', 'Nijushiho', 'Meikyo', 'Unsu', 'Wankan', 'Gojushiho Dai', 'Gojushiho Sho',
+];
+const KATAS = [...KATAS_SHOTOKAN, 'Kitei'];
+const FAIXA_KATAS_SUPERIORES = 'Preta';
+
 // Jiu-Jitsu: currículo da equipe — 12 semanas, para todos os alunos
 // independente de graduação (por isso sem faixa). "Quedas" e "Defesa
 // pessoal" vêm do plano de aula (5 min antes da técnica da semana).
@@ -135,7 +148,7 @@ const TEMAS_JIU = [
 function curriculoKarate() {
   const tecnicas = new Map();
   const add = (cat, nome, faixas) => {
-    if (!tecnicas.has(nome)) tecnicas.set(nome, { nome, categoria: CAT[cat], faixas: [] });
+    if (!tecnicas.has(nome)) tecnicas.set(nome, { nome, parte: { kata: 'KATA', kumite: 'KUMITE' }[cat] || 'KIHON', categoria: CAT[cat], faixas: [] });
     const t = tecnicas.get(nome);
     faixas.forEach((f) => { if (!t.faixas.includes(f)) t.faixas.push(f); });
   };
@@ -145,6 +158,7 @@ function curriculoKarate() {
     add('kumite', p.kumite, p.faixas);
     return { nome: `KIHON Faixa ${p.nome}`, descricao: `Programa ${p.programa}`, faixa: p.faixas[0], itens: p.kihon.map((k) => k[1]), ordem: i + 1 };
   });
+  KATAS.filter((k) => !tecnicas.has(k)).forEach((k) => add('kata', k, [FAIXA_KATAS_SUPERIORES]));
   return { tecnicas: [...tecnicas.values()].map((t, i) => ({ ...t, ordem: i + 1 })), blocos };
 }
 
@@ -159,4 +173,4 @@ function curriculoJiu() {
   return { tecnicas: tecnicas.map((t, i) => ({ ...t, ordem: i + 1 })), blocos };
 }
 
-module.exports = { curriculoKarate, curriculoJiu };
+module.exports = { curriculoKarate, curriculoJiu, KATAS, FAIXA_KATAS_SUPERIORES };

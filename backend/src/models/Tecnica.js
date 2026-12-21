@@ -9,6 +9,9 @@ const Tecnica = sequelize.define('Tecnica', {
   escola_id: { type: DataTypes.UUID, allowNull: false },
   arte_marcial_id: { type: DataTypes.UUID, allowNull: false },
   nome: { type: DataTypes.STRING(160), allowNull: false },
+  // Parte do programa de Karatê: KIHON, KATA ou KUMITE (a categoria detalha o
+  // KIHON: Zuki, Uke, Geri...). Nulo em modalidade sem essa divisão (Jiu-Jitsu).
+  parte: { type: DataTypes.STRING(10) },
   categoria: { type: DataTypes.STRING(80), allowNull: false },
   ordem: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
   ativa: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },

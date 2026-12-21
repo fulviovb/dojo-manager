@@ -23,7 +23,7 @@ async function main() {
       const ids = {};
       const chaves = { escola_id: arte.escola_id, arte_marcial_id: arte.id };
       for (const t of curriculo.tecnicas) {
-        const nova = await Tecnica.create({ ...chaves, nome: t.nome, categoria: t.categoria, ordem: t.ordem }, { transaction });
+        const nova = await Tecnica.create({ ...chaves, nome: t.nome, parte: t.parte || null, categoria: t.categoria, ordem: t.ordem }, { transaction });
         ids[t.nome] = nova.id;
         await TecnicaFaixa.bulkCreate(t.faixas.filter((f) => faixas[f]).map((f) => ({ tecnica_id: nova.id, faixa_id: faixas[f] })), { transaction });
       }

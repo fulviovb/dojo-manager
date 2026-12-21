@@ -2,14 +2,14 @@ import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { AmostraFaixa } from '../../utils/faixaCores';
 import { useOrdenacao, CabecalhoOrdenavel } from '../TabelaOrdenavel';
-import { btnLink, cardEstilo, estiloInput, formatarData, mensagemErro, porCategoria, tdEstilo, thEstilo, corCalor, LegendaCalor } from './comum';
+import { btnLink, cardEstilo, estiloInput, formatarData, mensagemErro, porCategoria, rotuloCategoria, PARTES, tdEstilo, thEstilo, corCalor, LegendaCalor } from './comum';
 
 // Cores de série (paleta validada da skill dataviz, ordem fixa).
 const AZUL = '#257de0'; const LARANJA = '#f47230'; const VERDE_AGUA = '#00b894'; const NEUTRO = '#d3d8de';
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const rotuloMes = (m) => `${MESES[Number(m.slice(5)) - 1]}/${m.slice(2, 4)}`;
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const VAZIO = { periodo: 'ciclo', inicio: '', fim: '', turma_id: '', aluno_id: '', faixa_id: '', tecnica_id: '', categoria: '' };
+const VAZIO = { periodo: 'ciclo', inicio: '', fim: '', turma_id: '', aluno_id: '', faixa_id: '', tecnica_id: '', parte: '', categoria: '' };
 
 function limites(f, ciclo) {
   const hoje = new Date(); const ano = hoje.getFullYear();
@@ -64,7 +64,27 @@ function Alertas({ alertas }) {
   );
 }
 
-function BarrasCategorias({ categorias }) {
+// Equilíbrio entre as três partes do programa de Karatê.
+function Partes({ partes }) {
+  return (
+    <Cartao titulo="KIHON, KATA e KUMITE nas suas aulas" nota="Em quantas das aulas registradas cada parte apareceu. Uma aula pode ter as três.">
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 20 }}>
+        {partes.map((p) => (
+          <div key={p.nome}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><strong style={{ fontSize: 13 }}>{p.nome}</strong><span style={{ fontSize: 22, fontWeight: 700, color: '#1e2a38' }}>{p.pct_aulas ?? 0}%</span></div>
+            <div style={{ height: 10, margin: '4px 0', background: '#f1f3f5' }}><div style={{ width: `${p.pct_aulas || 0}%`, height: '100%', background: AZUL, borderRadius: '0 4px 4px 0' }} /></div>
+            <div style={{ fontSize: 12, color: '#555' }}>{p.aulas} aula(s) · {p.dadas} de {p.no_programa} do programa já dadas</div>
+          </div>
+        ))}
+      </div>
+    </Cartao>
+  );
+}
+
+function BarrasCategorias({ categorias: todas }) {
+  // Com as três partes, só o KIHON tem categorias para comparar entre si.
+  const noKihon = todas.some((c) => c.parte === 'KIHON');
+  const categorias = todas.filter((c) => !noKihon || c.parte === 'KIHON');
   const max = Math.max(1, ...categorias.flatMap((c) => [c.pct_registros || 0, c.pct_programa || 0]));
   const barra = (v, cor) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, height: 13 }}>
@@ -73,7 +93,7 @@ function BarrasCategorias({ categorias }) {
     </div>
   );
   return (
-    <Cartao titulo="O que você ensina × o que o programa pede"
+    <Cartao titulo={noKihon ? 'Dentro do KIHON: o que você ensina × o que o programa pede' : 'O que você ensina × o que o programa pede'}
       nota="Se a barra azul passa muito da laranja, a categoria está tomando espaço das outras. Se fica muito abaixo, está em falta.">
       <div style={{ display: 'flex', gap: 14, marginBottom: 10 }}><Chave cor={AZUL}>do que foi registrado</Chave><Chave cor={LARANJA}>das técnicas do programa dos alunos</Chave></div>
       {categorias.map((c) => (
@@ -201,7 +221,7 @@ const Cobertura = ({ valor, dado, total }) => (valor == null ? <span style={{ co
 ));
 
 const COL_LACUNAS = [
-  { rotulo: 'Técnica', valor: (t) => t.nome }, { rotulo: 'Categoria', valor: (t) => t.categoria },
+  { rotulo: 'Técnica', valor: (t) => t.nome }, { rotulo: 'Categoria', valor: rotuloCategoria },
   { rotulo: 'Situação', valor: (t) => (t.vezes ? t.dias_sem : 99999) }, { rotulo: 'Alunos no nível', valor: (t) => t.alunos_no_nivel }, { rotulo: 'Nunca viram', valor: (t) => t.alunos_nunca_viram },
 ];
 const COL_TURMAS = [
@@ -215,7 +235,7 @@ export default function DashboardPedagogico({ catalogo, onVerAluno }) {
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(true);
-  const mudar = (campo) => (e) => setF((v) => ({ ...v, [campo]: e.target.value, ...(campo === 'categoria' ? { tecnica_id: '' } : {}) }));
+  const mudar = (campo) => (e) => setF((v) => ({ ...v, [campo]: e.target.value, ...(campo === 'categoria' ? { tecnica_id: '' } : campo === 'parte' ? { tecnica_id: '', categoria: '' } : {}) }));
   const { inicio, fim } = limites(f, ciclo);
 
   useEffect(() => {
@@ -223,13 +243,13 @@ export default function DashboardPedagogico({ catalogo, onVerAluno }) {
     let atual = true; // descarta resposta de filtro antigo
     setCarregando(true); setErro('');
     const params = { arte_marcial_id: arte.id, inicio, fim };
-    ['turma_id', 'aluno_id', 'faixa_id', 'tecnica_id', 'categoria'].forEach((c) => { if (f[c]) params[c] = f[c]; });
+    ['turma_id', 'aluno_id', 'faixa_id', 'tecnica_id', 'parte', 'categoria'].forEach((c) => { if (f[c]) params[c] = f[c]; });
     axios.get('/pedagogico/dashboard', { params })
       .then((r) => { if (atual) setDados(r.data); })
       .catch((e) => { if (atual) setErro(mensagemErro(e, 'Não foi possível carregar o dashboard')); })
       .finally(() => { if (atual) setCarregando(false); });
     return () => { atual = false; };
-  }, [arte.id, inicio, fim, f.turma_id, f.aluno_id, f.faixa_id, f.tecnica_id, f.categoria]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [arte.id, inicio, fim, f.turma_id, f.aluno_id, f.faixa_id, f.tecnica_id, f.parte, f.categoria]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nomeFaixa = (id) => faixas.find((x) => x.id === id);
   const colAlunos = [
@@ -241,6 +261,8 @@ export default function DashboardPedagogico({ catalogo, onVerAluno }) {
       <select value={f[campo]} onChange={mudar(campo)} style={{ ...estiloInput, display: 'block', width: '100%', marginTop: 3 }}>{opcoes}</select>
     </label>
   );
+  const temPartes = tecnicas.some((t) => t.parte);
+  const doFiltro = tecnicas.filter((t) => !f.parte || t.parte === f.parte);
   const i = dados?.indicadores;
   const ativos = Object.keys(VAZIO).some((k) => f[k] !== VAZIO[k]);
 
@@ -254,8 +276,9 @@ export default function DashboardPedagogico({ catalogo, onVerAluno }) {
           {seletor('Turma', 'turma_id', <><option value="">Todas</option>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}{t.ativa || t.tipo !== 'regular' ? '' : ' (inativa)'}</option>)}</>)}
           {seletor('Aluno', 'aluno_id', <><option value="">Todos</option>{alunos.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}</>)}
           {seletor('Faixa', 'faixa_id', <><option value="">Todas</option>{faixas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</>)}
-          {seletor('Categoria', 'categoria', <><option value="">Todas</option>{porCategoria(tecnicas).map(([c]) => <option key={c} value={c}>{c}</option>)}</>)}
-          {seletor('Técnica', 'tecnica_id', <><option value="">Todas</option>{porCategoria(tecnicas.filter((t) => !f.categoria || t.categoria === f.categoria)).map(([c, ts]) => <optgroup key={c} label={c}>{ts.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</optgroup>)}</>)}
+          {temPartes && seletor('Parte', 'parte', <><option value="">Todas</option>{PARTES.map((p) => <option key={p} value={p}>{p}</option>)}</>)}
+          {seletor('Categoria', 'categoria', <><option value="">Todas</option>{porCategoria(doFiltro).map(([c, ts]) => <option key={c} value={ts[0].categoria}>{c}</option>)}</>)}
+          {seletor('Técnica', 'tecnica_id', <><option value="">Todas</option>{porCategoria(doFiltro.filter((t) => !f.categoria || t.categoria === f.categoria)).map(([c, ts]) => <optgroup key={c} label={c}>{ts.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</optgroup>)}</>)}
         </div>
         {f.periodo === 'livre' && (
           <div style={{ display: 'flex', gap: 10, marginTop: 10, flexWrap: 'wrap' }}>
@@ -285,14 +308,15 @@ export default function DashboardPedagogico({ catalogo, onVerAluno }) {
             <Indicador titulo="Alunos" valor={i.alunos} detalhe="matriculados neste recorte" />
           </div>
           <Alertas alertas={dados.alertas} />
+          {dados.partes.length > 0 && <Partes partes={dados.partes} />}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', columnGap: 16, alignItems: 'start' }}>
             <BarrasCategorias categorias={dados.categorias} />
             <div style={{ minWidth: 0 }}><BarrasMeses meses={dados.meses} />{tecnicas.some((t) => t.faixas.length) && <Niveis niveis={dados.niveis} />}</div>
           </div>
-          <MapaCalor dados={dados} onTecnica={(id) => setF((v) => ({ ...v, tecnica_id: id, categoria: '' }))} />
+          <MapaCalor dados={dados} onTecnica={(id) => setF((v) => ({ ...v, tecnica_id: id, parte: '', categoria: '' }))} />
           <Cartao titulo="Técnicas para retomar" nota="Do programa da faixa atual dos alunos: nunca dadas no período ou sem aparecer há 45 dias ou mais. As que atingem mais alunos vêm primeiro.">
             <Tabela colunas={COL_LACUNAS} linhas={dados.lacunas} vazio="Nenhuma técnica pendente neste recorte."
-              celulas={(t) => [t.nome, t.categoria, t.vezes ? `${t.vezes}×, há ${t.dias_sem} dias` : <strong>Nunca dada</strong>, t.alunos_no_nivel, t.alunos_nunca_viram]} />
+              celulas={(t) => [t.nome, rotuloCategoria(t), t.vezes ? `${t.vezes}×, há ${t.dias_sem} dias` : <strong>Nunca dada</strong>, t.alunos_no_nivel, t.alunos_nunca_viram]} />
           </Cartao>
           <Cartao titulo="Turmas" nota="Programa já dado: das técnicas das faixas matriculadas na turma, quantas já apareceram nas aulas dela.">
             <Tabela colunas={COL_TURMAS} linhas={dados.turmas} inicial={{ coluna: 'Programa já dado' }} vazio="Nenhuma turma neste recorte."

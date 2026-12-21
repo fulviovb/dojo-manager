@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import axios from 'axios';
 import { AmostraFaixa } from '../../utils/faixaCores';
 import {
-  btnClaro, btnLink, cardEstilo, estiloInput, formatarData, mensagemErro, porCategoria, semAcento,
+  btnClaro, btnLink, cardEstilo, estiloInput, formatarData, mensagemErro, porCategoria, rotuloCategoria, semAcento, PARTES,
   corCalor, LegendaCalor, FaixasDaTecnica, ModalBloco, ModalTecnica,
 } from './comum';
 
@@ -40,6 +40,7 @@ export default function TecnicasAula({ aulaId, semCartao }) {
   const [dados, setDados] = useState(null);
   const [marcadas, setMarcadas] = useState([]);
   const [busca, setBusca] = useState('');
+  const [parte, setParte] = useState('');
   const [campo, setCampo] = useState('vezes_turma');
   const [abertos, setAbertos] = useState(() => Object.fromEntries(GRUPOS.map((g) => [g.id, g.aberto])));
   const [pendentes, setPendentes] = useState(0);
@@ -78,9 +79,26 @@ export default function TecnicasAula({ aulaId, semCartao }) {
 
   const maximo = Math.max(0, ...tecnicas.map((t) => t[campo]));
   const filtro = semAcento(busca.trim());
-  const visiveis = filtro ? tecnicas.filter((t) => semAcento(`${t.nome} ${t.categoria}`).includes(filtro)) : tecnicas;
+  const visiveis = tecnicas.filter((t) => (!parte || t.parte === parte) && (!filtro || semAcento(`${t.nome} ${rotuloCategoria(t)}`).includes(filtro)));
+  const temPartes = tecnicas.some((t) => t.parte);
   const naTurma = new Set(dados.faixas_turma.map((f) => f.id));
   const blocosOrdenados = [...blocos].sort((a, b) => (naTurma.has(b.faixa_id) ? 1 : 0) - (naTurma.has(a.faixa_id) ? 1 : 0) || a.ordem - b.ordem);
+  // Karatê: uma linha por programa de faixa, com as três partes lado a lado.
+  const programas = temPartes ? faixas.map((f) => ({
+    faixa: f, blocos: blocosOrdenados.filter((b) => b.faixa_id === f.id),
+    itens: ['KATA', 'KUMITE'].flatMap((p) => tecnicas.filter((t) => t.parte === p && t.faixas.includes(f.id))),
+  })).filter((p) => p.blocos.length).sort((a, b) => (naTurma.has(b.faixa.id) ? 1 : 0) - (naTurma.has(a.faixa.id) ? 1 : 0)) : [];
+  const blocosSoltos = temPartes ? blocosOrdenados.filter((b) => !b.faixa_id) : blocosOrdenados;
+  const botaoBloco = (b) => {
+    const completo = b.tecnica_ids.length > 0 && b.tecnica_ids.every((id) => marcadas.includes(id));
+    const faixa = faixas.find((f) => f.id === b.faixa_id);
+    return (
+      <button key={b.id} onClick={() => incluirBloco(b)} title={b.descricao || ''}
+        style={{ ...btnClaro, display: 'inline-flex', alignItems: 'center', gap: 6, background: completo ? '#e8f5e9' : '#fff', fontWeight: naTurma.has(b.faixa_id) ? 700 : 400 }}>
+        {completo ? '✓' : '+'} {faixa && <AmostraFaixa faixa={faixa} />} {b.nome} ({b.tecnica_ids.length})
+      </button>
+    );
+  };
   const selecionadas = tecnicas.filter((t) => marcadas.includes(t.id));
 
   return (
@@ -107,18 +125,22 @@ export default function TecnicasAula({ aulaId, semCartao }) {
         </div>
       )}
 
-      <div style={{ margin: '14px 0 6px', fontSize: 13, fontWeight: 700 }}>Incluir um bloco inteiro</div>
+      <div style={{ margin: '14px 0 6px', fontSize: 13, fontWeight: 700 }}>{temPartes ? 'Programa de cada faixa: KIHON, KATA e KUMITE' : 'Incluir um bloco inteiro'}</div>
+      {programas.map((p) => (
+        <div key={p.faixa.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '6px 0', borderTop: '1px solid #f0f0f0' }}>
+          {p.blocos.map(botaoBloco)}
+          {p.itens.map((t) => {
+            const marcada = marcadas.includes(t.id);
+            return (
+              <button key={t.id} onClick={() => alternar(t.id)} aria-pressed={marcada} style={{ ...btnClaro, background: marcada ? '#e8f5e9' : '#fff' }}>
+                {marcada ? '✓' : '+'} <strong style={{ fontSize: 11 }}>{t.parte}</strong> {t.nome}
+              </button>
+            );
+          })}
+        </div>
+      ))}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-        {blocosOrdenados.map((b) => {
-          const completo = b.tecnica_ids.length > 0 && b.tecnica_ids.every((id) => marcadas.includes(id));
-          const faixa = faixas.find((f) => f.id === b.faixa_id);
-          return (
-            <button key={b.id} onClick={() => incluirBloco(b)} title={b.descricao || ''}
-              style={{ ...btnClaro, display: 'inline-flex', alignItems: 'center', gap: 6, background: completo ? '#e8f5e9' : '#fff', fontWeight: naTurma.has(b.faixa_id) ? 700 : 400 }}>
-              {completo ? '✓' : '+'} {faixa && <AmostraFaixa faixa={faixa} />} {b.nome} ({b.tecnica_ids.length})
-            </button>
-          );
-        })}
+        {blocosSoltos.map(botaoBloco)}
         <button onClick={() => setModal('bloco')} style={{ ...btnLink, padding: '7px 8px' }}>
           {selecionadas.length ? 'Salvar a seleção como bloco' : 'Criar bloco'}
         </button>
@@ -138,6 +160,14 @@ export default function TecnicasAula({ aulaId, semCartao }) {
         <LegendaCalor maximo={maximo} />
         <button onClick={() => setModal('tecnica')} style={{ ...btnClaro, marginLeft: 'auto' }}>+ Nova técnica</button>
       </div>
+      {temPartes && (
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+          {['', ...PARTES].map((p) => (
+            <button key={p || 'todas'} onClick={() => setParte(p)} aria-pressed={parte === p}
+              style={{ ...btnClaro, ...(parte === p ? { background: '#1e2a38', color: '#fff', borderColor: '#1e2a38' } : {}) }}>{p || 'Tudo'}</button>
+          ))}
+        </div>
+      )}
       <div style={{ fontSize: 12, color: '#666', marginBottom: 6 }}>Contagem desde {formatarData(dados.ciclo.inicio)}.</div>
 
       {GRUPOS.map((g) => {
@@ -170,7 +200,7 @@ export default function TecnicasAula({ aulaId, semCartao }) {
       )}
 
       {modal === 'tecnica' && (
-        <ModalTecnica arteId={dados.arte.id} faixas={faixas} categorias={[...new Set(tecnicas.map((t) => t.categoria))]}
+        <ModalTecnica arteId={dados.arte.id} faixas={faixas} tecnicas={tecnicas}
           onFechar={() => setModal(null)}
           onSalvo={async (t) => { setModal(null); await fila.current; await carregar(); alterar([t.id], []); }} />
       )}
