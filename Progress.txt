@@ -2032,3 +2032,4 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
 - [x] (21/12) Karatê dividido em KIHON (48), KATA (29) e KUMITE (6): programa de cada faixa em uma linha na chamada, filtro por parte, equilíbrio entre as partes no dashboard. Script 2026-12-tecnica-parte.js.
 - [x] (21/12) Todos os 26 katas do Shotokan + Kitei cadastrados (21 novos, na faixa Preta). Script 2026-12-katas-shotokan.js.
 - [x] (21/12) Kata dos faixas marrons (1, 2 e 3) passa a ser Bassai Dai; Tekki Shodan fica só com a Roxa. Script 2026-12-kata-marrom-bassai-dai.js. Na chamada, a linha "Roxa e Marrom" mostra os dois katas com a faixa de cada um.
+- [x] (21/12) KUMITE: incluídos Jyu Ippon Kumite, Shiai Kumite e Ko-go Kumite (na faixa Preta, a confirmar). Script 2026-12-kumites-extras.js.

@@ -127,6 +127,8 @@ const KATAS_SHOTOKAN = [
 ];
 const KATAS = [...KATAS_SHOTOKAN, 'Kitei'];
 const FAIXA_KATAS_SUPERIORES = 'Preta';
+// Kumites pedidos pelo professor, fora dos PDFs: mesma regra de faixa dos katas.
+const KUMITES_EXTRAS = ['Jyu Ippon Kumite', 'Shiai Kumite', 'Ko-go Kumite'];
 
 // Jiu-Jitsu: currículo da equipe — 12 semanas, para todos os alunos
 // independente de graduação (por isso sem faixa). "Quedas" e "Defesa
@@ -161,6 +163,7 @@ function curriculoKarate() {
     return { nome: `KIHON Faixa ${p.nome}`, descricao: `Programa ${p.programa}`, faixa: p.faixas[0], itens: p.kihon.map((k) => k[1]), ordem: i + 1 };
   });
   KATAS.filter((k) => !tecnicas.has(k)).forEach((k) => add('kata', k, [FAIXA_KATAS_SUPERIORES]));
+  KUMITES_EXTRAS.forEach((k) => add('kumite', k, [FAIXA_KATAS_SUPERIORES]));
   return { tecnicas: [...tecnicas.values()].map((t, i) => ({ ...t, ordem: i + 1 })), blocos };
 }
 
@@ -175,4 +178,4 @@ function curriculoJiu() {
   return { tecnicas: tecnicas.map((t, i) => ({ ...t, ordem: i + 1 })), blocos };
 }
 
-module.exports = { curriculoKarate, curriculoJiu, KATAS, FAIXA_KATAS_SUPERIORES };
+module.exports = { curriculoKarate, curriculoJiu, KATAS, KUMITES_EXTRAS, FAIXA_KATAS_SUPERIORES };
