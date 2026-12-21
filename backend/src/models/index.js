@@ -1,4 +1,10 @@
 const Escola = require('./Escola');
+const Tecnica = require('./Tecnica');
+const TecnicaFaixa = require('./TecnicaFaixa');
+const BlocoTecnica = require('./BlocoTecnica');
+const BlocoTecnicaItem = require('./BlocoTecnicaItem');
+const AulaTecnica = require('./AulaTecnica');
+const CicloPedagogico = require('./CicloPedagogico');
 const Usuario = require('./Usuario');
 const ArteMarcial = require('./ArteMarcial');
 const Faixa = require('./Faixa');
@@ -306,6 +312,20 @@ ExameParticipante.hasOne(ExamePedidoFaixa, { foreignKey: 'exame_participante_id'
 ExamePedidoFaixa.belongsTo(Faixa, { foreignKey: 'faixa_id', constraints: false });
 ExameHistorico.belongsTo(Usuario, { foreignKey: 'usuario_id', as: 'Usuario', constraints: false });
 
+// Módulo Pedagógico (conteúdo técnico das aulas). Apagar a aula leva só a
+// lista de técnicas dela (como já leva as Chamadas); técnica usada em aula
+// não pode ser apagada (RESTRICT) — o controller desativa.
+Tecnica.belongsTo(ArteMarcial, { foreignKey: 'arte_marcial_id', onDelete: 'RESTRICT' });
+TecnicaFaixa.belongsTo(Tecnica, { foreignKey: 'tecnica_id', onDelete: 'CASCADE' });
+TecnicaFaixa.belongsTo(Faixa, { foreignKey: 'faixa_id', onDelete: 'CASCADE' });
+BlocoTecnica.belongsTo(ArteMarcial, { foreignKey: 'arte_marcial_id', onDelete: 'RESTRICT' });
+BlocoTecnica.belongsTo(Faixa, { foreignKey: 'faixa_id', onDelete: 'SET NULL' });
+BlocoTecnicaItem.belongsTo(BlocoTecnica, { foreignKey: 'bloco_id', onDelete: 'CASCADE' });
+BlocoTecnicaItem.belongsTo(Tecnica, { foreignKey: 'tecnica_id', onDelete: 'CASCADE' });
+AulaTecnica.belongsTo(Aula, { foreignKey: 'aula_id', onDelete: 'CASCADE' });
+AulaTecnica.belongsTo(Tecnica, { foreignKey: 'tecnica_id', onDelete: 'RESTRICT' });
+CicloPedagogico.belongsTo(ArteMarcial, { foreignKey: 'arte_marcial_id', onDelete: 'CASCADE' });
+
 module.exports = {
   Escola, Usuario, ArteMarcial, Faixa, CriterioGraduacao,
   GraduacaoAluno, Ocorrencia,
@@ -320,4 +340,5 @@ module.exports = {
   ObjetivoIncentivo, CompeticaoPrevistaIncentivo, LocalTreinoIncentivo, LocalTreino,
   FichaEvolucaoInfantil, IndicacaoExame,
   ExamePagamento, ExamePedidoFaixa, ExameHistorico,
+  Tecnica, TecnicaFaixa, BlocoTecnica, BlocoTecnicaItem, AulaTecnica, CicloPedagogico,
 };

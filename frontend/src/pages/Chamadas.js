@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import Avatar from '../components/Avatar';
+import TecnicasAula from '../components/pedagogico/TecnicasAula';
 
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -63,12 +64,13 @@ function ListaAulas({ aulas, turmas, busca, setBusca, onAbrir, onExcluir, onNova
               <th style={thEstilo}>Dia</th>
               <th style={thEstilo}>Turma</th>
               <th style={thEstilo}>Frequência</th>
+              <th style={thEstilo}>Técnicas</th>
               <th style={thEstilo}></th>
             </tr>
           </thead>
           <tbody>
             {slice.length === 0 && (
-              <tr><td colSpan={5} style={{ padding: 32, textAlign: 'center', color: '#aaa' }}>Nenhuma aula encontrada.</td></tr>
+              <tr><td colSpan={6} style={{ padding: 32, textAlign: 'center', color: '#aaa' }}>Nenhuma aula encontrada.</td></tr>
             )}
             {slice.map(a => (
               <tr key={a.id} style={{ borderTop: '1px solid #f0f0f0' }}>
@@ -80,6 +82,7 @@ function ListaAulas({ aulas, turmas, busca, setBusca, onAbrir, onExcluir, onNova
                   <span style={{ color: '#c62828' }}>{a.ausentes} ausentes</span>
                   {a.status === 'aberta' && <span style={{ marginLeft: 8, background: '#fff3e0', color: '#ef6c00', fontSize: 11, padding: '2px 8px', borderRadius: 10, fontWeight: 700 }}>ABERTA</span>}
                 </td>
+                <td style={{ padding: '10px 16px', fontSize: 13, color: a.tecnicas ? '#222' : '#767676' }}>{a.tecnicas ? `🥋 ${a.tecnicas}` : 'não informadas'}</td>
                 <td style={{ padding: '10px 16px' }}>
                   <div style={{ display: 'flex', gap: 6 }}>
                     <button onClick={() => onAbrir(a.id)} style={btnAzul} title="Ver / registrar frequência">Ver</button>
@@ -271,6 +274,8 @@ function DetalheAula({ aulaId, onVoltar, onFechada, onVerAluno }) {
         </div>
       </div>
 
+      <TecnicasAula aulaId={aulaId} />
+
       <div style={{ ...cardEstilo, padding: 16, marginTop: 16 }}>
         <strong style={{ fontSize: 14 }}>🔍 Adicionar aluno de outra turma</strong>
         <div style={{ fontSize: 12, color: '#888', margin: '4px 0 10px' }}>
@@ -411,6 +416,7 @@ function ListaTreinosExtras({ onVerAluno }) {
   const [artes, setArtes] = useState([]);
   const [turmas, setTurmas] = useState([]);
   const [alunosEscola, setAlunosEscola] = useState([]);
+  const [tecnicasDe, setTecnicasDe] = useState(null); // treino com a lista de técnicas aberta
   const [modalTreino, setModalTreino] = useState(null); // null = fechado, {} = novo, objeto = editar
   const [carregando, setCarregando] = useState(true);
 
@@ -475,6 +481,7 @@ function ListaTreinosExtras({ onVerAluno }) {
                 </td>
                 <td style={{ padding: '10px 16px' }}>
                   <div style={{ display: 'flex', gap: 6 }}>
+                    <button onClick={() => setTecnicasDe(t)} style={btnAzul}>🥋 Técnicas</button>
                     <button onClick={() => setModalTreino(t)} style={btnAzul}>✎ Editar</button>
                     <button onClick={() => excluir(t)} style={btnPerigo}>✕</button>
                   </div>
@@ -484,6 +491,12 @@ function ListaTreinosExtras({ onVerAluno }) {
           </tbody>
         </table>
       </div>
+
+      {tecnicasDe && (
+        <Modal titulo={`Treino extra de ${tecnicasDe.data.split('-').reverse().join('/')}`} onFechar={() => setTecnicasDe(null)} largura={960}>
+          <TecnicasAula aulaId={tecnicasDe.id} semCartao />
+        </Modal>
+      )}
 
       {modalTreino && (
         <ModalTreinoExtra

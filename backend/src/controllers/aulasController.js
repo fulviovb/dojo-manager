@@ -1,5 +1,5 @@
 const { Op } = require('sequelize');
-const { Aula, HorarioTurma, Turma, Sala, Chamada, MatriculaAluno } = require('../models');
+const { Aula, HorarioTurma, Turma, Sala, Chamada, MatriculaAluno, AulaTecnica } = require('../models');
 const { ehDonoDaTurma } = require('../middleware/autorizacao');
 const { dataLocalISO } = require('../utils/data');
 
@@ -86,6 +86,13 @@ const listar = async (req, res) => {
       totalMatriculadosPorTurma[m.turma_id] = (totalMatriculadosPorTurma[m.turma_id] || 0) + 1;
     }
 
+    // Quantas técnicas foram registradas em cada aula (módulo Pedagógico).
+    const totalTecnicas = {};
+    if (aulas.length) {
+      const registros = await AulaTecnica.findAll({ where: { aula_id: aulas.map((a) => a.id) }, attributes: ['aula_id'], raw: true });
+      registros.forEach((r) => { totalTecnicas[r.aula_id] = (totalTecnicas[r.aula_id] || 0) + 1; });
+    }
+
     const resultado = aulas.map((a) => {
       const json = a.toJSON();
       const presentes = json.Chamadas?.length || 0;
@@ -95,6 +102,7 @@ const listar = async (req, res) => {
         ...json,
         presentes,
         ausentes: Math.max(totalMatriculados - presentes, 0),
+        tecnicas: totalTecnicas[a.id] || 0,
       };
     });
 

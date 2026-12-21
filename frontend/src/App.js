@@ -23,6 +23,7 @@ import ReciboExamePage from './pages/ReciboExamePage';
 import ExameListasPage from './pages/ExameListasPage';
 import IncentivoEsporte from './pages/IncentivoEsporte';
 import ParticipanteIncentivoDetalhe from './pages/ParticipanteIncentivoDetalhe';
+import Pedagogico from './pages/Pedagogico';
 import EvolucaoInfantil from './pages/EvolucaoInfantil';
 import FichaEvolucaoPage from './pages/FichaEvolucaoPage';
 import PrestacaoContasPage from './pages/PrestacaoContasPage';
@@ -56,6 +57,7 @@ const MENU = [
   { id: 'alunos', label: 'Alunos', icon: '👥' },
   { id: 'turmas', label: 'Turmas', icon: '🥋' },
   { id: 'chamadas', label: 'Chamadas', icon: '✅' },
+  { id: 'pedagogico', label: 'Pedagógico', icon: '🎯' },
   { id: 'financeiro', label: 'Financeiro', icon: '💰' },
   { id: 'exames', label: 'Exames', icon: '🎖️' },
   { id: 'evolucao-infantil', label: 'Evolução Infantil', icon: '🧒' },
@@ -65,7 +67,7 @@ const MENU = [
   { id: 'configuracoes', label: 'Configurações', icon: '⚙️' },
 ];
 
-const PAGINAS = { dashboard: Dashboard, alunos: Alunos, turmas: Turmas, chamadas: Chamadas, financeiro: Financeiro, exames: Exames, 'evolucao-infantil': EvolucaoInfantil, conquistas: Conquistas, 'incentivo-esporte': IncentivoEsporte, relatorios: Relatorios, configuracoes: Configuracoes };
+const PAGINAS = { dashboard: Dashboard, alunos: Alunos, turmas: Turmas, chamadas: Chamadas, pedagogico: Pedagogico, financeiro: Financeiro, exames: Exames, 'evolucao-infantil': EvolucaoInfantil, conquistas: Conquistas, 'incentivo-esporte': IncentivoEsporte, relatorios: Relatorios, configuracoes: Configuracoes };
 
 export default function App() {
   const checkinMatch = window.location.pathname.match(/^\/checkin\/([^/]+)/);

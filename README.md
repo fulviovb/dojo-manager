@@ -643,6 +643,23 @@ excluí-lo — **Roteiro Padrão nunca pode ser excluído** direto, precisa ser
 desmarcado primeiro. Ver "Módulo de Exame de Faixa" acima pras regras
 completas.
 
+### Pedagógico (conteúdo técnico das aulas)
+
+- **Na chamada** (e em Treinos Extras): card "Técnicas da aula". Lista primeiro
+  as técnicas do nível da turma (faixas dos matriculados + presentes na data),
+  depois revisão e avançadas — nada é bloqueado. Cor = quantas vezes foi dada
+  (nesta turma ou em todas). Bloco inclui tudo de uma vez; remove-se item a item.
+- **Menu Pedagógico**: uma aba por modalidade, com dashboard (filtros período,
+  turma, aluno, faixa, categoria, técnica) e cadastro de técnicas e blocos.
+- Tabelas: `tecnicas`, `tecnicas_faixas` (faixa de QUEM TREINA; sem faixa =
+  todas), `blocos_tecnicas` + `_itens` (só atalho; a aula guarda técnicas),
+  `aulas_tecnicas`, `ciclos_pedagogicos` (zeragem manual).
+- Contagem: ano corrente, ou desde a última zeragem no ano. Zerar não apaga nada.
+- Técnica já dada em aula nunca é apagada, só desativada.
+- Cálculos em `utils/analisePedagogica.js` (puro, sem banco); rotas em
+  `/api/pedagogico`. Carga inicial: `src/scripts/2026-12-pedagogico.js`
+  (currículo em `constants/curriculoTecnico.js`; pula modalidade já carregada).
+
 ### Evolução Infantil
 
 Acompanhamento pedagógico das turmas de educação infantil com as 19

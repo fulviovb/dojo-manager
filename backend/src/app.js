@@ -51,6 +51,9 @@ app.use('/api/ocorrencias', require('./routes/ocorrencias'));
 // Conquistas (histórico de resultados em competições)
 app.use('/api/conquistas', require('./routes/conquistas'));
 
+// Pedagógico (técnicas dadas nas aulas, blocos e dashboard de vieses/lacunas)
+app.use('/api/pedagogico', require('./routes/pedagogico'));
+
 // Evolução Infantil (Fichas de Evolução do Aluno — Karatê Infantil)
 app.use('/api/evolucao-infantil', require('./routes/evolucaoInfantil'));
 

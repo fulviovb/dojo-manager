@@ -2021,3 +2021,11 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
 - [x] Tela: marca "⚑ CPF não achado" no gasto (clique = analisado, desliga); aviso na ficha com "ver quais"; filtro "CPF a revisar"; na lista, "⚑ N com CPF a revisar" nas pendências.
 - [x] Script `src/scripts/2026-12-despesa-bolsa-revisar-cpf.js` (cria a coluna e confere os comprovantes existentes; `--reconferir` confere tudo de novo, sobrescrevendo as marcas desligadas à mão). Rodado: 170 comprovantes, 62 marcados (cupons/bilhetes sem CPF, recibos ACC da Isabele com CPF de outro titular, 1 cupom com CPF mal lido pelo OCR).
 - Motivação: recibos da ACC (karatê) da Isabele saíram com o CPF do titular do "Plano Família", não o dela.
+
+## 2026-12-21 — Módulo Pedagógico (técnicas dadas nas aulas)
+- [x] Currículo dos PDFs carregado: Karatê 62 técnicas e 8 blocos KIHON; Jiu-Jitsu 35 tópicos e 12 blocos (semanas).
+- [x] Chamada e Treino Extra: card "Técnicas da aula" (prioridade pela faixa da turma, mapa de calor, blocos, nova técnica/bloco, salva a cada toque). Lista de aulas mostra quantas técnicas cada uma tem.
+- [x] Menu Pedagógico: abas Karatê / Jiu-Jitsu; dashboard com indicadores, alertas de vieses e lacunas, categorias × programa, aulas por mês, nível do conteúdo, mapa de calor (mês/turma), técnicas para retomar, turmas e alunos.
+- [x] Contagem zera em 01/01 ou manualmente (com desfazer), sem apagar registros.
+- [x] Testado em cópia isolada do banco (API + telas em navegador headless, desktop e celular); cópia removida.
+- Pendente: sem programa cadastrado para Marrom 3 e Preta (não há PDF).
