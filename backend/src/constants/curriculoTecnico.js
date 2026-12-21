@@ -110,7 +110,9 @@ const PROGRAMAS_KARATE = [
       ['combo', `Kizami Geri + Ushiro Geri - ${ZK}`],
       ['combo', `Mae Geri + Ushiro Geri - ${ZK}`],
       ['combo', `Mae Geri + Yoko Geri + Ushiro Geri (mesma perna) - ${ZK}`]],
-    kata: 'Tekki Shodan', kumite: 'Kihon Ippon Kumite (Jodan, Chudan, Mae, Yoko, Mawashi e Ushiro Geri)',
+    // O PDF traz Tekki Shodan para todo o programa; o professor definiu Bassai
+    // Dai para os marrons (21/12/2026).
+    katas: [['Tekki Shodan', ['Roxa']], ['Bassai Dai', ['Marrom', 'Marrom 2', 'Marrom 3']]], kumite: 'Kihon Ippon Kumite (Jodan, Chudan, Mae, Yoko, Mawashi e Ushiro Geri)',
   },
 ];
 
@@ -154,7 +156,7 @@ function curriculoKarate() {
   };
   const blocos = PROGRAMAS_KARATE.map((p, i) => {
     p.kihon.forEach(([cat, nome]) => add(cat, nome, p.faixas));
-    add('kata', p.kata, p.faixas);
+    (p.katas || [[p.kata, p.faixas]]).forEach(([nome, faixas]) => add('kata', nome, faixas));
     add('kumite', p.kumite, p.faixas);
     return { nome: `KIHON Faixa ${p.nome}`, descricao: `Programa ${p.programa}`, faixa: p.faixas[0], itens: p.kihon.map((k) => k[1]), ordem: i + 1 };
   });

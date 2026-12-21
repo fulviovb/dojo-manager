@@ -82,19 +82,34 @@ export default function TecnicasAula({ aulaId, semCartao }) {
   const visiveis = tecnicas.filter((t) => (!parte || t.parte === parte) && (!filtro || semAcento(`${t.nome} ${rotuloCategoria(t)}`).includes(filtro)));
   const temPartes = tecnicas.some((t) => t.parte);
   const naTurma = new Set(dados.faixas_turma.map((f) => f.id));
-  const blocosOrdenados = [...blocos].sort((a, b) => (naTurma.has(b.faixa_id) ? 1 : 0) - (naTurma.has(a.faixa_id) ? 1 : 0) || a.ordem - b.ordem);
+  // Um bloco pode servir a mais de uma faixa (KIHON Roxa e Marrom): faixa sem
+  // bloco próprio acompanha o bloco da faixa logo abaixo, se treina o KIHON dele.
+  const comBloco = new Set(blocos.map((b) => b.faixa_id).filter(Boolean));
+  const grupoDe = (faixaId) => {
+    const i = faixas.findIndex((f) => f.id === faixaId);
+    if (i < 0) return [];
+    const kihon = tecnicas.filter((t) => blocos.some((b) => b.faixa_id === faixaId && b.tecnica_ids.includes(t.id)));
+    const grupo = [faixas[i]];
+    for (const f of faixas.slice(i + 1)) {
+      if (comBloco.has(f.id) || !kihon.some((t) => t.faixas.includes(f.id))) break;
+      grupo.push(f);
+    }
+    return grupo;
+  };
+  const grupoNaTurma = (faixaId) => grupoDe(faixaId).some((f) => naTurma.has(f.id));
+  const blocosOrdenados = [...blocos].sort((a, b) => (grupoNaTurma(b.faixa_id) ? 1 : 0) - (grupoNaTurma(a.faixa_id) ? 1 : 0) || a.ordem - b.ordem);
   // Karatê: uma linha por programa de faixa, com as três partes lado a lado.
   const programas = temPartes ? faixas.map((f) => ({
-    faixa: f, blocos: blocosOrdenados.filter((b) => b.faixa_id === f.id),
-    itens: ['KATA', 'KUMITE'].flatMap((p) => tecnicas.filter((t) => t.parte === p && t.faixas.includes(f.id))),
-  })).filter((p) => p.blocos.length).sort((a, b) => (naTurma.has(b.faixa.id) ? 1 : 0) - (naTurma.has(a.faixa.id) ? 1 : 0)) : [];
+    faixa: f, grupo: grupoDe(f.id), blocos: blocosOrdenados.filter((b) => b.faixa_id === f.id),
+    itens: ['KATA', 'KUMITE'].flatMap((p) => tecnicas.filter((t) => t.parte === p && grupoDe(f.id).some((g) => t.faixas.includes(g.id)))),
+  })).filter((p) => p.blocos.length).sort((a, b) => (grupoNaTurma(b.faixa.id) ? 1 : 0) - (grupoNaTurma(a.faixa.id) ? 1 : 0)) : [];
   const blocosSoltos = temPartes ? blocosOrdenados.filter((b) => !b.faixa_id) : blocosOrdenados;
   const botaoBloco = (b) => {
     const completo = b.tecnica_ids.length > 0 && b.tecnica_ids.every((id) => marcadas.includes(id));
     const faixa = faixas.find((f) => f.id === b.faixa_id);
     return (
       <button key={b.id} onClick={() => incluirBloco(b)} title={b.descricao || ''}
-        style={{ ...btnClaro, display: 'inline-flex', alignItems: 'center', gap: 6, background: completo ? '#e8f5e9' : '#fff', fontWeight: naTurma.has(b.faixa_id) ? 700 : 400 }}>
+        style={{ ...btnClaro, display: 'inline-flex', alignItems: 'center', gap: 6, background: completo ? '#e8f5e9' : '#fff', fontWeight: grupoNaTurma(b.faixa_id) ? 700 : 400 }}>
         {completo ? '✓' : '+'} {faixa && <AmostraFaixa faixa={faixa} />} {b.nome} ({b.tecnica_ids.length})
       </button>
     );
@@ -134,6 +149,7 @@ export default function TecnicasAula({ aulaId, semCartao }) {
             return (
               <button key={t.id} onClick={() => alternar(t.id)} aria-pressed={marcada} style={{ ...btnClaro, background: marcada ? '#e8f5e9' : '#fff' }}>
                 {marcada ? '✓' : '+'} <strong style={{ fontSize: 11 }}>{t.parte}</strong> {t.nome}
+                {!p.grupo.every((g) => t.faixas.includes(g.id)) && <span style={{ marginLeft: 6 }}><FaixasDaTecnica ids={t.faixas} faixas={faixas} /></span>}
               </button>
             );
           })}
