@@ -2138,3 +2138,10 @@ Requisitos: gestao-financeira/escola-lote-e-repasse.md (29/12/2026).
     - Gera as faturas pendentes antes de responder; desfeitos somem da resposta; erro nunca devolve lista parcial
     - Aluno só como iniciais ("A. S."): nunca nome completo, CPF, contato ou foto
     - Testes: unitário das iniciais + e2e em banco descartável 23/23 (soma do valor_proprio do mês = ganho líquido do painel)
+
+## 2026-12-29 — Emitir recibo FTPK/Nataraja pelo sistema
+- [x] Abas Recibos FTPK / Nataraja: botão "+ Novo recibo" — aluno em caixa de seleção (ativos/inativos, marca quem está sem CPF), modelos de texto dos recibos anteriores, valor (reais inteiros), data de emissão, cidade; prévia antes de enviar
+- [x] Sistema numera sozinho (FTPK 0.00XX sequencial; Nataraja N/AAAA por ano), pega nome e CPF do cadastro, escreve valor por extenso e a emissão ("Curitiba, 29 de Dezembro de 2.026."), envia ao satélite como PENDENTE e sincroniza; mostra a mensagem pronta para avisar o tesoureiro
+- [x] "Retirar" para recibo pendente enviado por engano (validado nunca sai)
+- [x] Rotas: GET /recibos-online/novo, POST /recibos-online/emitir (simular: prévia), DELETE /recibos-online?numero= — só admin
+- [x] Testado contra cópia descartável do satélite + banco descartável: 14/14

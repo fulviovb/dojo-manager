@@ -2,11 +2,13 @@ import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { useOrdenacao, CabecalhoOrdenavel } from '../components/TabelaOrdenavel';
 import { estiloInput, btnCinza, btnAzul, cardEstilo, thEstilo } from './IncentivoEsporte';
+import NovoReciboOnline from './NovoReciboOnline';
 
 // Abas "Recibos FTPK" e "Recibos Nataraja" (Incentivo ao Esporte): acompanham
 // os recibos que o tesoureiro valida no satélite recibos-online de cada
-// entidade (prop `emissor`). Só leitura — validar, recusar e assinar é
-// exclusivo dele, logado lá.
+// entidade (prop `emissor`). Daqui se emite um recibo novo (fica pendente) e
+// se retira um pendente enviado por engano — validar, recusar e assinar é
+// exclusivo do tesoureiro, logado lá.
 
 const STATUS = {
   pendente: { label: 'Pendente', cor: '#ef6c00', bg: '#fff3e0' },
@@ -57,6 +59,8 @@ export default function RecibosFtpk({ emissor = 'ftpk' }) {
   const [sincronizando, setSincronizando] = useState(false);
   const [resultado, setResultado] = useState(null); // resumo da última sincronização
   const [erroSync, setErroSync] = useState('');
+  const [novo, setNovo] = useState(false);
+  const [retirando, setRetirando] = useState(null); // nº aguardando a 2ª confirmação
 
   // Lista a CÓPIA LOCAL (não depende do satélite estar no ar).
   const carregar = useCallback(() => {
@@ -77,6 +81,13 @@ export default function RecibosFtpk({ emissor = 'ftpk' }) {
     } catch (ex) {
       setErroSync(ex.response?.data?.erro || 'Não foi possível sincronizar.');
     } finally { setSincronizando(false); }
+  };
+
+  const retirar = async (numero) => {
+    if (retirando !== numero) { setRetirando(numero); return; }
+    setRetirando(null); setErroSync('');
+    try { await axios.delete('/recibos-online', { params: { emissor, numero } }); await carregar(); }
+    catch (ex) { setErroSync(ex.response?.data?.erro || 'Não foi possível retirar o recibo.'); }
   };
 
   // Lista visível + ordenação antes dos returns de erro/carregando (regra dos hooks).
@@ -128,8 +139,9 @@ export default function RecibosFtpk({ emissor = 'ftpk' }) {
         <span style={{ fontSize: 12, color: '#888' }}>
           {dados.ultima_sincronizacao ? `Última sincronização: ${new Date(dados.ultima_sincronizacao).toLocaleString('pt-BR')}` : 'Nunca sincronizado'}
         </span>
+        <button onClick={() => setNovo(true)} style={{ ...btnAzul, marginLeft: 'auto', background: '#2e7d32', padding: '6px 14px' }}>＋ Novo recibo</button>
         <button onClick={() => abrirImpressaoFtpk(validadosVisiveis.map((r) => r.numero), emissor)} disabled={!validadosVisiveis.length}
-          style={{ ...btnAzul, marginLeft: 'auto', opacity: validadosVisiveis.length ? 1 : 0.5 }}>
+          style={{ ...btnAzul, opacity: validadosVisiveis.length ? 1 : 0.5 }}>
           🖨 Imprimir validados ({validadosVisiveis.length})
         </button>
       </div>
@@ -160,6 +172,12 @@ export default function RecibosFtpk({ emissor = 'ftpk' }) {
                     <button onClick={() => abrirImpressaoFtpk([r.numero], emissor)} style={{ ...btnCinza, padding: '4px 10px', fontSize: 12 }}>
                       {r.status === 'validado' ? 'Ver recibo' : 'Prévia'}
                     </button>
+                    {r.status !== 'validado' && (
+                      <button onClick={() => retirar(r.numero)} onBlur={() => setRetirando(null)} title="Retira do satélite um recibo emitido por engano (só não validados)"
+                        style={{ ...btnCinza, padding: '4px 10px', fontSize: 12, marginLeft: 6, color: '#c62828', borderColor: retirando === r.numero ? '#c62828' : '#ddd' }}>
+                        {retirando === r.numero ? 'Confirmar retirada' : 'Retirar'}
+                      </button>
+                    )}
                   </td>
                 </tr>
               );
@@ -168,6 +186,7 @@ export default function RecibosFtpk({ emissor = 'ftpk' }) {
           </tbody>
         </table>
       </div>
+      {novo && <NovoReciboOnline emissor={emissor} onFechar={() => setNovo(false)} onEmitido={carregar} />}
       <p style={{ fontSize: 12, color: '#888', marginTop: 10 }}>
         A validação e a assinatura são feitas pelo tesoureiro em {String(dados.url_publica).replace(/^https?:\/\//, '')}/recibos. Esta lista é a cópia guardada no sistema — clique em Sincronizar para trazer o que ele validou desde a última vez. Recibos não validados só abrem como prévia, sem assinatura.
       </p>
