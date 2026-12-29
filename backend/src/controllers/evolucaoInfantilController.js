@@ -1,5 +1,5 @@
 const { Op } = require('sequelize');
-const { FichaEvolucaoInfantil, Turma, MatriculaAluno, Usuario, ArteMarcial, Aula, Chamada } = require('../models');
+const { FichaEvolucaoInfantil, Turma, MatriculaAluno, Usuario, ArteMarcial, Aula, Chamada, Escola } = require('../models');
 const sequelize = require('../config/database');
 const { ehDonoDaTurma } = require('../middleware/autorizacao');
 const { NIVEIS, AREAS, MODELOS, MODELO_POR_SLUG, TEMATICAS } = require('../constants/evolucaoInfantil');
@@ -368,6 +368,101 @@ const mapaTurma = async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Erro interno' }); }
 };
 
+// Relatório semestral para os pais: por criança, a evolução de cada área nas
+// fichas Mensais (e Resumo) do período, presenças, pontos fortes, o que mais
+// avançou e o foco do próximo período. Sem texto do professor: tudo sai dos
+// níveis registrados. ?de=&ate=&alunos=id,id (opcional: só esses)
+const MAX_DESTAQUES = 3;
+function destaquesDaCrianca(areas, inicio, fim) {
+  const comNivel = areas.filter((a) => fim[a.k]);
+  const ganho = (a) => (inicio[a.k] ? fim[a.k] - inicio[a.k] : 0);
+  const fortesBase = comNivel.filter((a) => fim[a.k] >= 3);
+  const maiorNivel = Math.max(0, ...comNivel.map((a) => fim[a.k]));
+  const fortes = (fortesBase.length ? fortesBase : comNivel.filter((a) => fim[a.k] === maiorNivel))
+    .sort((a, b) => fim[b.k] - fim[a.k] || ganho(b) - ganho(a))
+    .slice(0, MAX_DESTAQUES);
+  const fortesSet = new Set(fortes.map((a) => a.k));
+  const foco = comNivel.filter((a) => fim[a.k] <= 2 && !fortesSet.has(a.k))
+    .sort((a, b) => fim[a.k] - fim[b.k] || ganho(a) - ganho(b))
+    .slice(0, MAX_DESTAQUES);
+  const avancou = comNivel.filter((a) => ganho(a) > 0).sort((a, b) => ganho(b) - ganho(a)).slice(0, MAX_DESTAQUES);
+  return { pontos_fortes: fortes.map((a) => a.k), foco: foco.map((a) => a.k), avancou: avancou.map((a) => a.k) };
+}
+
+const relatorioSemestral = async (req, res) => {
+  try {
+    const turma = await carregarTurmaInfantil(req, res);
+    if (!turma) return;
+    const { de, ate } = req.query;
+    if (!RE_DATA.test(de || '') || !RE_DATA.test(ate || '') || de > ate) {
+      return res.status(400).json({ erro: 'Informe o período (de e ate, AAAA-MM-DD)' });
+    }
+    const pedidos = String(req.query.alunos || '').split(',').map((x) => x.trim()).filter(Boolean);
+
+    // Crianças: matrícula ativa na turma, ou que tenham ficha na turma no período
+    const matriculas = await MatriculaAluno.findAll({
+      where: { turma_id: turma.id, ativa: true },
+      include: [{ model: Usuario, as: 'Aluno', attributes: ['id', 'nome', 'data_nascimento', 'foto_url'], where: { escola_id: req.usuario.escola_id } }],
+    });
+    const fichas = await FichaEvolucaoInfantil.findAll({
+      where: {
+        escola_id: req.usuario.escola_id, turma_id: turma.id, modelo: ['mensal', 'resumo'],
+        data_inicio: { [Op.between]: [inicioDoMes(de), ate] },
+      },
+      include: [{ model: Usuario, as: 'Aluno', attributes: ['id', 'nome', 'data_nascimento', 'foto_url'] }],
+      attributes: ['id', 'aluno_id', 'modelo', 'data_inicio', 'niveis'],
+      order: [['data_inicio', 'ASC'], ['modelo', 'ASC']],
+    });
+    const porAluno = new Map();
+    for (const m of matriculas) porAluno.set(m.aluno_id, m.Aluno);
+    for (const f of fichas) if (f.Aluno && !porAluno.has(f.aluno_id)) porAluno.set(f.aluno_id, f.Aluno);
+    let alunos = [...porAluno.values()];
+    if (pedidos.length) alunos = alunos.filter((a) => pedidos.includes(a.id));
+    alunos.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
+    const aulas = await Aula.findAll({ where: { turma_id: turma.id, data: { [Op.between]: [de, ate] } }, attributes: ['id'] });
+    const chamadas = aulas.length && alunos.length ? await Chamada.findAll({
+      where: { aula_id: aulas.map((a) => a.id), aluno_id: alunos.map((a) => a.id) }, attributes: ['aluno_id'],
+    }) : [];
+
+    const resultado = alunos.map((a) => {
+      const doAluno = fichas.filter((f) => f.aluno_id === a.id);
+      // Um ponto por mês: a Mensal; o Resumo completa o que faltar (ex.: agilidade)
+      const meses = new Map();
+      for (const f of doAluno) {
+        const mes = f.data_inicio.slice(0, 7);
+        const atual = meses.get(mes) || {};
+        const niveis = f.niveis || {};
+        meses.set(mes, f.modelo === 'mensal' ? { ...atual, ...niveis } : { ...niveis, ...atual });
+      }
+      const serie = [...meses.entries()].sort(([x], [y]) => x.localeCompare(y)).map(([mes, niveis]) => ({ mes, niveis }));
+      const inicio = {};
+      const fim = {};
+      for (const { niveis } of serie) {
+        for (const area of AREAS) {
+          const v = niveis[area.k];
+          if (!v) continue;
+          if (!inicio[area.k]) inicio[area.k] = v;
+          fim[area.k] = v;
+        }
+      }
+      return {
+        id: a.id, nome: a.nome, data_nascimento: a.data_nascimento, foto_url: a.foto_url,
+        presencas: chamadas.filter((c) => c.aluno_id === a.id).length,
+        meses: serie, inicio, fim,
+        ...destaquesDaCrianca(AREAS, inicio, fim),
+      };
+    });
+
+    const escola = await Escola.findByPk(req.usuario.escola_id, { attributes: ['nome', 'logo_url'] });
+    res.json({
+      escola: escola ? { nome: escola.nome, logo_url: escola.logo_url } : null,
+      turma: { id: turma.id, nome: turma.nome }, de, ate,
+      niveis: NIVEIS, areas: AREAS, aulas_no_periodo: aulas.length, alunos: resultado,
+    });
+  } catch (e) { console.error(e); res.status(500).json({ erro: 'Erro interno' }); }
+};
+
 // Preenchimento rápido: grava só os níveis da Mensal de vários alunos de uma
 // vez. Cria a ficha quando não existe; quando existe, troca os níveis e
 // preserva os textos já escritos na ficha completa.
@@ -413,4 +508,4 @@ const mensalLote = async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Erro interno' }); }
 };
 
-module.exports = { modelos, turmas, listar, buscar, criar, atualizar, remover, evolucaoAluno, sugestao, mapaTurma, mensalLote };
+module.exports = { modelos, turmas, listar, buscar, criar, atualizar, remover, evolucaoAluno, sugestao, mapaTurma, mensalLote, relatorioSemestral, destaquesDaCrianca };

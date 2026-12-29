@@ -1633,8 +1633,20 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
     descartadas, aluno fora da turma → 400, turma não infantil → 404) e no
     navegador. Fichas de teste (2 Mensais da CEI) apagadas; as 9 fichas reais
     da Criança em Foco criadas em 19/10 não foram tocadas.
-[ ] Próximo: relatório semestral para os pais (PDF por criança com gráfico
-    de evolução, pontos fortes, foco e mensagem do professor).
+[x] Relatório semestral para os pais (29/12/2026): botão "📄 Relatório semestral"
+    na Evolução Infantil → período (1º/2º semestre do ano ou datas livres) e
+    crianças escolhidas → página A4 por criança para imprimir/PDF
+    (/evolucao-infantil/semestral/:turma_id). Decisões do Fulvio: SEM mensagem
+    do professor; período fixo ou escolhido; só as turmas/crianças escolhidas.
+    Conteúdo: presença (aulas da turma no período), gráfico por área (nível do
+    início vazado → atual cheio, escala PA/ED/RS/DA), pontos fortes (RS/DA),
+    o que mais avançou e foco (PA/ED), legenda "não é nota". Fonte: Mensais (o
+    Resumo completa o que faltar). Lista inclui quem tem ficha no período mesmo
+    sem matrícula ativa (as da Criança em Foco foram desativadas em dezembro).
+    GET /api/evolucao-infantil/turmas/:turma_id/semestral?de&ate&alunos.
+    Testes unitários dos destaques; conferido no navegador com dados reais
+    (só leitura). Ainda ninguém tem 2+ Mensais, então o "antes → depois" do
+    gráfico não foi visto com dado real.
 
 === BUGS CONHECIDOS ===
 [x] Frontend (dev, React 18 StrictMode): warning "destroy is not a function"

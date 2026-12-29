@@ -27,6 +27,7 @@ import ParticipanteIncentivoDetalhe from './pages/ParticipanteIncentivoDetalhe';
 import Pedagogico from './pages/Pedagogico';
 import EvolucaoInfantil from './pages/EvolucaoInfantil';
 import FichaEvolucaoPage from './pages/FichaEvolucaoPage';
+import RelatorioSemestralPage from './pages/RelatorioSemestralPage';
 import PrestacaoContasPage from './pages/PrestacaoContasPage';
 import ReciboFtpkPage from './pages/ReciboFtpkPage';
 
@@ -91,6 +92,8 @@ export default function App() {
   if (listasExameMatch) return <ExameListasPage exameId={listasExameMatch[1]} tipo={listasExameMatch[2]} />;
   const fichaEvolucaoMatch = window.location.pathname.match(/^\/evolucao-infantil\/ficha\/([^/]+)/);
   if (fichaEvolucaoMatch) return <FichaEvolucaoPage fichaId={fichaEvolucaoMatch[1]} />;
+  const semestralMatch = window.location.pathname.match(/^\/evolucao-infantil\/semestral\/([^/]+)/);
+  if (semestralMatch) return <RelatorioSemestralPage turmaId={semestralMatch[1]} />;
   if (window.location.pathname === '/incentivo/prestacao-contas') return <PrestacaoContasPage />;
   if (window.location.pathname === '/incentivo/recibos-ftpk') return <ReciboFtpkPage />;
   return <AppInterna />;
