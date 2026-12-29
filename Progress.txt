@@ -2129,4 +2129,12 @@ Requisitos: gestao-financeira/escola-lote-e-repasse.md (29/12/2026).
     - Relatório financeiro: sai o "% do contratante" digitado; entra filtro por instituição e a divisão gravada (bruto/instituição/líquido)
     - Telas: Instituições → coluna "A repassar" + botão Repasses (pendentes, registrar, histórico, desfazer); demonstrativo imprimível /repasse/:id/demonstrativo
     - Testes: unitário (10 × R$ 150 a 30% = R$ 450 / R$ 1.050) + e2e em banco descartável 28/28
-[ ] Etapa 4 — Integração Finanças Familiar (RE-21 a RE-25)
+[x] Etapa 4 — Integração Finanças Familiar (RE-21 a RE-25) (29/12/2026)
+    - GET /api/integracoes/financas/recebimentos?desde=AAAA-MM-DD, somente leitura (outros métodos: 405)
+    - Chave própria FINANCAS_API_KEY + FINANCAS_ESCOLA_ID no .env (sem elas: 503; chave errada ou JWT: 401);
+      timingSafeEqual sobre hashes; escola_id enviado é ignorado
+    - Recebimentos: individual (valor_recebido = bruto, próprio/terceiros pela divisão gravada) e lote como UM recebimento (o depósito)
+    - Repasses pagos; previstos = faturas em aberto + projeção das assinaturas ativas até 90 dias (id assinatura:vencimento)
+    - Gera as faturas pendentes antes de responder; desfeitos somem da resposta; erro nunca devolve lista parcial
+    - Aluno só como iniciais ("A. S."): nunca nome completo, CPF, contato ou foto
+    - Testes: unitário das iniciais + e2e em banco descartável 23/23 (soma do valor_proprio do mês = ganho líquido do painel)

@@ -45,6 +45,7 @@ app.use('/api/financeiro', require('./routes/financeiro'));
 app.use('/api/instituicoes', require('./routes/instituicoes'));
 app.use('/api/lotes-recebimento', require('./routes/lotesRecebimento'));
 app.use('/api/repasses', require('./routes/repasses'));
+app.use('/api/integracoes/financas', require('./routes/integracaoFinancas')); // chave própria, sem JWT
 
 // Graduações e Ocorrências
 app.use('/api/graduacoes', require('./routes/graduacoes'));
