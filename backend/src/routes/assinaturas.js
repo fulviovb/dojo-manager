@@ -10,5 +10,6 @@ router.put('/:id/pausar', autenticar, autorizarRole(['admin']), ctrl.pausar);
 router.put('/:id/reativar', autenticar, autorizarRole(['admin']), ctrl.reativar);
 router.put('/:id/finalizar', autenticar, autorizarRole(['admin']), ctrl.finalizar);
 router.post('/:id/gerar-fatura', autenticar, autorizarRole(['admin']), ctrl.gerarFatura);
+router.post('/:id/aplicar-em-aberto', autenticar, autorizarRole(['admin']), ctrl.aplicarEmAberto);
 
 module.exports = router;

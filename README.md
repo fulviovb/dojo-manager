@@ -506,11 +506,12 @@ Prefixo base: `/api`. Todas as rotas exigem `Authorization: Bearer <token>` exce
 | Check-in              | `GET,POST /checkin/:qr_token`                                                          | público (sem JWT)       |
 | Chamadas              | `GET,POST /chamadas`, `PUT /chamadas/:id/validar`, `POST /chamadas/fechar/:aula_id`, `DELETE /chamadas/:id` (admin) | admin/professor dono |
 | Matrículas            | `GET /matriculas`, `POST,PUT` (admin/professor), `DELETE` (admin)                     | autenticado             |
-| Planos                | `GET /planos` (`?todos=true` inclui inativos), `POST,PUT,DELETE`                       | autenticado / admin     |
-| Assinaturas           | `GET /assinaturas` (`?status=`, `?aluno_id=`), `POST`, `PUT /:id`, `PUT /:id/pausar\|reativar\|finalizar`, `POST /:id/gerar-fatura` | autenticado / admin |
-| Mensalidades ("Faturas")| `GET /mensalidades` (`?aluno_id=`, `?status=`, `?ano=`, `?vencida=`), `POST,PUT`, `PUT /:id/cancelar`, `GET /:id/recibo` | autenticado / admin |
-| Pagamentos            | `GET /pagamentos` (`?mensalidade_id=`, `?aluno_id=`), `POST`, `DELETE /:id` (desfazer)| autenticado / admin     |
-| Financeiro            | `GET /financeiro/painel` (`?ano=` — indicadores + série mensal ganhos vs a receber)   | autenticado              |
+| Planos                | `GET /planos` (`?todos=true` inclui inativos), `POST,PUT,DELETE`, `POST /:id/aplicar-em-aberto` | autenticado / admin     |
+| Instituições          | `GET,POST /instituicoes`, `GET,PUT,DELETE /:id` (DELETE desativa), `POST /:id/aplicar-em-aberto` (`simular`), `GET,PUT /:id/valores-alunos` (`?mes=AAAA-MM` / `{ mes_inicio, itens }`) | admin |
+| Assinaturas           | `GET /assinaturas` (`?status=`, `?aluno_id=`), `POST`, `PUT /:id`, `PUT /:id/pausar\|reativar\|finalizar`, `POST /:id/gerar-fatura`, `POST /:id/aplicar-em-aberto` | autenticado / admin |
+| Mensalidades ("Faturas")| `GET /mensalidades` (`?aluno_id=`, `?status=`, `?ano=`, `?vencida=`, `?instituicao_id=`), `POST,PUT`, `PUT /:id/cancelar`, `GET /:id/recibo` | admin (recibo: autenticado) |
+| Pagamentos            | `GET /pagamentos` (`?mensalidade_id=`, `?aluno_id=`), `POST` (409 se a fatura não está pendente), `DELETE /:id` (desfazer; 409 se for de lote ou já repassado)| admin     |
+| Financeiro            | `GET /financeiro/painel` (`?ano=` — indicadores + série mensal ganhos vs a receber; `aguardando_instituicao`)   | admin              |
 | Relatórios            | `GET /relatorios/alunos-por-graduacao`, `/alunos-por-turma`, `/ficha-cadastral`, `/frequencia-turma`, `/frequencia-aluno`, `/aniversariantes`, `/frequencia-percentual`, `/exame-faixa`, `/financeiro` | autenticado |
 | Graduações            | `GET,POST,DELETE /graduacoes` (`POST` aceita `exame_participante_id`/`nota_exame` opcionais) | autenticado |
 | Indicação ao exame    | `POST /indicacoes-exame` (`aluno_id`, `arte_marcial_id`, `faixa_pretendida_id` — obrigatório só se a próxima faixa for `opcional`; sem ele devolve 409 com as `opcoes`), `POST /indicacoes-exame/:id/aprovar` (`data`, `observacao`), `DELETE /indicacoes-exame/:id` | admin+professor (professor: só alunos das turmas dele) |
@@ -625,6 +626,24 @@ matrícula) não tem Plano vinculado — a coluna "Plano" cai pra `descricao`
 nesses casos. Além da busca por aluno e do filtro de status, há uma combo
 **Plano** que lista os planos presentes nas faturas (inclusive desativados)
 e a opção "Avulsa (sem plano)"; filtro feito no frontend por `plano_id`.
+
+**Instituições parceiras** (aba Instituições; requisitos em
+`gestao-financeira/escola-lote-e-repasse.md`). Cada instituição tem forma de
+recebimento — A (`repasse`: o professor recebe tudo e repassa) ou B
+(`liquido`: a instituição cobra e deposita já descontado no mês seguinte) —,
+regra de divisão (percentual ou valor fixo por mês, sempre a **parte da
+instituição**) e dia previsto. A instituição vem da assinatura, senão do
+plano; a regra, da assinatura, senão do plano, senão da instituição; o valor
+da mensalidade, da assinatura (por mês, via "Valores por aluno"), senão do
+plano. Tudo isso é **gravado na mensalidade quando ela nasce**
+(`services/mensalidadeService.camposFinanceiros`, cálculo em centavos em
+`utils/divisaoFinanceira.js`): mudar o cadastro não altera faturas
+existentes, a não ser que o usuário aceite "aplicar às N em aberto" (pagas
+nunca mudam). `data_prevista_recebimento` define a fatura vencida; na forma
+B ela aparece como "Aguardando instituição" até o depósito previsto. Cada
+pagamento grava `valor_pago` (bruto, o do recibo) = `valor_instituicao` +
+`valor_liquido`. Histórico anterior a 29/12/2026 fica sem divisão
+(líquido = bruto). Testes: `docker compose exec backend npm test`.
 
 ### Exames
 

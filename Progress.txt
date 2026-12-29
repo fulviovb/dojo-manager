@@ -2035,3 +2035,47 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
 - [x] (21/12) KUMITE: incluídos Jyu Ippon Kumite, Shiai Kumite e Ko-go Kumite (na faixa Preta, a confirmar). Script 2026-12-kumites-extras.js.
 - [x] (21/12) Aula por graduação: checkbox "Conteúdo respeitou a grade de cada graduação" — cada aluno leva só o programa da própria faixa; resumo por faixa com aviso de quem ficou sem conteúdo; inclusão de KIHON/KATA/KUMITE de cada faixa em um toque. Script 2026-12-aula-conteudo-por-faixa.js.
 - [x] (21/12) Correção: recarga da tela não sobrescreve mais toques ainda não gravados.
+
+=== FASE 30: Instituições parceiras, recebimento em lote e repasse ===
+Requisitos: gestao-financeira/escola-lote-e-repasse.md (29/12/2026).
+[x] Etapa 1 — Instituições e base (29/12/2026)
+    - Model Instituicao (forma A = repasse, B = liquido; percentual ou valor
+      fixo; dia previsto; regra própria da matrícula) e AssinaturaValor
+      (valores por aluno a partir de um mês, RE-36).
+    - Colunas novas: planos (instituicao_id, regra própria), assinaturas
+      (instituicao_id, valor_mensalidade, regra própria), mensalidades
+      (instituicao_id, tipo/valor_divisao, data_prevista_recebimento),
+      pagamentos (valor_instituicao, valor_liquido, lote_id, repasse_id).
+      Script idempotente: src/scripts/2026-12-instituicoes-schema.js (já
+      rodado em produção; painel idêntico antes/depois). Backup antes:
+      backups/pre-instituicoes-2026-12-29.sql.gz (restauração testada).
+    - Função única services/mensalidadeService.camposFinanceiros nos 4
+      pontos onde a mensalidade nasce (RN-03/04/16/18). Cálculo em centavos
+      em utils/divisaoFinanceira.js.
+    - Vencida = data_prevista_recebimento < hoje; forma B mostra
+      "Aguardando instituição" até o depósito previsto (painel, faturas,
+      dashboard, relatório). Pagas em atraso ignoram a forma B.
+    - Correções 8.4: pagamento em transação com lock e 409 se não pendente;
+      fatura manual valida aluno da escola; edição de fatura com lista de
+      campos e bloqueada se paga; leituras do financeiro só admin.
+    - Desfazer bloqueado para pagamento de lote/repassado (prepara etapas 2/3).
+    - Frontend: aba Instituições (cadastro + Valores por aluno), campos em
+      Planos e Assinaturas (com edição), coluna/filtro Instituição e
+      situação "Aguardando instituição" em Faturas, pergunta "aplicar às N
+      em aberto" (RE-19).
+    - Testes: backend `npm test` (node:test, 13 casos) + roteiro e2e com 27
+      checagens rodado contra cópia descartável do banco.
+    - Ajustes pedidos no mesmo dia: taxa de matrícula com opção "Sem taxa"
+      (instituição não fica com nada; valor_divisao_matricula = 0) e, na
+      forma B, "Só o repasse de cada aluno" (ex.: ACC — a instituição não
+      informa a mensalidade cheia; o valor cadastrado por aluno É o repasse
+      e a parte da instituição fica 0). Isso substitui a decisão 12.1 do
+      documento ("ACC = valor fixo"). Regra continua obrigatória na forma B
+      quando a instituição informa a mensalidade cheia.
+    - PENDENTE do usuário: cadastrar Criança em Foco, Associação Copel e
+      Grande Aprendiz (percentual e dia previsto), vincular aos planos e
+      preencher os valores da ACC em Valores por aluno.
+[ ] Etapa 2 — Recebimento em lote (RE-05 a RE-12)
+[ ] Etapa 2B — Leitura do demonstrativo (RE-26 a RE-33, RE-37)
+[ ] Etapa 3 — Repasse e painel líquido (RE-13 a RE-15, RE-17, RE-18, RE-20)
+[ ] Etapa 4 — Integração Finanças Familiar (RE-21 a RE-25)

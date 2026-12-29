@@ -51,6 +51,8 @@ const IndicacaoExame = require('./IndicacaoExame');
 const ExamePagamento = require('./ExamePagamento');
 const ExamePedidoFaixa = require('./ExamePedidoFaixa');
 const ExameHistorico = require('./ExameHistorico');
+const Instituicao = require('./Instituicao');
+const AssinaturaValor = require('./AssinaturaValor');
 
 // Escola
 Escola.hasMany(Usuario, { foreignKey: 'escola_id' });
@@ -326,6 +328,15 @@ AulaTecnica.belongsTo(Aula, { foreignKey: 'aula_id', onDelete: 'CASCADE' });
 AulaTecnica.belongsTo(Tecnica, { foreignKey: 'tecnica_id', onDelete: 'RESTRICT' });
 CicloPedagogico.belongsTo(ArteMarcial, { foreignKey: 'arte_marcial_id', onDelete: 'CASCADE' });
 
+// Instituições parceiras e divisão da mensalidade. constraints: false: nada
+// de ON DELETE CASCADE implícito em dado financeiro (instituição só desativa).
+Instituicao.hasMany(PlanoMensalidade, { foreignKey: 'instituicao_id', constraints: false });
+PlanoMensalidade.belongsTo(Instituicao, { foreignKey: 'instituicao_id', as: 'Instituicao', constraints: false });
+AssinaturaAluno.belongsTo(Instituicao, { foreignKey: 'instituicao_id', as: 'Instituicao', constraints: false });
+Mensalidade.belongsTo(Instituicao, { foreignKey: 'instituicao_id', as: 'Instituicao', constraints: false });
+AssinaturaAluno.hasMany(AssinaturaValor, { foreignKey: 'assinatura_id', as: 'Valores', constraints: false });
+AssinaturaValor.belongsTo(AssinaturaAluno, { foreignKey: 'assinatura_id', constraints: false });
+
 module.exports = {
   Escola, Usuario, ArteMarcial, Faixa, CriterioGraduacao,
   GraduacaoAluno, Ocorrencia,
@@ -341,4 +352,5 @@ module.exports = {
   FichaEvolucaoInfantil, IndicacaoExame,
   ExamePagamento, ExamePedidoFaixa, ExameHistorico,
   Tecnica, TecnicaFaixa, BlocoTecnica, BlocoTecnicaItem, AulaTecnica, CicloPedagogico,
+  Instituicao, AssinaturaValor,
 };

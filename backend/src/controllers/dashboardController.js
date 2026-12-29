@@ -6,6 +6,8 @@ const {
   AssinaturaAluno, PlanoMensalidade, Exame,
 } = require('../models');
 const { dataLocalISO } = require('../utils/data');
+const { historicoPorAssinatura, valorMensalidade } = require('../services/mensalidadeService');
+const { valoresDaAssinaturaNoMes } = require('../utils/divisaoFinanceira');
 const { feriadosNoIntervalo } = require('../utils/feriados');
 
 // Mesma tabela de `faturaService.js`: quantos meses cada periodicidade cobre
@@ -156,7 +158,9 @@ const resumo = async (req, res) => {
     // "pendente" (que pode só ainda não ter vencido).
     const hojeIso = dataLocalISO(hoje);
     const mensalidadesVencidas = await Mensalidade.count({
-      where: { status: 'pendente', data_vencimento: { [Op.lt]: hojeIso } },
+      // Data PREVISTA de recebimento (RN-06): na forma B a mensalidade só
+      // vence depois do depósito previsto da instituição
+      where: { status: 'pendente', data_prevista_recebimento: { [Op.lt]: hojeIso } },
       include: [{ model: Usuario, as: 'Aluno', attributes: [], where: { escola_id } }],
     });
 
@@ -169,10 +173,13 @@ const resumo = async (req, res) => {
       include: [{ model: PlanoMensalidade, as: 'Plano', attributes: ['valor', 'periodicidade'] }],
     });
     let receitaProjetadaMes = 0;
+    const historicosProj = await historicoPorAssinatura(assinaturasAtivas.map((a) => a.id));
     for (const a of assinaturasAtivas) {
       if (!a.Plano) continue;
       const meses = MESES_POR_PERIODICIDADE[a.Plano.periodicidade] || 1;
-      receitaProjetadaMes += parseFloat(a.Plano.valor) / meses;
+      // RN-16: valor da assinatura no mês, senão o do plano
+      const valor = valorMensalidade(valoresDaAssinaturaNoMes(a, historicosProj.get(a.id) || [], mesAtual), a.Plano);
+      receitaProjetadaMes += parseFloat(valor) / meses;
     }
 
     res.json({
@@ -503,10 +510,14 @@ async function valorMensalPorAluno(alunoIds) {
     where: { aluno_id: { [Op.in]: alunoIds }, status: 'ativa' },
     include: [{ model: PlanoMensalidade, as: 'Plano', attributes: ['valor', 'periodicidade'] }],
   });
+  const historicos = await historicoPorAssinatura(assinaturas.map((a) => a.id));
+  const mesAtual = `${dataLocalISO(new Date()).slice(0, 7)}-01`;
   for (const a of assinaturas) {
     if (!a.Plano) continue;
     const meses = MESES_POR_PERIODICIDADE[a.Plano.periodicidade] || 1;
-    const valorMensal = parseFloat(a.Plano.valor) / meses;
+    // RN-16: valor da assinatura no mês, senão o do plano
+    const valor = valorMensalidade(valoresDaAssinaturaNoMes(a, historicos.get(a.id) || [], mesAtual), a.Plano);
+    const valorMensal = parseFloat(valor) / meses;
     mapa.set(a.aluno_id, (mapa.get(a.aluno_id) || 0) + valorMensal);
   }
   return mapa;

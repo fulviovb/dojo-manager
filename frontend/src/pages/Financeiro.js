@@ -3,50 +3,29 @@ import axios from 'axios';
 import GraficoArea from '../components/GraficoArea';
 import Avatar from '../components/Avatar';
 
-const estiloInput = { width: '100%', padding: '8px 10px', border: '1px solid #ddd', borderRadius: 4, fontSize: 14, boxSizing: 'border-box' };
-const btnPrimario = { background: '#1e2a38', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: 4, cursor: 'pointer', fontSize: 13 };
-const btnVerde = { background: '#2e7d32', color: '#fff', border: 'none', padding: '6px 14px', borderRadius: 4, cursor: 'pointer', fontSize: 12 };
-const btnAzul = { background: '#1565c0', color: '#fff', border: 'none', padding: '4px 10px', borderRadius: 4, cursor: 'pointer', fontSize: 12 };
-const btnPerigo = { background: '#c62828', color: '#fff', border: 'none', padding: '4px 10px', borderRadius: 4, cursor: 'pointer', fontSize: 12 };
-const btnCinza = { background: 'none', border: '1px solid #ddd', padding: '6px 14px', borderRadius: 4, cursor: 'pointer', fontSize: 12 };
-const cardEstilo = { background: '#fff', borderRadius: 8, boxShadow: '0 1px 4px rgba(0,0,0,0.08)', overflow: 'hidden' };
-const thEstilo = { padding: '10px 16px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: '#888', textTransform: 'uppercase', letterSpacing: 0.5 };
+import ListaInstituicoes from '../components/financeiro/Instituicoes';
+import {
+  estiloInput, btnPrimario, btnVerde, btnAzul, btnPerigo, btnCinza, cardEstilo, thEstilo, rotulo, dica,
+  hojeISO, formatData, formatarMoeda, descreverRegra, Modal, CampoRegra, PerguntaAplicarEmAberto,
+} from '../components/financeiro/comum';
 
 const PERIODICIDADE_LABEL = { mensal: 'Mensal', trimestral: 'Trimestral', semestral: 'Semestral', anual: 'Anual' };
 const STATUS_ASSINATURA_LABEL = { ativa: 'Ativa', pausada: 'Pausada', finalizada: 'Finalizada' };
 
-function hojeISO() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-function formatData(iso) {
-  return iso ? iso.slice(0, 10).split('-').reverse().join('/') : '—';
-}
-
+// Vencida = pendente com a data PREVISTA de recebimento já passada. Na forma
+// B (instituição deposita no mês seguinte), antes disso a fatura está
+// "Aguardando instituição", não vencida (RN-06, RE-16).
 function statusFatura(f) {
-  if (f.status === 'pendente' && f.data_vencimento < hojeISO()) return 'vencida';
-  return f.status;
+  if (f.status !== 'pendente') return f.status;
+  if ((f.data_prevista_recebimento || f.data_vencimento) < hojeISO()) return 'vencida';
+  if (f.Instituicao?.forma_recebimento === 'liquido') return 'aguardando';
+  return 'pendente';
 }
 
-const STATUS_FATURA_COR = { pendente: '#ef6c00', vencida: '#c62828', pago: '#2e7d32', cancelado: '#888' };
-const STATUS_FATURA_BG = { pendente: '#fff3e0', vencida: '#ffebee', pago: '#e8f5e9', cancelado: '#f0f0f0' };
-const STATUS_FATURA_LABEL = { pendente: 'Pendente', vencida: 'Vencida', pago: 'Pago', cancelado: 'Cancelado' };
-const ORDEM_STATUS_FATURA = { vencida: 0, pendente: 1, pago: 2, cancelado: 3 };
-
-function Modal({ titulo, onFechar, children, largura = 440 }) {
-  return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-      <div style={{ background: '#fff', borderRadius: 8, padding: 24, width: largura, maxWidth: '90%', maxHeight: '90vh', overflow: 'auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
-          <h3 style={{ margin: 0, fontSize: 16 }}>{titulo}</h3>
-          <button onClick={onFechar} style={{ background: 'none', border: 'none', fontSize: 20, cursor: 'pointer' }}>×</button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
+const STATUS_FATURA_COR = { pendente: '#ef6c00', aguardando: '#6a1b9a', vencida: '#c62828', pago: '#2e7d32', cancelado: '#888' };
+const STATUS_FATURA_BG = { pendente: '#fff3e0', aguardando: '#f3e5f5', vencida: '#ffebee', pago: '#e8f5e9', cancelado: '#f0f0f0' };
+const STATUS_FATURA_LABEL = { pendente: 'Pendente', aguardando: 'Aguardando instituição', vencida: 'Vencida', pago: 'Pago', cancelado: 'Cancelado' };
+const ORDEM_STATUS_FATURA = { vencida: 0, pendente: 1, aguardando: 2, pago: 3, cancelado: 4 };
 
 function StatTile({ label, value, color, bg }) {
   return (
@@ -55,10 +34,6 @@ function StatTile({ label, value, color, bg }) {
       <div style={{ fontSize: 26, fontWeight: 'bold', color: '#1e2a38', marginTop: 6 }}>{value}</div>
     </div>
   );
-}
-
-function formatarMoeda(v) {
-  return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 // ─── Painel ──────────────────────────────────────────────────────────────────
@@ -81,6 +56,7 @@ function PainelFinanceiro() {
       <div style={{ display: 'flex', gap: 12, marginBottom: 20, flexWrap: 'wrap' }}>
         <StatTile label="Em Aberto" value={dados.em_aberto} color="#ef6c00" bg="#fff3e0" />
         <StatTile label="Vencidas" value={dados.vencidas} color="#c62828" bg="#ffebee" />
+        {dados.aguardando_instituicao > 0 && <StatTile label="Aguardando instituição" value={dados.aguardando_instituicao} color="#6a1b9a" bg="#f3e5f5" />}
         <StatTile label="Ganhos este mês" value={formatarMoeda(dados.ganhos_mes_atual)} color="#2e7d32" bg="#e8f5e9" />
         <StatTile label="Ganhos mês passado" value={formatarMoeda(dados.ganhos_mes_passado)} color="#1565c0" bg="#e3f2fd" />
       </div>
@@ -131,7 +107,14 @@ function PainelFinanceiro() {
 
 // ─── Planos ──────────────────────────────────────────────────────────────────
 
-const formPlanoVazio = { nome: '', valor: '', periodicidade: 'mensal', descricao: '' };
+const formPlanoVazio = { nome: '', valor: '', periodicidade: 'mensal', descricao: '', instituicao_id: '', tipo_divisao: '', valor_divisao: '' };
+
+// Instituições ativas da escola, para os selects de Planos e Assinaturas
+function useInstituicoes() {
+  const [lista, setLista] = useState([]);
+  useEffect(() => { axios.get('/instituicoes?todas=true').then(r => setLista(r.data)).catch(() => setLista([])); }, []);
+  return lista;
+}
 
 function ListaPlanos() {
   const [planos, setPlanos] = useState([]);
@@ -140,6 +123,8 @@ function ListaPlanos() {
   const [editandoId, setEditandoId] = useState(null);
   const [form, setForm] = useState(formPlanoVazio);
   const [erro, setErro] = useState('');
+  const [perguntar, setPerguntar] = useState(null); // { plano_id, quantidade }
+  const instituicoes = useInstituicoes();
 
   const carregar = () => { axios.get(`/planos?todos=${mostrarTodos}`).then(r => setPlanos(r.data)); };
   useEffect(carregar, [mostrarTodos]);
@@ -147,7 +132,10 @@ function ListaPlanos() {
   const abrirNovo = () => { setEditandoId(null); setForm(formPlanoVazio); setModalAberto(true); setErro(''); };
   const abrirEdicao = (p) => {
     setEditandoId(p.id);
-    setForm({ nome: p.nome, valor: p.valor, periodicidade: p.periodicidade, descricao: p.descricao || '' });
+    setForm({
+      nome: p.nome, valor: p.valor, periodicidade: p.periodicidade, descricao: p.descricao || '',
+      instituicao_id: p.instituicao_id || '', tipo_divisao: p.tipo_divisao || '', valor_divisao: p.valor_divisao ?? '',
+    });
     setModalAberto(true);
     setErro('');
   };
@@ -155,8 +143,11 @@ function ListaPlanos() {
   const salvar = async (e) => {
     e.preventDefault(); setErro('');
     try {
-      if (editandoId) await axios.put(`/planos/${editandoId}`, form);
-      else await axios.post('/planos', form);
+      const dados = { ...form, ...(form.instituicao_id ? {} : { tipo_divisao: '', valor_divisao: '' }) };
+      if (editandoId) {
+        const r = await axios.put(`/planos/${editandoId}`, dados);
+        if (r.data.em_aberto_afetadas > 0) setPerguntar({ plano_id: editandoId, quantidade: r.data.em_aberto_afetadas });
+      } else await axios.post('/planos', dados);
       setModalAberto(false);
       carregar();
     } catch (ex) { setErro(ex.response?.data?.erro || 'Erro ao salvar'); }
@@ -182,19 +173,24 @@ function ListaPlanos() {
               <th style={thEstilo}>Nome</th>
               <th style={thEstilo}>Valor</th>
               <th style={thEstilo}>Ciclo de Pagamento</th>
+              <th style={thEstilo}>Instituição</th>
               <th style={thEstilo}>Status</th>
               <th style={thEstilo}></th>
             </tr>
           </thead>
           <tbody>
             {planos.length === 0 && (
-              <tr><td colSpan={5} style={{ padding: 32, textAlign: 'center', color: '#aaa' }}>Nenhum plano cadastrado.</td></tr>
+              <tr><td colSpan={6} style={{ padding: 32, textAlign: 'center', color: '#aaa' }}>Nenhum plano cadastrado.</td></tr>
             )}
             {planos.map(p => (
               <tr key={p.id} style={{ borderTop: '1px solid #f0f0f0' }}>
                 <td style={{ padding: '10px 16px', fontSize: 14 }}>{p.nome}</td>
                 <td style={{ padding: '10px 16px', fontSize: 13 }}>{formatarMoeda(p.valor)}</td>
                 <td style={{ padding: '10px 16px', fontSize: 13 }}>{PERIODICIDADE_LABEL[p.periodicidade]}</td>
+                <td style={{ padding: '10px 16px', fontSize: 13 }}>
+                  {p.Instituicao?.nome || <span style={{ color: '#aaa' }}>—</span>}
+                  {p.tipo_divisao && <div style={dica}>Regra própria: {descreverRegra(p.tipo_divisao, p.valor_divisao)}</div>}
+                </td>
                 <td style={{ padding: '10px 16px', fontSize: 12 }}>
                   <span style={{ color: p.ativo ? '#2e7d32' : '#c62828', fontWeight: 700 }}>{p.ativo ? 'Ativo' : 'Inativo'}</span>
                 </td>
@@ -235,6 +231,21 @@ function ListaPlanos() {
               <label style={{ display: 'block', fontSize: 13, marginBottom: 4 }}>Descrição (opcional)</label>
               <input value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} style={estiloInput} />
             </div>
+            <div style={{ marginBottom: 12 }}>
+              <label style={rotulo}>Instituição parceira</label>
+              <select value={form.instituicao_id} onChange={e => setForm(f => ({ ...f, instituicao_id: e.target.value }))} style={estiloInput}>
+                <option value="">Nenhuma (a mensalidade é toda do professor)</option>
+                {instituicoes.filter(i => i.ativa || i.id === form.instituicao_id).map(i => <option key={i.id} value={i.id}>{i.nome}</option>)}
+              </select>
+            </div>
+            {form.instituicao_id && (
+              <div style={{ marginBottom: 12 }}>
+                <label style={rotulo}>Parte da instituição neste plano</label>
+                <CampoRegra tipo={form.tipo_divisao} valor={form.valor_divisao}
+                  textoVazio={(() => { const i = instituicoes.find(x => x.id === form.instituicao_id); return `A da instituição (${i ? descreverRegra(i.tipo_divisao, i.valor_divisao) : '—'})`; })()}
+                  onChange={c => setForm(f => ({ ...f, ...c }))} />
+              </div>
+            )}
             {erro && <p style={{ color: 'red', fontSize: 13 }}>{erro}</p>}
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 16 }}>
               <button type="button" onClick={() => setModalAberto(false)} style={btnCinza}>Cancelar</button>
@@ -243,22 +254,120 @@ function ListaPlanos() {
           </form>
         </Modal>
       )}
+      {perguntar && (
+        <PerguntaAplicarEmAberto quantidade={perguntar.quantidade} onFechar={() => setPerguntar(null)}
+          onAplicar={() => axios.post(`/planos/${perguntar.plano_id}/aplicar-em-aberto`)} />
+      )}
     </div>
   );
 }
 
 // ─── Assinaturas ─────────────────────────────────────────────────────────────
 
-const formAssinaturaVazio = { aluno_id: '', plano_id: '', dia_vencimento: 5, data_inicio: '', observacao: '' };
+const formAssinaturaVazio = {
+  aluno_id: '', plano_id: '', dia_vencimento: 5, data_inicio: '', observacao: '',
+  instituicao_id: '', valor_mensalidade: '', tipo_divisao: '', valor_divisao: '',
+};
+
+// Criar ou editar assinatura. Instituição, valor e regra vazios = os do plano
+// (RE-02, RE-34, RE-35).
+function ModalAssinatura({ assinatura, alunos, planos, instituicoes, onFechar, onSalva }) {
+  const [form, setForm] = useState(assinatura ? {
+    ...formAssinaturaVazio,
+    aluno_id: assinatura.aluno_id, plano_id: assinatura.plano_id, dia_vencimento: assinatura.dia_vencimento,
+    observacao: assinatura.observacao || '', instituicao_id: assinatura.instituicao_id || '',
+    valor_mensalidade: assinatura.valor_mensalidade ?? '', tipo_divisao: assinatura.tipo_divisao || '', valor_divisao: assinatura.valor_divisao ?? '',
+  } : { ...formAssinaturaVazio, data_inicio: hojeISO() });
+  const [erro, setErro] = useState('');
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  const plano = planos.find(p => p.id === form.plano_id);
+  const instPlano = instituicoes.find(i => i.id === plano?.instituicao_id);
+  const instEfetiva = instituicoes.find(i => i.id === (form.instituicao_id || plano?.instituicao_id));
+  const regraPadrao = plano?.tipo_divisao && !form.instituicao_id
+    ? descreverRegra(plano.tipo_divisao, plano.valor_divisao)
+    : instEfetiva ? descreverRegra(instEfetiva.tipo_divisao, instEfetiva.valor_divisao) : '—';
+
+  const salvar = async (e) => {
+    e.preventDefault(); setErro('');
+    try {
+      const dados = { ...form, ...(instEfetiva ? {} : { tipo_divisao: '', valor_divisao: '' }) };
+      const r = assinatura
+        ? await axios.put(`/assinaturas/${assinatura.id}`, dados)
+        : await axios.post('/assinaturas', dados);
+      onSalva(r.data);
+    } catch (ex) { setErro(ex.response?.data?.erro || 'Erro ao salvar'); }
+  };
+
+  return (
+    <Modal titulo={assinatura ? `Editar assinatura · ${assinatura.Aluno?.nome}` : 'Nova Assinatura'} onFechar={onFechar} largura={480}>
+      <form onSubmit={salvar}>
+        {!assinatura && (
+          <div style={{ marginBottom: 12 }}>
+            <label style={rotulo}>Aluno</label>
+            <select required value={form.aluno_id} onChange={e => set('aluno_id', e.target.value)} style={estiloInput}>
+              <option value="">Selecione...</option>
+              {alunos.map(a => <option key={a.id} value={a.id}>{a.nome}</option>)}
+            </select>
+          </div>
+        )}
+        <div style={{ marginBottom: 12 }}>
+          <label style={rotulo}>Plano</label>
+          <select required value={form.plano_id} onChange={e => set('plano_id', e.target.value)} style={estiloInput}>
+            <option value="">Selecione...</option>
+            {planos.map(p => <option key={p.id} value={p.id}>{p.nome} — {formatarMoeda(p.valor)} ({PERIODICIDADE_LABEL[p.periodicidade]})</option>)}
+          </select>
+        </div>
+        <div style={{ display: 'flex', gap: 12, marginBottom: 12 }}>
+          <div style={{ flex: 1 }}>
+            <label style={rotulo}>Dia de vencimento</label>
+            <input type="number" min={1} max={31} required value={form.dia_vencimento} onChange={e => set('dia_vencimento', e.target.value)} style={estiloInput} />
+          </div>
+          {!assinatura && (
+            <div style={{ flex: 1 }}>
+              <label style={rotulo}>Início</label>
+              <input type="date" required value={form.data_inicio} onChange={e => set('data_inicio', e.target.value)} style={estiloInput} />
+            </div>
+          )}
+          <div style={{ flex: 1 }}>
+            <label style={rotulo}>Valor da mensalidade</label>
+            <input type="number" step="0.01" min="0" value={form.valor_mensalidade} placeholder={plano ? `${Number(plano.valor).toFixed(2)} (do plano)` : 'O do plano'}
+              onChange={e => set('valor_mensalidade', e.target.value)} style={estiloInput} />
+          </div>
+        </div>
+        <div style={{ marginBottom: 12 }}>
+          <label style={rotulo}>Instituição parceira</label>
+          <select value={form.instituicao_id} onChange={e => set('instituicao_id', e.target.value)} style={estiloInput}>
+            <option value="">A do plano ({instPlano?.nome || 'nenhuma'})</option>
+            {instituicoes.filter(i => i.ativa || i.id === form.instituicao_id).map(i => <option key={i.id} value={i.id}>{i.nome}</option>)}
+          </select>
+        </div>
+        {instEfetiva && (
+          <div style={{ marginBottom: 12 }}>
+            <label style={rotulo}>Parte da instituição para este aluno</label>
+            <CampoRegra tipo={form.tipo_divisao} valor={form.valor_divisao} textoVazio={`Padrão (${regraPadrao})`}
+              onChange={c => setForm(f => ({ ...f, ...c }))} />
+            <div style={dica}>Para mudar valores de vários alunos a partir de um mês, use Instituições → Valores por aluno.</div>
+          </div>
+        )}
+        {erro && <p style={{ color: 'red', fontSize: 13 }}>{erro}</p>}
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 16 }}>
+          <button type="button" onClick={onFechar} style={btnCinza}>Cancelar</button>
+          <button type="submit" style={btnPrimario}>Salvar</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
 
 function ListaAssinaturas({ onVerAluno }) {
   const [assinaturas, setAssinaturas] = useState([]);
   const [filtro, setFiltro] = useState('ativa');
   const [alunos, setAlunos] = useState([]);
   const [planos, setPlanos] = useState([]);
-  const [modalAberto, setModalAberto] = useState(false);
-  const [form, setForm] = useState({ ...formAssinaturaVazio, data_inicio: hojeISO() });
-  const [erro, setErro] = useState('');
+  const [modal, setModal] = useState(null); // null | 'nova' | assinatura
+  const [perguntar, setPerguntar] = useState(null); // { assinatura_id, quantidade }
+  const instituicoes = useInstituicoes();
 
   const carregar = () => { axios.get(`/assinaturas?status=${filtro}`).then(r => setAssinaturas(r.data)); };
   useEffect(carregar, [filtro]);
@@ -266,17 +375,6 @@ function ListaAssinaturas({ onVerAluno }) {
     axios.get('/usuarios?role=aluno').then(r => setAlunos(r.data));
     axios.get('/planos').then(r => setPlanos(r.data));
   }, []);
-
-  const abrirNova = () => { setForm({ ...formAssinaturaVazio, data_inicio: hojeISO() }); setModalAberto(true); setErro(''); };
-
-  const salvar = async (e) => {
-    e.preventDefault(); setErro('');
-    try {
-      await axios.post('/assinaturas', form);
-      setModalAberto(false);
-      carregar();
-    } catch (ex) { setErro(ex.response?.data?.erro || 'Erro ao salvar'); }
-  };
 
   const pausar = async (a) => { await axios.put(`/assinaturas/${a.id}/pausar`); carregar(); };
   const reativar = async (a) => { await axios.put(`/assinaturas/${a.id}/reativar`); carregar(); };
@@ -288,6 +386,7 @@ function ListaAssinaturas({ onVerAluno }) {
       : `Essa assinatura já tem uma fatura pendente (venc. ${formatData(r.data.fatura.data_vencimento)}).`);
     carregar();
   };
+  const nomeInstituicao = (a) => a.Instituicao?.nome || instituicoes.find(i => i.id === a.Plano?.instituicao_id)?.nome;
 
   return (
     <div>
@@ -301,7 +400,7 @@ function ListaAssinaturas({ onVerAluno }) {
             </button>
           ))}
         </div>
-        <button style={btnPrimario} onClick={abrirNova}>+ Nova Assinatura</button>
+        <button style={btnPrimario} onClick={() => setModal('nova')}>+ Nova Assinatura</button>
       </div>
 
       <div style={cardEstilo}>
@@ -310,6 +409,8 @@ function ListaAssinaturas({ onVerAluno }) {
             <tr style={{ background: '#fafafa' }}>
               <th style={thEstilo}>Nome</th>
               <th style={thEstilo}>Plano</th>
+              <th style={thEstilo}>Mensalidade</th>
+              <th style={thEstilo}>Instituição</th>
               <th style={thEstilo}>Dia Vencimento</th>
               <th style={thEstilo}>Status</th>
               <th style={thEstilo}></th>
@@ -317,7 +418,7 @@ function ListaAssinaturas({ onVerAluno }) {
           </thead>
           <tbody>
             {assinaturas.length === 0 && (
-              <tr><td colSpan={5} style={{ padding: 32, textAlign: 'center', color: '#aaa' }}>Nenhuma assinatura encontrada.</td></tr>
+              <tr><td colSpan={7} style={{ padding: 32, textAlign: 'center', color: '#aaa' }}>Nenhuma assinatura encontrada.</td></tr>
             )}
             {assinaturas.map(a => (
               <tr key={a.id} style={{ borderTop: '1px solid #f0f0f0' }}>
@@ -327,12 +428,22 @@ function ListaAssinaturas({ onVerAluno }) {
                   </button>
                 </td>
                 <td style={{ padding: '10px 16px', fontSize: 13 }}>{a.Plano?.nome}</td>
+                <td style={{ padding: '10px 16px', fontSize: 13 }}>
+                  {formatarMoeda(a.valor_mensalidade ?? a.Plano?.valor)}
+                  {a.valor_mensalidade != null && <div style={dica}>valor próprio</div>}
+                </td>
+                <td style={{ padding: '10px 16px', fontSize: 13 }}>
+                  {nomeInstituicao(a) || <span style={{ color: '#aaa' }}>—</span>}
+                  {a.instituicao_id && <div style={dica}>exceção da assinatura</div>}
+                  {a.tipo_divisao && <div style={dica}>regra própria: {descreverRegra(a.tipo_divisao, a.valor_divisao)}</div>}
+                </td>
                 <td style={{ padding: '10px 16px', fontSize: 13 }}>{a.dia_vencimento}</td>
                 <td style={{ padding: '10px 16px', fontSize: 12, fontWeight: 700, color: a.status === 'ativa' ? '#2e7d32' : a.status === 'pausada' ? '#ef6c00' : '#888' }}>
                   {STATUS_ASSINATURA_LABEL[a.status]}
                 </td>
                 <td style={{ padding: '10px 16px' }}>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {a.status !== 'finalizada' && <button onClick={() => setModal(a)} style={btnCinza}>Editar</button>}
                     {a.status === 'ativa' && <button onClick={() => gerarFatura(a)} style={btnAzul}>Gerar Fatura</button>}
                     {a.status === 'ativa' && <button onClick={() => pausar(a)} style={{ ...btnCinza, color: '#ef6c00', borderColor: '#ef6c00' }}>Pausar</button>}
                     {a.status === 'pausada' && <button onClick={() => reativar(a)} style={btnVerde}>Reativar</button>}
@@ -345,40 +456,17 @@ function ListaAssinaturas({ onVerAluno }) {
         </table>
       </div>
 
-      {modalAberto && (
-        <Modal titulo="Nova Assinatura" onFechar={() => setModalAberto(false)}>
-          <form onSubmit={salvar}>
-            <div style={{ marginBottom: 12 }}>
-              <label style={{ display: 'block', fontSize: 13, marginBottom: 4 }}>Aluno</label>
-              <select required value={form.aluno_id} onChange={e => setForm(f => ({ ...f, aluno_id: e.target.value }))} style={estiloInput}>
-                <option value="">Selecione...</option>
-                {alunos.map(a => <option key={a.id} value={a.id}>{a.nome}</option>)}
-              </select>
-            </div>
-            <div style={{ marginBottom: 12 }}>
-              <label style={{ display: 'block', fontSize: 13, marginBottom: 4 }}>Plano</label>
-              <select required value={form.plano_id} onChange={e => setForm(f => ({ ...f, plano_id: e.target.value }))} style={estiloInput}>
-                <option value="">Selecione...</option>
-                {planos.map(p => <option key={p.id} value={p.id}>{p.nome} — {formatarMoeda(p.valor)} ({PERIODICIDADE_LABEL[p.periodicidade]})</option>)}
-              </select>
-            </div>
-            <div style={{ display: 'flex', gap: 12, marginBottom: 12 }}>
-              <div style={{ flex: 1 }}>
-                <label style={{ display: 'block', fontSize: 13, marginBottom: 4 }}>Dia de vencimento</label>
-                <input type="number" min={1} max={31} required value={form.dia_vencimento} onChange={e => setForm(f => ({ ...f, dia_vencimento: e.target.value }))} style={estiloInput} />
-              </div>
-              <div style={{ flex: 1 }}>
-                <label style={{ display: 'block', fontSize: 13, marginBottom: 4 }}>Início</label>
-                <input type="date" required value={form.data_inicio} onChange={e => setForm(f => ({ ...f, data_inicio: e.target.value }))} style={estiloInput} />
-              </div>
-            </div>
-            {erro && <p style={{ color: 'red', fontSize: 13 }}>{erro}</p>}
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 16 }}>
-              <button type="button" onClick={() => setModalAberto(false)} style={btnCinza}>Cancelar</button>
-              <button type="submit" style={btnPrimario}>Salvar</button>
-            </div>
-          </form>
-        </Modal>
+      {modal && (
+        <ModalAssinatura assinatura={modal === 'nova' ? null : modal} alunos={alunos} planos={planos} instituicoes={instituicoes}
+          onFechar={() => setModal(null)}
+          onSalva={(salva) => {
+            setModal(null); carregar();
+            if (salva.em_aberto_afetadas > 0) setPerguntar({ assinatura_id: salva.id, quantidade: salva.em_aberto_afetadas });
+          }} />
+      )}
+      {perguntar && (
+        <PerguntaAplicarEmAberto quantidade={perguntar.quantidade} onFechar={() => setPerguntar(null)}
+          onAplicar={() => axios.post(`/assinaturas/${perguntar.assinatura_id}/aplicar-em-aberto`)} />
       )}
     </div>
   );
@@ -430,6 +518,18 @@ function ModalPagarFatura({ fatura, onFechar, onPago }) {
       </div>
       <div style={{ marginBottom: 12, fontSize: 14 }}>
         <strong>Total Devido: {formatarMoeda(totalDevido)}</strong>
+        {fatura.Instituicao && fatura.tipo_divisao && (() => {
+          const bruto = Math.round((parseFloat(valorPago) || 0) * 100);
+          const inst = fatura.tipo_divisao === 'percentual'
+            ? Math.round(bruto * Math.round(parseFloat(fatura.valor_divisao) * 100) / 10000)
+            : Math.min(Math.round(parseFloat(fatura.valor_divisao) * 100), bruto);
+          return (
+            <div style={{ fontSize: 12, color: '#666', marginTop: 4 }}>
+              {fatura.Instituicao.nome}: {formatarMoeda(inst / 100)} · Seu líquido: {formatarMoeda((bruto - inst) / 100)}
+              {fatura.Instituicao.forma_recebimento === 'liquido' && <div style={{ color: '#6a1b9a' }}>Esta instituição costuma depositar já descontado. Use esta baixa só se o responsável pagou direto a você.</div>}
+            </div>
+          );
+        })()}
       </div>
       <div style={{ display: 'flex', gap: 12, marginBottom: 12 }}>
         <div style={{ flex: 1 }}>
@@ -506,6 +606,7 @@ function ListaFaturas({ onVerAluno }) {
   const [busca, setBusca] = useState('');
   const [filtroStatus, setFiltroStatus] = useState('todas');
   const [filtroPlano, setFiltroPlano] = useState('todos');
+  const [filtroInstituicao, setFiltroInstituicao] = useState('todas');
   const [pagina, setPagina] = useState(1);
   const [modalPagar, setModalPagar] = useState(null);
   const [modalGerar, setModalGerar] = useState(false);
@@ -524,7 +625,8 @@ function ListaFaturas({ onVerAluno }) {
   const desfazerPagamento = async (f) => {
     const pagamentoId = f.Pagamentos?.[0]?.id;
     if (!pagamentoId) return;
-    await axios.delete(`/pagamentos/${pagamentoId}`);
+    try { await axios.delete(`/pagamentos/${pagamentoId}`); }
+    catch (ex) { alert(ex.response?.data?.erro || 'Não foi possível desfazer'); }
     carregar();
   };
 
@@ -535,6 +637,8 @@ function ListaFaturas({ onVerAluno }) {
     if (filtroStatus !== 'todas' && st !== filtroStatus) return false;
     if (filtroPlano === 'avulsa' && f.plano_id) return false;
     if (filtroPlano !== 'todos' && filtroPlano !== 'avulsa' && f.plano_id !== filtroPlano) return false;
+    if (filtroInstituicao === 'nenhuma' && f.instituicao_id) return false;
+    if (filtroInstituicao !== 'todas' && filtroInstituicao !== 'nenhuma' && f.instituicao_id !== filtroInstituicao) return false;
     if (busca && !(f.Aluno?.nome || '').toLowerCase().includes(busca.toLowerCase())) return false;
     return true;
   });
@@ -542,6 +646,7 @@ function ListaFaturas({ onVerAluno }) {
     numero: f => f.id,
     nome: f => f.Aluno?.nome || '',
     plano: f => f.descricao || f.Plano?.nome || '',
+    instituicao: f => f.Instituicao?.nome || '',
     data_vencimento: f => f.data_vencimento || '',
     total_devido: f => parseFloat(f.valor) - parseFloat(f.desconto || 0) + parseFloat(f.juros || 0),
     data_pagamento: f => f.Pagamentos?.[0]?.data_pagamento || '',
@@ -566,6 +671,10 @@ function ListaFaturas({ onVerAluno }) {
     return acc;
   }, {})).sort((a, b) => a.nome.localeCompare(b.nome));
   const temAvulsa = faturas.some(f => !f.plano_id);
+  const instituicoesDasFaturas = Object.values(faturas.reduce((acc, f) => {
+    if (f.Instituicao && !acc[f.Instituicao.id]) acc[f.Instituicao.id] = f.Instituicao;
+    return acc;
+  }, {})).sort((a, b) => a.nome.localeCompare(b.nome));
   const totalPaginas = Math.max(1, Math.ceil(ordenadas.length / POR_PAG));
   const slice = ordenadas.slice((pagina - 1) * POR_PAG, pagina * POR_PAG);
 
@@ -573,6 +682,7 @@ function ListaFaturas({ onVerAluno }) {
     { key: 'numero', label: 'No.' },
     { key: 'nome', label: 'Nome' },
     { key: 'plano', label: 'Plano' },
+    { key: 'instituicao', label: 'Instituição' },
     { key: 'data_vencimento', label: 'Vencimento' },
     { key: 'total_devido', label: 'Total Devido' },
     { key: 'data_pagamento', label: 'Pagamento' },
@@ -596,6 +706,13 @@ function ListaFaturas({ onVerAluno }) {
             {planosDasFaturas.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}
             {temAvulsa && <option value="avulsa">Avulsa (sem plano)</option>}
           </select>
+          {instituicoesDasFaturas.length > 0 && (
+            <select value={filtroInstituicao} onChange={e => { setFiltroInstituicao(e.target.value); setPagina(1); }} style={{ ...estiloInput, width: 200 }}>
+              <option value="todas">Todas as instituições</option>
+              {instituicoesDasFaturas.map(i => <option key={i.id} value={i.id}>{i.nome}</option>)}
+              <option value="nenhuma">Sem instituição</option>
+            </select>
+          )}
         </div>
         <button style={btnVerde} onClick={() => setModalGerar(true)}>+ Gerar Antecipada</button>
       </div>
@@ -614,7 +731,7 @@ function ListaFaturas({ onVerAluno }) {
           </thead>
           <tbody>
             {slice.length === 0 && (
-              <tr><td colSpan={8} style={{ padding: 32, textAlign: 'center', color: '#aaa' }}>Nenhuma fatura encontrada.</td></tr>
+              <tr><td colSpan={9} style={{ padding: 32, textAlign: 'center', color: '#aaa' }}>Nenhuma fatura encontrada.</td></tr>
             )}
             {slice.map(f => {
               const st = statusFatura(f);
@@ -632,7 +749,11 @@ function ListaFaturas({ onVerAluno }) {
                     </div>
                   </td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{f.descricao || f.Plano?.nome || 'Avulsa'}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{formatData(f.data_vencimento)}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{f.Instituicao?.nome || <span style={{ color: '#aaa' }}>—</span>}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13 }}>
+                    {formatData(f.data_vencimento)}
+                    {st === 'aguardando' && <div style={dica}>depósito previsto {formatData(f.data_prevista_recebimento)}</div>}
+                  </td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{formatarMoeda(totalDevido)}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{pagamento ? formatData(pagamento.data_pagamento) : '—'}</td>
                   <td style={{ padding: '10px 16px' }}>
@@ -645,7 +766,9 @@ function ListaFaturas({ onVerAluno }) {
                       {f.status === 'pendente' && <button onClick={() => setModalPagar(f)} style={btnVerde}>$ Pagar</button>}
                       {f.status === 'pendente' && <button onClick={() => cancelar(f)} style={btnPerigo}>✕ Cancelar</button>}
                       {f.status === 'pago' && <button onClick={() => abrirReciboEmNovaAba(f)} style={btnAzul}>Recibo</button>}
-                      {f.status === 'pago' && <button onClick={() => desfazerPagamento(f)} style={btnPerigo}>↺ Desfazer</button>}
+                      {f.status === 'pago' && !pagamento?.lote_id && !pagamento?.repasse_id && <button onClick={() => desfazerPagamento(f)} style={btnPerigo}>↺ Desfazer</button>}
+                      {f.status === 'pago' && pagamento?.lote_id && <span title="Pago em lote: para desfazer, desfaça o lote inteiro" style={{ fontSize: 11, color: '#6a1b9a', alignSelf: 'center' }}>em lote</span>}
+                      {f.status === 'pago' && !pagamento?.lote_id && pagamento?.repasse_id && <span title="Já repassado à instituição: desfaça o repasse antes" style={{ fontSize: 11, color: '#888', alignSelf: 'center' }}>repassado</span>}
                     </div>
                   </td>
                 </tr>
@@ -681,6 +804,7 @@ export default function Financeiro({ onVerAluno }) {
     ['planos', 'Planos'],
     ['assinaturas', 'Assinaturas'],
     ['faturas', 'Faturas'],
+    ['instituicoes', 'Instituições'],
   ];
 
   return (
@@ -699,6 +823,7 @@ export default function Financeiro({ onVerAluno }) {
       {aba === 'planos' && <ListaPlanos />}
       {aba === 'assinaturas' && <ListaAssinaturas onVerAluno={onVerAluno} />}
       {aba === 'faturas' && <ListaFaturas onVerAluno={onVerAluno} />}
+      {aba === 'instituicoes' && <ListaInstituicoes />}
     </div>
   );
 }

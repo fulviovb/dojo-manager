@@ -534,7 +534,7 @@ const relatorioFinanceiro = async (req, res) => {
     for (const m of mensalidadesDoRecorte) {
       if (m.status !== 'pendente') continue;
       valor_a_receber += parseFloat(m.valor) - parseFloat(m.desconto || 0) + parseFloat(m.juros || 0);
-      if (m.data_vencimento < hoje) mensalidades_vencidas++; else mensalidades_em_aberto++;
+      if ((m.data_prevista_recebimento || m.data_vencimento) < hoje) mensalidades_vencidas++; else mensalidades_em_aberto++;
     }
 
     const total_recebido = pagamentos.reduce((soma, p) => soma + parseFloat(p.valor_pago), 0);

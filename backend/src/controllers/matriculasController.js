@@ -1,4 +1,5 @@
 const { MatriculaAluno, Usuario, Turma, Faixa, Mensalidade } = require('../models');
+const { camposTaxaMatricula } = require('../services/mensalidadeService');
 const { ehDonoDaTurma } = require('../middleware/autorizacao');
 const { dataLocalISO } = require('../utils/data');
 
@@ -44,14 +45,18 @@ const criar = async (req, res) => {
     // entra nesta turma (não recobra em reativação de matrícula existente).
     if (criada && turma.taxa_matricula && parseFloat(turma.taxa_matricula) > 0) {
       const hoje = dataLocalISO(new Date());
+      // Herda a instituição da assinatura ativa do aluno, se houver (RE-04)
+      const financeiro = await camposTaxaMatricula({
+        escola_id: turma.escola_id, aluno_id, valor: turma.taxa_matricula, data: hoje,
+      });
       await Mensalidade.create({
         aluno_id,
         turma_id: turma.id,
         descricao: `Taxa de Matrícula — ${turma.nome.split('\n')[0]}`,
         mes_referencia: hoje,
         data_vencimento: hoje,
-        valor: turma.taxa_matricula,
         status: 'pendente',
+        ...financeiro,
       });
     }
 

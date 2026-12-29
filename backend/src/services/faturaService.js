@@ -1,7 +1,7 @@
-const { AssinaturaAluno, Mensalidade, PlanoMensalidade, Usuario } = require('../models');
+const { AssinaturaAluno, Mensalidade, PlanoMensalidade } = require('../models');
 const { dataLocalISO } = require('../utils/data');
-
-const MESES_POR_PERIODICIDADE = { mensal: 1, trimestral: 3, semestral: 6, anual: 12 };
+const { MESES_POR_PERIODICIDADE } = require('../utils/divisaoFinanceira');
+const { carregarInstituicoes, historicoPorAssinatura, camposFinanceiros } = require('./mensalidadeService');
 const ANTECEDENCIA_GERACAO_DIAS = 5;
 
 function ultimoDiaDoMes(ano, mes) {
@@ -45,6 +45,10 @@ async function gerarFaturasPendentes(escola_id) {
     include: [{ model: PlanoMensalidade, as: 'Plano' }],
   });
 
+  if (!assinaturas.length) return;
+  const instituicoesPorId = await carregarInstituicoes(escola_id);
+  const historicos = await historicoPorAssinatura(assinaturas.map((a) => a.id));
+
   for (const assinatura of assinaturas) {
     const meses = MESES_POR_PERIODICIDADE[assinatura.Plano.periodicidade] || 1;
     let venc = assinatura.proximo_vencimento;
@@ -58,8 +62,11 @@ async function gerarFaturasPendentes(escola_id) {
           assinatura_id: assinatura.id,
           mes_referencia: venc,
           data_vencimento: venc,
-          valor: assinatura.Plano.valor,
           status: 'pendente',
+          ...camposFinanceiros({
+            assinatura, plano: assinatura.Plano, historico: historicos.get(assinatura.id) || [],
+            instituicoesPorId, mesReferencia: venc, dataVencimento: venc,
+          }),
         },
       });
       venc = proximoCiclo(venc, assinatura.dia_vencimento, meses);
@@ -85,6 +92,9 @@ async function gerarFaturaAntecipada(assinatura) {
 
   const plano = assinatura.Plano || await assinatura.getPlano();
   const meses = MESES_POR_PERIODICIDADE[plano.periodicidade] || 1;
+  const instituicoesPorId = await carregarInstituicoes(assinatura.escola_id);
+  const historico = (await historicoPorAssinatura([assinatura.id])).get(assinatura.id) || [];
+  const venc = assinatura.proximo_vencimento;
 
   const [fatura, criada] = await Mensalidade.findOrCreate({
     where: { assinatura_id: assinatura.id, data_vencimento: assinatura.proximo_vencimento },
@@ -92,10 +102,10 @@ async function gerarFaturaAntecipada(assinatura) {
       aluno_id: assinatura.aluno_id,
       plano_id: assinatura.plano_id,
       assinatura_id: assinatura.id,
-      mes_referencia: assinatura.proximo_vencimento,
-      data_vencimento: assinatura.proximo_vencimento,
-      valor: plano.valor,
+      mes_referencia: venc,
+      data_vencimento: venc,
       status: 'pendente',
+      ...camposFinanceiros({ assinatura, plano, historico, instituicoesPorId, mesReferencia: venc, dataVencimento: venc }),
     },
   });
 

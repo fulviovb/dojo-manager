@@ -16,6 +16,16 @@ const Mensalidade = sequelize.define('Mensalidade', {
   desconto: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },
   juros: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },
   status: { type: DataTypes.ENUM('pendente', 'pago', 'cancelado'), defaultValue: 'pendente' },
+  // Gravados quando a mensalidade nasce (RN-03): mudar o cadastro depois não
+  // altera mensalidades existentes. valor_divisao é a parte da instituição
+  // nesta mensalidade (percentual, ou reais já multiplicados pelos meses do
+  // plano — RN-18).
+  instituicao_id: { type: DataTypes.UUID },
+  tipo_divisao: { type: DataTypes.ENUM('percentual', 'valor_fixo') },
+  valor_divisao: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },
+  // Vencida = pendente com esta data < hoje (RN-06). Na forma B é o dia do
+  // depósito do mês seguinte; nos demais casos, igual a data_vencimento.
+  data_prevista_recebimento: { type: DataTypes.DATEONLY },
 }, {
   tableName: 'mensalidades',
   indexes: [{ unique: true, fields: ['assinatura_id', 'data_vencimento'] }],

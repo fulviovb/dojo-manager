@@ -9,6 +9,11 @@ const PlanoMensalidade = sequelize.define('PlanoMensalidade', {
   periodicidade: { type: DataTypes.ENUM('mensal', 'trimestral', 'semestral', 'anual'), allowNull: false, defaultValue: 'mensal' },
   descricao: { type: DataTypes.TEXT },
   ativo: { type: DataTypes.BOOLEAN, defaultValue: true },
+  // Instituição parceira e regra de divisão própria do plano (opcional,
+  // com prioridade sobre a da instituição — RE-34)
+  instituicao_id: { type: DataTypes.UUID },
+  tipo_divisao: { type: DataTypes.ENUM('percentual', 'valor_fixo') },
+  valor_divisao: { type: DataTypes.DECIMAL(10, 2) },
 }, { tableName: 'planos_mensalidade' });
 
 module.exports = PlanoMensalidade;
