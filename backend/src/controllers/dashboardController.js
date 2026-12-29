@@ -144,12 +144,13 @@ const resumo = async (req, res) => {
       where: { mes_referencia: { [Op.gte]: mesAtual } },
       include: [
         { model: Usuario, as: 'Aluno', attributes: ['escola_id'], where: { escola_id } },
-        { model: Pagamento, attributes: ['valor_pago'] },
+        { model: Pagamento, attributes: ['valor_pago', 'valor_liquido'] },
       ],
     });
     const mensalidadesPendentes = mensalidadesDoMes.filter(m => m.status === 'pendente').length;
+    // Receita = o que fica com a escola (valor_liquido, seção 8.3)
     const receitaMes = mensalidadesDoMes.reduce((sum, m) => {
-      const pago = m.Pagamentos?.reduce((s, p) => s + parseFloat(p.valor_pago || 0), 0) || 0;
+      const pago = m.Pagamentos?.reduce((s, p) => s + parseFloat(p.valor_liquido ?? p.valor_pago ?? 0), 0) || 0;
       return sum + pago;
     }, 0);
 

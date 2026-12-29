@@ -11,6 +11,7 @@ import Financeiro from './pages/Financeiro';
 import Configuracoes from './pages/Configuracoes';
 import CheckinPublico from './pages/CheckinPublico';
 import ReciboPage from './pages/ReciboPage';
+import DemonstrativoRepassePage from './pages/DemonstrativoRepassePage';
 import Relatorios from './pages/Relatorios';
 import Conquistas from './pages/Conquistas';
 import RelatorioPage from './pages/RelatorioPage';
@@ -74,6 +75,8 @@ export default function App() {
   if (checkinMatch) return <CheckinPublico qrToken={checkinMatch[1]} />;
   const reciboMatch = window.location.pathname.match(/^\/recibo\/([^/]+)/);
   if (reciboMatch) return <ReciboPage mensalidadeId={reciboMatch[1]} />;
+  const repasseMatch = window.location.pathname.match(/^\/repasse\/([^/]+)\/demonstrativo/);
+  if (repasseMatch) return <DemonstrativoRepassePage repasseId={repasseMatch[1]} />;
   const relatorioMatch = window.location.pathname.match(/^\/relatorio\/([^/]+)/);
   if (relatorioMatch) return <RelatorioPage tipo={relatorioMatch[1]} />;
   const avaliadorMatch = window.location.pathname.match(/^\/exame-avaliador\/([^/]+)/);

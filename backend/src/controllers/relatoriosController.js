@@ -4,7 +4,7 @@ const {
   Usuario, Turma, ArteMarcial, Faixa, MatriculaAluno, GraduacaoAluno,
   HorarioTurma, Sala, Aula, Chamada, AssinaturaAluno, PlanoMensalidade, CriterioGraduacao,
   Pagamento, Mensalidade, IndicacaoExame,
-  Exame, ExameParticipante, ExamePagamento,
+  Exame, ExameParticipante, ExamePagamento, Instituicao,
 } = require('../models');
 const { resumoFinanceiro, cent, real } = require('../utils/pagamentoExame');
 const { ehDonoDaTurma } = require('../middleware/autorizacao');
@@ -468,7 +468,7 @@ const frequenciaPercentual = async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Erro interno' }); }
 };
 
-// GET /api/relatorios/financeiro?turma_id=&plano_id=&inicio=&fim=
+// GET /api/relatorios/financeiro?turma_id=&plano_id=&instituicao_id=&inicio=&fim=
 // Pagamentos do período (corpo do relatório) filtrados por turma (via
 // matrícula ativa) e/ou plano de pagamento, com um briefing de indicadores
 // no cabeçalho — recebido no período e situação atual (em aberto/vencidas)
@@ -476,13 +476,16 @@ const frequenciaPercentual = async (req, res) => {
 const relatorioFinanceiro = async (req, res) => {
   try {
     const escola_id = req.usuario.escola_id;
-    const { turma_id, plano_id } = req.query;
+    const { turma_id, plano_id, instituicao_id } = req.query;
     const inicio = req.query.inicio || umMesAtras();
     const fim = req.query.fim || dataLocalISO(new Date());
-    // % que o contratante (escola/academia que cede o espaço) recolhe da
-    // mensalidade — informado por quem pede o relatório, não vem de
-    // cadastro nenhum (varia por acordo, não é um dado fixo do sistema).
-    const percentualContratante = Math.min(100, Math.max(0, parseFloat(req.query.percentual_contratante) || 0));
+    // A parte da instituição vem da divisão GRAVADA em cada pagamento (RE-18):
+    // o antigo "% do contratante" digitado no relatório deixou de existir.
+    let instituicao = null;
+    if (instituicao_id) {
+      instituicao = await Instituicao.findOne({ where: { id: instituicao_id, escola_id } });
+      if (!instituicao) return res.status(404).json({ erro: 'Instituição não encontrada' });
+    }
 
     let turma = null;
     if (turma_id) {
@@ -506,6 +509,7 @@ const relatorioFinanceiro = async (req, res) => {
     const whereMensalidade = {
       ...(plano_id ? { plano_id } : {}),
       ...(alunoIds ? { aluno_id: { [Op.in]: alunoIds } } : {}),
+      ...(instituicao_id ? { instituicao_id } : {}),
     };
 
     const pagamentos = await Pagamento.findAll({
@@ -517,6 +521,7 @@ const relatorioFinanceiro = async (req, res) => {
         include: [
           { model: Usuario, as: 'Aluno', attributes: ['id', 'nome'], where: { escola_id } },
           { model: PlanoMensalidade, as: 'Plano', attributes: ['id', 'nome'] },
+          { model: Instituicao, as: 'Instituicao', attributes: ['id', 'nome'] },
         ],
       }],
       order: [['data_pagamento', 'DESC']],
@@ -538,11 +543,14 @@ const relatorioFinanceiro = async (req, res) => {
     }
 
     const total_recebido = pagamentos.reduce((soma, p) => soma + parseFloat(p.valor_pago), 0);
+    const parte_instituicoes = pagamentos.reduce((soma, p) => soma + parseFloat(p.valor_instituicao || 0), 0);
+    const ganho_liquido = pagamentos.reduce((soma, p) => soma + parseFloat(p.valor_liquido ?? p.valor_pago), 0);
     const alunosPagantes = new Set(pagamentos.map((p) => p.Mensalidade.aluno_id));
 
     res.json({
       turma: turma ? { id: turma.id, nome: turma.nome } : null,
       plano: plano ? { id: plano.id, nome: plano.nome } : null,
+      instituicao: instituicao ? { id: instituicao.id, nome: instituicao.nome } : null,
       periodo: { inicio, fim },
       indicadores: {
         total_recebido,
@@ -552,13 +560,17 @@ const relatorioFinanceiro = async (req, res) => {
         mensalidades_em_aberto,
         mensalidades_vencidas,
         valor_a_receber,
-        percentual_contratante: percentualContratante,
-        valor_contratante: total_recebido * (percentualContratante / 100),
+        parte_instituicoes: Math.round(parte_instituicoes * 100) / 100,
+        ganho_liquido: Math.round(ganho_liquido * 100) / 100,
       },
       pagamentos: pagamentos.map((p) => ({
         id: p.id,
         data_pagamento: p.data_pagamento,
         valor_pago: p.valor_pago,
+        valor_instituicao: p.valor_instituicao,
+        valor_liquido: p.valor_liquido ?? p.valor_pago,
+        instituicao: p.Mensalidade.Instituicao?.nome || null,
+        em_lote: !!p.lote_id,
         forma_pagamento: p.forma_pagamento,
         aluno_id: p.Mensalidade.aluno_id,
         aluno: p.Mensalidade.Aluno?.nome,

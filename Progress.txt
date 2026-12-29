@@ -2119,5 +2119,14 @@ Requisitos: gestao-financeira/escola-lote-e-repasse.md (29/12/2026).
     - Testes: 35 unitários + e2e com 36 checagens em cópia do banco, com os
       prints reais (ACC 11/11, Criança em Foco 6/7 — o 7º é a anomalia
       real de 95/95, apontada pela conferência).
-[ ] Etapa 3 — Repasse e painel líquido (RE-13 a RE-15, RE-17, RE-18, RE-20)
+[x] Etapa 3 — Repasse e painel líquido (RE-13 a RE-15, RE-17, RE-18, RE-20) (29/12/2026)
+    - Model Repasse (tabela repasses): data, "até", valor, forma, comprovante (privado), itens, desfeito_em/motivo
+    - /api/repasses (admin): pendentes (a repassar = parte da instituição de pagamentos sem repasse e fora de lote),
+      registrar (transação + lock; 409 se algum já repassado/em lote/depois do "até"), detalhe, comprovante, desfazer (motivo)
+    - RE-20: forma B só aceita baixa individual com "recebido direto do responsável" (400 com orientação); parte da instituição vai para a repassar
+    - Pagamento repassado não se desfaz (409: desfaça antes o repasse)
+    - Painel: ganho líquido (valor_liquido), bruto, parte das instituições e a repassar; dashboard usa valor_liquido
+    - Relatório financeiro: sai o "% do contratante" digitado; entra filtro por instituição e a divisão gravada (bruto/instituição/líquido)
+    - Telas: Instituições → coluna "A repassar" + botão Repasses (pendentes, registrar, histórico, desfazer); demonstrativo imprimível /repasse/:id/demonstrativo
+    - Testes: unitário (10 × R$ 150 a 30% = R$ 450 / R$ 1.050) + e2e em banco descartável 28/28
 [ ] Etapa 4 — Integração Finanças Familiar (RE-21 a RE-25)

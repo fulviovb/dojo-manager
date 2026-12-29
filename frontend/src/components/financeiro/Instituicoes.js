@@ -5,6 +5,7 @@ import {
   FORMA_RECEBIMENTO_LABEL, formatarMoeda, formatData, descreverRegra, hojeISO, Modal, CampoRegra, PerguntaAplicarEmAberto,
 } from './comum';
 import { ModalHistoricoLotes } from './Lotes';
+import { ModalRepasses } from './Repasses';
 
 const MESES_PERIODICIDADE = { mensal: 1, trimestral: 3, semestral: 6, anual: 12 };
 const formVazio = { nome: '', forma_recebimento: 'repasse', tipo_divisao: 'percentual', valor_divisao: '', valor_divisao_matricula: '', dia_previsto: '' };
@@ -299,8 +300,13 @@ export default function ListaInstituicoes() {
   const [valores, setValores] = useState(null);
   const [perguntar, setPerguntar] = useState(null); // { instituicao, quantidade }
   const [lotes, setLotes] = useState(null);
+  const [repasses, setRepasses] = useState(null);
+  const [aRepassar, setARepassar] = useState({}); // instituicao_id → total
 
-  const carregar = () => { axios.get(`/instituicoes?todas=${mostrarTodas}`).then(r => setLista(r.data)); };
+  const carregar = () => {
+    axios.get(`/instituicoes?todas=${mostrarTodas}`).then(r => setLista(r.data));
+    axios.get('/repasses/pendentes').then(r => setARepassar(Object.fromEntries(r.data.instituicoes.map(x => [x.instituicao.id, Number(x.total)])))).catch(() => {});
+  };
   useEffect(carregar, [mostrarTodas]);
 
   const desativar = async (i) => { await axios.delete(`/instituicoes/${i.id}`); carregar(); };
@@ -325,13 +331,14 @@ export default function ListaInstituicoes() {
               <th style={thEstilo}>Parte da instituição</th>
               <th style={thEstilo}>Dia previsto</th>
               <th style={thEstilo}>Planos</th>
+              <th style={{ ...thEstilo, textAlign: 'right' }}>A repassar</th>
               <th style={thEstilo}>Status</th>
               <th style={thEstilo}></th>
             </tr>
           </thead>
           <tbody>
             {lista.length === 0 && (
-              <tr><td colSpan={7} style={{ padding: 32, textAlign: 'center', color: '#aaa' }}>Nenhuma instituição cadastrada.</td></tr>
+              <tr><td colSpan={8} style={{ padding: 32, textAlign: 'center', color: '#aaa' }}>Nenhuma instituição cadastrada.</td></tr>
             )}
             {lista.map(i => (
               <tr key={i.id} style={{ borderTop: '1px solid #f0f0f0' }}>
@@ -345,6 +352,7 @@ export default function ListaInstituicoes() {
                 </td>
                 <td style={tdEstilo}>{i.dia_previsto || '—'}</td>
                 <td style={{ ...tdEstilo, fontSize: 12, color: '#555' }}>{i.planos.length ? i.planos.map(p => p.nome).join(', ') : <span style={{ color: '#c62828' }}>nenhum plano vinculado</span>}</td>
+                <td style={{ ...tdEstilo, textAlign: 'right', fontWeight: 600, color: aRepassar[i.id] ? '#ad1457' : '#aaa' }}>{aRepassar[i.id] ? formatarMoeda(aRepassar[i.id]) : '—'}</td>
                 <td style={{ ...tdEstilo, fontSize: 12 }}>
                   <span style={{ color: i.ativa ? '#2e7d32' : '#c62828', fontWeight: 700 }}>{i.ativa ? 'Ativa' : 'Inativa'}</span>
                 </td>
@@ -353,6 +361,7 @@ export default function ListaInstituicoes() {
                     <button onClick={() => setEditando(i)} style={btnAzul}>Editar</button>
                     <button onClick={() => setValores(i)} style={btnCinza}>Valores por aluno</button>
                     {i.forma_recebimento === 'liquido' && <button onClick={() => setLotes(i)} style={btnCinza}>Lotes</button>}
+                    {(i.forma_recebimento === 'repasse' || aRepassar[i.id]) && <button onClick={() => setRepasses(i)} style={btnCinza}>Repasses</button>}
                     {i.ativa
                       ? <button onClick={() => desativar(i)} style={btnPerigo}>Desativar</button>
                       : <button onClick={() => ativar(i)} style={btnVerde}>Ativar</button>}
@@ -376,6 +385,7 @@ export default function ListaInstituicoes() {
       )}
       {valores && <ModalValoresAlunos instituicao={valores} onFechar={() => setValores(null)} />}
       {lotes && <ModalHistoricoLotes instituicao={lotes} onFechar={() => setLotes(null)} />}
+      {repasses && <ModalRepasses instituicao={repasses} onFechar={() => setRepasses(null)} onMudou={carregar} />}
       {perguntar && (
         <PerguntaAplicarEmAberto quantidade={perguntar.quantidade} onFechar={() => setPerguntar(null)}
           onAplicar={() => axios.post(`/instituicoes/${perguntar.instituicao.id}/aplicar-em-aberto`, {})} />

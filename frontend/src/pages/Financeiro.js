@@ -58,8 +58,11 @@ function PainelFinanceiro() {
         <StatTile label="Em Aberto" value={dados.em_aberto} color="#ef6c00" bg="#fff3e0" />
         <StatTile label="Vencidas" value={dados.vencidas} color="#c62828" bg="#ffebee" />
         {dados.aguardando_instituicao > 0 && <StatTile label="Aguardando instituição" value={dados.aguardando_instituicao} color="#6a1b9a" bg="#f3e5f5" />}
-        <StatTile label="Ganhos este mês" value={formatarMoeda(dados.ganhos_mes_atual)} color="#2e7d32" bg="#e8f5e9" />
-        <StatTile label="Ganhos mês passado" value={formatarMoeda(dados.ganhos_mes_passado)} color="#1565c0" bg="#e3f2fd" />
+        <StatTile label="Ganho líquido este mês" value={formatarMoeda(dados.ganhos_mes_atual)} color="#2e7d32" bg="#e8f5e9" />
+        {Number(dados.instituicoes_mes_atual) > 0 && <StatTile label="Bruto este mês" value={formatarMoeda(dados.bruto_mes_atual)} color="#37474f" bg="#eceff1" />}
+        {Number(dados.instituicoes_mes_atual) > 0 && <StatTile label="Parte das instituições" value={formatarMoeda(dados.instituicoes_mes_atual)} color="#6a1b9a" bg="#f3e5f5" />}
+        {Number(dados.a_repassar) > 0 && <StatTile label="A repassar" value={formatarMoeda(dados.a_repassar)} color="#ad1457" bg="#fce4ec" />}
+        <StatTile label="Ganho líquido mês passado" value={formatarMoeda(dados.ganhos_mes_passado)} color="#1565c0" bg="#e3f2fd" />
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 220px', gap: 16 }}>
@@ -482,6 +485,9 @@ function ModalPagarFatura({ fatura, onFechar, onPago }) {
   const [formaPagamento, setFormaPagamento] = useState('pix');
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
+  // Forma B: baixa individual só como exceção (RE-20)
+  const formaB = fatura.Instituicao?.forma_recebimento === 'liquido';
+  const [recebidoDireto, setRecebidoDireto] = useState(false);
 
   const totalDevido = parseFloat(fatura.valor) - (parseFloat(desconto) || 0) + (parseFloat(juros) || 0);
   const [valorPago, setValorPago] = useState(totalDevido);
@@ -493,7 +499,7 @@ function ModalPagarFatura({ fatura, onFechar, onPago }) {
     try {
       await axios.post('/pagamentos', {
         mensalidade_id: fatura.id, valor_pago: valorPago, data_pagamento: dataPagamento,
-        forma_pagamento: formaPagamento, juros, desconto,
+        forma_pagamento: formaPagamento, juros, desconto, recebido_direto: formaB ? recebidoDireto : undefined,
       });
       onPago();
     } catch (ex) { setErro(ex.response?.data?.erro || 'Erro ao registrar pagamento'); }
@@ -527,7 +533,15 @@ function ModalPagarFatura({ fatura, onFechar, onPago }) {
           return (
             <div style={{ fontSize: 12, color: '#666', marginTop: 4 }}>
               {fatura.Instituicao.nome}: {formatarMoeda(inst / 100)} · Seu líquido: {formatarMoeda((bruto - inst) / 100)}
-              {fatura.Instituicao.forma_recebimento === 'liquido' && <div style={{ color: '#6a1b9a' }}>Esta instituição costuma depositar já descontado. Use esta baixa só se o responsável pagou direto a você.</div>}
+              {formaB && (
+                <label style={{ display: 'flex', gap: 6, alignItems: 'flex-start', marginTop: 8, padding: 8, background: '#f3e5f5', borderRadius: 6, color: '#4a148c', cursor: 'pointer' }}>
+                  <input type="checkbox" checked={recebidoDireto} onChange={e => setRecebidoDireto(e.target.checked)} style={{ marginTop: 2 }} />
+                  <span>
+                    <strong>Recebido direto do responsável.</strong> {fatura.Instituicao.nome} recebe esta mensalidade e deposita em lote
+                    (Faturas → Receber em lote). Marque só se a família pagou a você: a parte da instituição ({formatarMoeda(inst / 100)}) vai para "a repassar".
+                  </span>
+                </label>
+              )}
             </div>
           );
         })()}
@@ -553,7 +567,7 @@ function ModalPagarFatura({ fatura, onFechar, onPago }) {
       {erro && <p style={{ color: 'red', fontSize: 13 }}>{erro}</p>}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
         <button type="button" onClick={onFechar} style={btnCinza}>Cancelar</button>
-        <button onClick={confirmar} disabled={salvando} style={btnVerde}>{salvando ? 'Pagando...' : '$ Pagar'}</button>
+        <button onClick={confirmar} disabled={salvando || (formaB && !recebidoDireto)} style={{ ...btnVerde, opacity: formaB && !recebidoDireto ? 0.5 : 1 }}>{salvando ? 'Pagando...' : '$ Pagar'}</button>
       </div>
     </Modal>
   );

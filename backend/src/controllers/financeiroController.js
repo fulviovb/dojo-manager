@@ -5,6 +5,7 @@ const { gerarFaturasPendentes } = require('../services/faturaService');
 const { camposFinanceiros, camposTaxaMatricula, carregarInstituicoes, recalcularEmAberto } = require('../services/mensalidadeService');
 const { dataLocalISO } = require('../utils/data');
 const { dividirPagamento, erroRegraDivisao, dataPrevistaRecebimento } = require('../utils/divisaoFinanceira');
+const { totaisARepassar } = require('./repassesController');
 
 const INCLUDE_INSTITUICAO = { model: Instituicao, as: 'Instituicao', attributes: ['id', 'nome', 'forma_recebimento', 'dia_previsto'] };
 
@@ -257,13 +258,23 @@ const listarPagamentos = async (req, res) => {
 // (8.4 #1 e #2). A parte da instituição sai da regra gravada (RN-02).
 const registrarPagamento = async (req, res) => {
   try {
-    const { mensalidade_id, valor_pago, data_pagamento, forma_pagamento, observacao, juros, desconto } = req.body;
+    const { mensalidade_id, valor_pago, data_pagamento, forma_pagamento, juros, desconto, recebido_direto } = req.body;
+    let { observacao } = req.body;
     if (!(Number(valor_pago) > 0)) return res.status(400).json({ erro: 'Informe o valor do pagamento' });
 
     const resultado = await sequelize.transaction(async (t) => {
       const mensalidade = await buscarMensalidadeDaEscola(mensalidade_id, req.usuario.escola_id, { transaction: t, lock: t.LOCK.UPDATE });
       if (!mensalidade) return { status: 404, corpo: { erro: 'Mensalidade não encontrada' } };
       if (mensalidade.status !== 'pendente') return { status: 409, corpo: { erro: 'Esta fatura não está pendente' } };
+      // Forma B: quem recebe é a instituição, em lote. Baixa individual só
+      // como exceção, "recebido direto do responsável" — e então a parte da
+      // instituição vai para "a repassar" (RE-20)
+      if (mensalidade.Instituicao?.forma_recebimento === 'liquido') {
+        if (!recebido_direto) {
+          return { status: 400, corpo: { erro: `Esta mensalidade é recebida por ${mensalidade.Instituicao.nome}, em lote (Faturas → Receber em lote). Só dê baixa aqui se o responsável pagou direto a você, marcando "recebido direto do responsável".` } };
+        }
+        observacao = `Recebido direto do responsável${observacao ? ` — ${observacao}` : ''}`;
+      }
 
       if (juros !== undefined || desconto !== undefined) {
         await mensalidade.update({
@@ -299,7 +310,7 @@ const desfazerPagamento = async (req, res) => {
         return { status: 409, corpo: { erro: 'Este pagamento faz parte de um lote. Desfaça o lote inteiro.', lote_id: pagamento.lote_id } };
       }
       if (pagamento.repasse_id) {
-        return { status: 409, corpo: { erro: 'Este pagamento já foi repassado à instituição. Desfaça o repasse antes.', repasse_id: pagamento.repasse_id } };
+        return { status: 409, corpo: { erro: 'Este pagamento já foi repassado à instituição. Para desfazê-lo, desfaça antes o repasse em Financeiro → Instituições → Repasses; o pagamento volta para "a repassar".', repasse_id: pagamento.repasse_id } };
       }
       const mensalidade = pagamento.Mensalidade;
       await pagamento.destroy({ transaction: t });
@@ -327,7 +338,7 @@ const painel = async (req, res) => {
     const todasFaturas = await Mensalidade.findAll({
       include: [
         { model: Usuario, as: 'Aluno', attributes: [], where: { escola_id } },
-        { model: Pagamento, attributes: ['valor_pago', 'data_pagamento'] },
+        { model: Pagamento, attributes: ['valor_pago', 'valor_instituicao', 'valor_liquido', 'data_pagamento'] },
         { model: Instituicao, as: 'Instituicao', attributes: ['forma_recebimento'] },
       ],
     });
@@ -335,6 +346,9 @@ const painel = async (req, res) => {
     let aguardando_instituicao = 0;
     let em_aberto = 0, vencidas = 0, ganhos_mes_atual = 0, ganhos_mes_passado = 0;
     let total_ganho = 0, pagasNoPrazo = 0, pagasEmAtraso = 0;
+    // RE-17: o mês atual separado em bruto, parte das instituições e ganho
+    // líquido (o que fica com a escola). "Ganhos" passam a ser o líquido (8.3).
+    let bruto_mes_atual = 0, instituicoes_mes_atual = 0;
     const serie = Array.from({ length: 12 }, (_, i) => ({ mes: i + 1, ganhos: 0, a_receber: 0 }));
 
     for (const f of todasFaturas) {
@@ -350,7 +364,8 @@ const painel = async (req, res) => {
       }
       if (f.status === 'pago') {
         const pagamento = f.Pagamentos?.[0];
-        const valorPago = parseFloat(pagamento?.valor_pago || 0);
+        const bruto = parseFloat(pagamento?.valor_pago || 0);
+        const valorPago = pagamento?.valor_liquido !== null && pagamento?.valor_liquido !== undefined ? parseFloat(pagamento.valor_liquido) : bruto;
         total_ganho += valorPago;
         if (pagamento?.data_pagamento) {
           // Forma B: não se sabe quando a família pagou à instituição — fica
@@ -358,7 +373,11 @@ const painel = async (req, res) => {
           if (f.Instituicao?.forma_recebimento !== 'liquido') {
             if (pagamento.data_pagamento > f.data_vencimento) pagasEmAtraso++; else pagasNoPrazo++;
           }
-          if (pagamento.data_pagamento.slice(0, 7) === mesAtualISO) ganhos_mes_atual += valorPago;
+          if (pagamento.data_pagamento.slice(0, 7) === mesAtualISO) {
+            ganhos_mes_atual += valorPago;
+            bruto_mes_atual += bruto;
+            instituicoes_mes_atual += parseFloat(pagamento.valor_instituicao || 0);
+          }
           if (pagamento.data_pagamento.slice(0, 7) === mesPassadoISO) ganhos_mes_passado += valorPago;
           if (pagamento.data_pagamento.slice(0, 4) === String(ano)) {
             const mesIdx = parseInt(pagamento.data_pagamento.slice(5, 7)) - 1;
@@ -371,6 +390,9 @@ const painel = async (req, res) => {
     const totalPagas = pagasNoPrazo + pagasEmAtraso;
     const pct_pagas_em_atraso = totalPagas > 0 ? Math.round((pagasEmAtraso / totalPagas) * 100) : 0;
 
+    const porInstituicao = await totaisARepassar(escola_id);
+    const a_repassar = Object.values(porInstituicao).reduce((s, v) => s + v, 0) / 100;
+
     const [total_planos, total_assinaturas] = await Promise.all([
       PlanoMensalidade.count({ where: { escola_id, ativo: true } }),
       AssinaturaAluno.count({ where: { escola_id, status: 'ativa' } }),
@@ -379,6 +401,9 @@ const painel = async (req, res) => {
     res.json({
       ano,
       em_aberto, vencidas, aguardando_instituicao, ganhos_mes_atual, ganhos_mes_passado,
+      bruto_mes_atual: Math.round(bruto_mes_atual * 100) / 100,
+      instituicoes_mes_atual: Math.round(instituicoes_mes_atual * 100) / 100,
+      a_repassar,
       total_faturas: todasFaturas.length,
       total_ganho, total_planos, total_assinaturas, pct_pagas_em_atraso,
       serie,

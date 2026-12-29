@@ -222,12 +222,12 @@ function CardFrequenciaPercentual({ artes, turmas }) {
   );
 }
 
-function CardFinanceiro({ turmas, planos }) {
+function CardFinanceiro({ turmas, planos, instituicoes }) {
   const [turmaId, setTurmaId] = useState('');
   const [planoId, setPlanoId] = useState('');
   const [inicio, setInicio] = useState('');
   const [fim, setFim] = useState('');
-  const [percentualContratante, setPercentualContratante] = useState('');
+  const [instituicaoId, setInstituicaoId] = useState('');
   return (
     <Card titulo="Financeiro: Pagamentos">
       <div>
@@ -254,13 +254,17 @@ function CardFinanceiro({ turmas, planos }) {
           <input type="date" value={fim} onChange={e => setFim(e.target.value)} style={estiloInput} />
         </div>
       </div>
-      <div>
-        <span style={rotulo}>% do Contratante</span>
-        <input type="number" min="0" max="100" step="0.01" placeholder="0" value={percentualContratante}
-          onChange={e => setPercentualContratante(e.target.value)} style={estiloInput} />
-      </div>
-      <p style={{ fontSize: 12, color: '#888', margin: 0 }}>Pagamentos recebidos no período, com resumo de arrecadação e inadimplência do recorte.</p>
-      <button style={btnVerde} onClick={() => abrirRelatorio('financeiro', { turma_id: turmaId, plano_id: planoId, inicio, fim, percentual_contratante: percentualContratante })}>+ Gerar Relatório</button>
+      {instituicoes.length > 0 && (
+        <div>
+          <span style={rotulo}>Instituição</span>
+          <select value={instituicaoId} onChange={e => setInstituicaoId(e.target.value)} style={estiloInput}>
+            <option value="">Todas</option>
+            {instituicoes.map(i => <option key={i.id} value={i.id}>{i.nome}</option>)}
+          </select>
+        </div>
+      )}
+      <p style={{ fontSize: 12, color: '#888', margin: 0 }}>Pagamentos recebidos no período, com bruto, parte das instituições (a gravada em cada pagamento) e ganho líquido.</p>
+      <button style={btnVerde} onClick={() => abrirRelatorio('financeiro', { turma_id: turmaId, plano_id: planoId, instituicao_id: instituicaoId, inicio, fim })}>+ Gerar Relatório</button>
     </Card>
   );
 }
@@ -504,6 +508,7 @@ export default function Relatorios() {
   const [turmas, setTurmas] = useState([]);
   const [alunos, setAlunos] = useState([]);
   const [planos, setPlanos] = useState([]);
+  const [instituicoes, setInstituicoes] = useState([]);
   const [busca, setBusca] = useState('');
 
   useEffect(() => {
@@ -511,6 +516,7 @@ export default function Relatorios() {
     axios.get('/turmas').then(r => setTurmas(r.data));
     axios.get('/usuarios?role=aluno').then(r => setAlunos(r.data));
     axios.get('/planos?todos=true').then(r => setPlanos(r.data));
+    axios.get('/instituicoes').then(r => setInstituicoes(r.data)).catch(() => {}); // só admin
   }, []);
 
   const relatorios = [
@@ -523,7 +529,7 @@ export default function Relatorios() {
     { titulo: 'Frequência: Presença Mínima', node: <CardPresencaMinima artes={artes} /> },
     { titulo: 'Frequência: % de Presença', node: <CardFrequenciaPercentual artes={artes} turmas={turmas} /> },
     { titulo: 'Exame de Faixa', node: <CardExameFaixa artes={artes} /> },
-    { titulo: 'Financeiro: Pagamentos', node: <CardFinanceiro turmas={turmas} planos={planos} /> },
+    { titulo: 'Financeiro: Pagamentos', node: <CardFinanceiro turmas={turmas} planos={planos} instituicoes={instituicoes} /> },
     { titulo: 'Financeiro: Exame de Faixa', node: <CardFinanceiroExame artes={artes} /> },
     { titulo: 'Alunos sem Plano de Assinatura', node: <CardAlunosSemPlano /> },
     { titulo: 'Lista de Ex-Alunos', node: <CardAlunosSemTurma /> },

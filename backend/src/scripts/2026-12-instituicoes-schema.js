@@ -8,7 +8,7 @@
 // Histórico: pagamentos antigos ficam SEM divisão (valor_liquido = valor_pago,
 // valor_instituicao = 0) e mensalidades antigas com data prevista = vencimento.
 const sequelize = require('../config/database');
-const { Instituicao, AssinaturaValor, LoteRecebimento, DemonstrativoRelacao, Pagamento, Mensalidade } = require('../models');
+const { Instituicao, AssinaturaValor, LoteRecebimento, DemonstrativoRelacao, Repasse, Pagamento, Mensalidade } = require('../models');
 
 const COLUNA_JA_EXISTE = 'ER_DUP_FIELDNAME';
 const UUID = 'CHAR(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL';
@@ -30,6 +30,7 @@ async function main() {
   await AssinaturaValor.sync();
   await LoteRecebimento.sync();
   await DemonstrativoRelacao.sync();
+  await Repasse.sync();
 
   // Etapa 2B: vários anexos por lote (JSON) no lugar de um só. As colunas
   // antigas saem apenas se a tabela não tem lote com anexo (não perde nada).

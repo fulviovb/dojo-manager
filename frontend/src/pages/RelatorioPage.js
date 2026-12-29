@@ -373,24 +373,26 @@ async function exportarFinanceiroXLS(dados) {
   resumo.addRow(['Financeiro: Pagamentos']);
   resumo.addRow(['Turma', dados.turma ? dados.turma.nome.split('\n')[0] : 'Todas']);
   resumo.addRow(['Plano', dados.plano ? dados.plano.nome : 'Todos']);
+  resumo.addRow(['Instituição', dados.instituicao ? dados.instituicao.nome : 'Todas']);
   resumo.addRow(['Período', `${formatData(dados.periodo.inicio)} a ${formatData(dados.periodo.fim)}`]);
   resumo.addRow([]);
-  resumo.addRow(['Recebido no período', ind.total_recebido]);
+  resumo.addRow(['Recebido no período (bruto)', ind.total_recebido]);
+  resumo.addRow(['Parte das instituições', ind.parte_instituicoes]);
+  resumo.addRow(['Ganho líquido', ind.ganho_liquido]);
   resumo.addRow(['Pagamentos', ind.qtd_pagamentos]);
   resumo.addRow(['Ticket médio', ind.ticket_medio]);
   resumo.addRow(['Alunos pagantes', ind.alunos_pagantes]);
   resumo.addRow(['Em aberto', ind.mensalidades_em_aberto]);
   resumo.addRow(['Vencidas', ind.mensalidades_vencidas]);
   resumo.addRow(['A receber (pendente)', ind.valor_a_receber]);
-  resumo.addRow([`Contratante (${ind.percentual_contratante}%)`, ind.valor_contratante]);
   resumo.getColumn(1).width = 30;
   resumo.getColumn(2).width = 22;
 
   const pagamentos = wb.addWorksheet('Pagamentos');
-  pagamentos.addRow(['Data', 'Aluno', 'Plano', 'Forma', 'Valor']);
+  pagamentos.addRow(['Data', 'Aluno', 'Plano', 'Instituição', 'Forma', 'Valor', 'Parte da instituição', 'Líquido']);
   pagamentos.getRow(1).font = { bold: true };
   dados.pagamentos.forEach((p) => {
-    pagamentos.addRow([formatData(p.data_pagamento), p.aluno, p.plano, (p.forma_pagamento || '').replace(/_/g, ' '), Number(p.valor_pago)]);
+    pagamentos.addRow([formatData(p.data_pagamento), p.aluno, p.plano, p.instituicao || '', p.em_lote ? 'em lote' : (p.forma_pagamento || '').replace(/_/g, ' '), Number(p.valor_pago), Number(p.valor_instituicao || 0), Number(p.valor_liquido)]);
   });
   pagamentos.columns.forEach((c) => { c.width = 24; });
 
@@ -411,19 +413,21 @@ function RelatorioFinanceiro({ dados }) {
       <div style={{ marginBottom: 12, fontSize: 13, color: '#555' }}>
         {dados.turma ? <div><strong>Turma:</strong> {dados.turma.nome.split('\n')[0]}</div> : null}
         {dados.plano ? <div><strong>Plano:</strong> {dados.plano.nome}</div> : null}
-        {!dados.turma && !dados.plano && <div><strong>Todas as turmas e planos</strong></div>}
+        {dados.instituicao ? <div><strong>Instituição:</strong> {dados.instituicao.nome}</div> : null}
+        {!dados.turma && !dados.plano && !dados.instituicao && <div><strong>Todas as turmas e planos</strong></div>}
         <div>{formatData(dados.periodo.inicio)} a {formatData(dados.periodo.fim)}</div>
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
-        <IndicadorBox label="Recebido no período" value={formatarMoeda(ind.total_recebido)} color="#2e7d32" />
+        <IndicadorBox label="Recebido no período (bruto)" value={formatarMoeda(ind.total_recebido)} color="#1565c0" />
+        <IndicadorBox label="Parte das instituições" value={formatarMoeda(ind.parte_instituicoes)} color="#6a1b9a" />
+        <IndicadorBox label="Ganho líquido" value={formatarMoeda(ind.ganho_liquido)} color="#2e7d32" />
         <IndicadorBox label="Pagamentos" value={ind.qtd_pagamentos} color="#1565c0" />
         <IndicadorBox label="Ticket médio" value={formatarMoeda(ind.ticket_medio)} color="#1565c0" />
         <IndicadorBox label="Alunos pagantes" value={ind.alunos_pagantes} color="#1565c0" />
         <IndicadorBox label="Em aberto" value={ind.mensalidades_em_aberto} color="#ef6c00" />
         <IndicadorBox label="Vencidas" value={ind.mensalidades_vencidas} color="#c62828" />
         <IndicadorBox label="A receber (pendente)" value={formatarMoeda(ind.valor_a_receber)} color="#c62828" />
-        <IndicadorBox label={`Contratante (${ind.percentual_contratante}%)`} value={formatarMoeda(ind.valor_contratante)} color="#6a1b9a" />
       </div>
 
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -431,18 +435,24 @@ function RelatorioFinanceiro({ dados }) {
           <th style={thEstilo}>Data</th>
           <th style={thEstilo}>Aluno</th>
           <th style={thEstilo}>Plano</th>
+          <th style={thEstilo}>Instituição</th>
           <th style={thEstilo}>Forma</th>
           <th style={thEstilo}>Valor</th>
+          <th style={thEstilo}>Instituição (R$)</th>
+          <th style={thEstilo}>Líquido</th>
         </tr></thead>
         <tbody>
-          {dados.pagamentos.length === 0 && <tr><td colSpan={5} style={tdEstilo}>Nenhum pagamento no período.</td></tr>}
+          {dados.pagamentos.length === 0 && <tr><td colSpan={8} style={tdEstilo}>Nenhum pagamento no período.</td></tr>}
           {dados.pagamentos.map((p) => (
             <tr key={p.id}>
               <td style={{ ...tdEstilo, whiteSpace: 'nowrap' }}>{formatData(p.data_pagamento)}</td>
               <td style={tdEstilo}>{p.aluno}</td>
               <td style={tdEstilo}>{p.plano}</td>
-              <td style={tdEstilo}>{(p.forma_pagamento || '').replace(/_/g, ' ')}</td>
+              <td style={tdEstilo}>{p.instituicao || '—'}</td>
+              <td style={tdEstilo}>{p.em_lote ? 'em lote' : (p.forma_pagamento || '').replace(/_/g, ' ')}</td>
               <td style={tdEstilo}>{formatarMoeda(p.valor_pago)}</td>
+              <td style={tdEstilo}>{Number(p.valor_instituicao) ? formatarMoeda(p.valor_instituicao) : '—'}</td>
+              <td style={tdEstilo}>{formatarMoeda(p.valor_liquido)}</td>
             </tr>
           ))}
         </tbody>
