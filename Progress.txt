@@ -1000,13 +1000,15 @@ Legenda: [ ] pendente | [~] em andamento | [x] concluído | [-] bloqueado
     com nome_atleta livre (aluno_id null): Luiz Fillipe Lemes da Silva,
     Vitor Gabriel Scheffer Alves, Leandro Noah Stremel Ribeiro de Campos,
     Guilherme Kaure Ribeiro de Conceição.
-[ ] 3 colocações da planilha original vieram corrompidas (viraram data ao
+[x] 3 colocações da planilha original vieram corrompidas (viraram data ao
     digitar, ou texto "Adulto" em vez de número) — importadas com
     colocação em branco, Fulvio ainda precisa corrigir manualmente pela
     tela: (1) 2024, Alice Chioquetta Damasio, Brasileiro Cascavel, Kumite
     Individual; (2) 2025, Fulvio Vilas Boas, Panamericano Natal (Open),
     Kata Individual; (3) 2025, Otávio Augusto Vilas Boas, Panamericano
     Natal (Children), Kata Individual.
+    Conferido em 29/12/2026: as três foram corrigidas pelo Fulvio pela tela
+    (08/12 e 29/12). Nenhuma conquista ficou sem colocação.
 [x] Testado end-to-end via browser real (Chrome MCP): tela geral lista as
     258 conquistas com filtro de ano/nível, clique no nome do atleta abre
     o perfil, aba de conquistas do aluno mostra medalha/nível/local/faixa
@@ -2162,3 +2164,8 @@ Requisitos: gestao-financeira/escola-lote-e-repasse.md (29/12/2026).
 - [x] server.js: tenta conectar ao banco de novo (30 × 3s) antes de desistir — o login caiu hoje porque o backend subiu antes do MySQL
 - [x] docker-compose: restart unless-stopped nos 4 serviços (o computador reiniciou em 27/12 e os containers não voltaram: backups de 27 e 28/12 falharam)
 - [x] ~/scripts/backup-escola-db.sh (fora do repo): backend/arquivos-privados vai para gs://escola-checkin-backups-escola/privados; backup rodado na mão em 29/12, tudo OK
+
+## 2026-12-29 — Integração Finanças Familiar ligada
+- [x] FINANCAS_API_KEY (gerada, só no backend/.env, fora do Git) e FINANCAS_ESCOLA_ID configuradas; consulta testada: resposta completa; sem chave → 401. Falta o Fulvio informar endereço e chave em Escola → Configurar no Finanças.
+- [x] Um nome do demonstrativo da ACC com grafia diferente do cadastro foi ligado ao aluno certo pela relação memorizada (o casamento automático não aceita essa distância em nome curto, de propósito).
+- [x] Documentação: README (repasse, integração, recibos pela tela, relatório semestral, variáveis, restart dos containers), .env.example (RECIBOS_*), recibos-online/README.

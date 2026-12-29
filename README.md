@@ -87,6 +87,11 @@ docker compose exec backend node -e "require('./src/models/index')"
 
 Login de desenvolvimento (seed): `admin@escola.com` / `123456`.
 
+Os quatro serviços têm `restart: unless-stopped`: voltam sozinhos quando o
+computador reinicia (sem isso, o backup das 22h falha com o banco parado). O
+backend também espera o banco: tenta conectar 30 vezes, de 3 em 3 segundos,
+antes de desistir (`server.js`).
+
 ### Mapa de portas
 
 | Serviço  | Porta local | Observação                              |
@@ -108,6 +113,8 @@ Ver `backend/.env.example`. Principais:
 | `JWT_EXPIRES_IN` | validade do token (padrão `7d`)               |
 | `CHECKIN_ONLINE_URL` | URL do módulo satélite `checkin-online/` (opcional — ver seção própria abaixo) |
 | `CHECKIN_ONLINE_API_KEY` | segredo compartilhado com o `checkin-online/` (mesmo valor do `.env` de lá) |
+| `FINANCAS_API_KEY` / `FINANCAS_ESCOLA_ID` | chave da integração com o Finanças Familiar e a escola a que ela dá acesso (sem as duas, a rota responde 503). A mesma chave vai em Escola → Configurar, no Finanças |
+| `RECIBOS_ONLINE_URL/API_KEY/ESCOLA_ID` e `RECIBOS_NATARAJA_URL/API_KEY/ESCOLA_ID` | satélites `recibos-online/` da FTPK e da Nataraja (abas Recibos do Incentivo ao Esporte) |
 | `CREDENCIAIS_KEY` | 64 hex (32 bytes) — cifra AES-256-GCM do login/senha do Sistema Incentivo online (`utils/cifra.js`). **Guardar cópia fora do servidor e nunca trocar**: sem ela as senhas salvas não abrem mais |
 
 O frontend lê `REACT_APP_API_URL` se estiver definida; **de propósito não é
@@ -670,6 +677,29 @@ data fora do mês, leitura incerta) e confere linhas = documento = baixas =
 depósito. Em Instituições → editar, "Leitura do demonstrativo" fixa
 colunas e o uso das cores (verde pago, vermelho não pagou).
 
+"Aplicar às N em aberto" não é um botão: é a pergunta que aparece ao salvar
+uma instituição, um plano ou uma assinatura quando há faturas pendentes
+afetadas. Sem pendentes, não aparece; as próximas faturas já nascem com a
+instituição e a divisão.
+
+**Repasse** (Instituições → "Repasses"; coluna "A repassar" na lista): o a
+repassar é a parte da instituição dos pagamentos sem repasse e que não
+vieram de lote (forma A, e na forma B só a baixa marcada "recebido direto do
+responsável", obrigatória ali). Escolhe a data limite, registra data, forma
+e comprovante (pasta privada); o repasse desfeito fica no histórico e os
+pagamentos voltam ao a repassar. Pagamento já repassado não se desfaz.
+Demonstrativo imprimível em `/repasse/:id/demonstrativo`. O **Painel** mostra
+o ganho líquido (`valor_liquido`), o bruto, a parte das instituições e o a
+repassar; o relatório Financeiro usa a divisão gravada e filtra por
+instituição.
+
+**Integração com o Finanças Familiar** (`~/financas-familiar`, que busca os
+dados): `GET /api/integracoes/financas/recebimentos?desde=AAAA-MM-DD`, só
+leitura, com a chave `FINANCAS_API_KEY` (nunca o JWT). Pagamento individual
+sai com bruto, próprio e terceiros; lote sai como um único recebimento (o
+depósito); entram também os repasses pagos e as mensalidades previstas para
+90 dias. Desfeitos somem da resposta; aluno só como iniciais.
+
 ### Exames
 
 Lista de exames (`Exames.js`) com status (Planejamento / Em andamento /
@@ -746,6 +776,13 @@ Acompanhamento pedagógico das turmas de educação infantil com as 19
   copiá-lo nos vazios. Salva em lote
   (`POST /api/evolucao-infantil/turmas/:turma_id/mensal-lote`) sem apagar
   os textos de uma Mensal já escrita.
+- **📄 Relatório semestral** para os pais: período (1º/2º semestre ou datas
+  livres) e crianças escolhidas; uma página A4 por criança com presença,
+  gráfico por área (nível do início → atual), pontos fortes, o que mais
+  avançou e foco. Sai só dos níveis das Mensais (sem texto do professor) e
+  inclui quem tem ficha no período mesmo sem matrícula ativa
+  (`GET /api/evolucao-infantil/turmas/:turma_id/semestral`, página
+  `/evolucao-infantil/semestral/:turma_id`).
 - Acesso: admin e professor da turma (`ehDonoDaTurma`).
 
 ### Incentivo ao Esporte
@@ -924,6 +961,15 @@ Em runtime, `anexoService.js` usa `docxtemplater`+`pizzip` pra preencher o
 do processo a cada chamada pra evitar trava de perfil quando duas gerações
 rodam ao mesmo tempo.
 
+**Recibos FTPK e Nataraja** (abas do Incentivo ao Esporte): recibos que o
+tesoureiro valida e assina no satélite `recibos-online/` de cada entidade.
+"+ Novo recibo" emite pela tela: aluno numa caixa de seleção, texto de um
+recibo anterior como modelo, valor (reais inteiros), data e cidade; o
+sistema numera (FTPK `0.00XX`, Nataraja `N/AAAA`), pega nome e CPF do
+cadastro, mostra a prévia e envia como pendente, com a mensagem pronta para
+avisar o tesoureiro. "Retirar" tira um pendente enviado por engano; depois
+da validação, "Sincronizar" traz o recibo assinado para imprimir.
+
 ### Relatórios
 
 Grid de cards com filtro próprio por relatório (campo de busca no topo pra achar
@@ -987,6 +1033,12 @@ avaliação no dia do exame, com roteiro customizável de fases/critérios por
 arte marcial, sorteio de avaliadores (login descartável por PIN), cálculo
 automático de nota, ficha e relatório imprimíveis, e confirmação de
 graduação integrada ao histórico do aluno.
+
+Dezembro de 2026: instituições parceiras, recebimento em lote com leitura do
+demonstrativo (Excel/OCR local), repasse, painel pelo ganho líquido e
+integração com o Finanças Familiar (`gestao-financeira/escola-lote-e-repasse.md`,
+etapas 1 a 4); emissão de recibos FTPK/Nataraja pela tela; relatório
+semestral da Evolução Infantil.
 
 Fora de escopo do MVP: gateway de pagamento, app mobile nativo, portal do aluno
 com login, comunicação automática (WhatsApp/e-mail) e gestão de campeonatos.

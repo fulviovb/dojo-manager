@@ -14,6 +14,11 @@ o resto do domínio é o inscricao-online).
 - `/recibos/verificar?codigo=...` é público: confirma autenticidade (CPF mascarado).
 - `data/auditoria.log` é append-only.
 
+## Emitir pelo sistema (forma recomendada)
+No sistema da escola, Incentivo ao Esporte → aba Recibos FTPK ou Nataraja → "+ Novo recibo": numera,
+pega nome e CPF do cadastro, mostra a prévia e envia como pendente (`POST /api/recibos-online/emitir`).
+O cliente Python abaixo continua valendo para lotes grandes e para gerar os PDFs fora do sistema.
+
 ## Cliente local (`cliente/recibos.py`)
 `cliente/config.json` (fora do git): `{"url": "https://ftpk.duckdns.org", "api_key": "<RECIBOS_API_KEY>"}`.
 Os dados (CPFs, valores) ficam em `cliente/dados-*.json`, também fora do git.
