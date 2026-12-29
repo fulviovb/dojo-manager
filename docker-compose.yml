@@ -9,6 +9,7 @@
 services:
 
   mysql:
+    restart: unless-stopped  # volta sozinho depois de reiniciar o computador
     image: mysql:8.0
     ports:
       - "3307:3306"
@@ -26,6 +27,7 @@ services:
       retries: 10
 
   backend:
+    restart: unless-stopped  # volta sozinho depois de reiniciar o computador
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -50,6 +52,7 @@ services:
       - escola-network
 
   frontend:
+    restart: unless-stopped  # volta sozinho depois de reiniciar o computador
     build:
       context: ./frontend
       dockerfile: Dockerfile
@@ -76,6 +79,7 @@ services:
       - escola-network
 
   nginx:
+    restart: unless-stopped  # volta sozinho depois de reiniciar o computador
     image: nginx:alpine
     ports:
       - "8080:80"

@@ -2145,3 +2145,8 @@ Requisitos: gestao-financeira/escola-lote-e-repasse.md (29/12/2026).
 - [x] "Retirar" para recibo pendente enviado por engano (validado nunca sai)
 - [x] Rotas: GET /recibos-online/novo, POST /recibos-online/emitir (simular: prévia), DELETE /recibos-online?numero= — só admin
 - [x] Testado contra cópia descartável do satélite + banco descartável: 14/14
+
+## 2026-12-29 — Resiliência e backup
+- [x] server.js: tenta conectar ao banco de novo (30 × 3s) antes de desistir — o login caiu hoje porque o backend subiu antes do MySQL
+- [x] docker-compose: restart unless-stopped nos 4 serviços (o computador reiniciou em 27/12 e os containers não voltaram: backups de 27 e 28/12 falharam)
+- [x] ~/scripts/backup-escola-db.sh (fora do repo): backend/arquivos-privados vai para gs://escola-checkin-backups-escola/privados; backup rodado na mão em 29/12, tudo OK
