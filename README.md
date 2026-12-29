@@ -659,7 +659,10 @@ pagamento grava `valor_pago` (bruto, o do recibo) = `valor_instituicao` +
 **Receber em lote** (Faturas → "Receber em lote", só instituições da forma
 B): escolhe instituição e mês, informa data, forma e valor depositado; as
 mensalidades em aberto do mês vêm marcadas (atrasadas de meses anteriores
-podem ser incluídas). O servidor recalcula esperado e diferença; com
+podem ser incluídas). Para depósito adiantado (a instituição paga em
+dezembro as mensalidades de janeiro), o mês pode ser o seguinte ao atual: as
+mensalidades dele são geradas na hora, só dessa instituição
+(`gerarFaturasPendentes(escola_id, { ate, instituicao_id })`). O servidor recalcula esperado e diferença; com
 diferença, só confirma com motivo, e a diferença é distribuída na proporção
 do bruto. Tudo ou nada, em transação com lock. Pagamento de lote só sai
 desfazendo o lote inteiro (o lote fica no histórico como desfeito). O

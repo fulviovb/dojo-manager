@@ -2169,3 +2169,6 @@ Requisitos: gestao-financeira/escola-lote-e-repasse.md (29/12/2026).
 - [x] FINANCAS_API_KEY (gerada, só no backend/.env, fora do Git) e FINANCAS_ESCOLA_ID configuradas; consulta testada: resposta completa; sem chave → 401. Falta o Fulvio informar endereço e chave em Escola → Configurar no Finanças.
 - [x] Um nome do demonstrativo da ACC com grafia diferente do cadastro foi ligado ao aluno certo pela relação memorizada (o casamento automático não aceita essa distância em nome curto, de propósito).
 - [x] Documentação: README (repasse, integração, recibos pela tela, relatório semestral, variáveis, restart dos containers), .env.example (RECIBOS_*), recibos-online/README.
+
+## 2026-12-29 — Receber em lote com depósito adiantado
+- [x] A ACC paga no fim do mês anterior (o depósito de dezembro é das mensalidades de janeiro). O lote aceita o mês seguinte ao atual e gera na hora as mensalidades desse mês, só da instituição escolhida (testado em cópia descartável: 13 geradas, sem duplicar, outras instituições intactas). Tela: dica no campo do mês e aviso quando não há nada em aberto (antes a lista de alunos ficava vazia sem explicação).

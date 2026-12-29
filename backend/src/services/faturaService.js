@@ -37,13 +37,22 @@ function proximoCiclo(vencimentoAtualISO, diaVencimento, mesesIntervalo) {
 // todas as assinaturas ativas da escola. Sem cron: chamada no início de
 // leituras relevantes, igual ao padrão de aulasController.gerarAulasPorData.
 // A fatura mantém a data_vencimento real — só a geração antecipa.
-async function gerarFaturasPendentes(escola_id) {
-  const limiteGeracao = dataLocalISO(new Date(Date.now() + ANTECEDENCIA_GERACAO_DIAS * 24 * 60 * 60 * 1000));
+//
+// Opções (só o Receber em lote usa): `ate` estende o limite até essa data e
+// `instituicao_id` restringe às assinaturas dessa instituição (a da
+// assinatura, senão a do plano). Serve para a instituição que deposita
+// adiantado (ex: em dezembro, as mensalidades de janeiro).
+async function gerarFaturasPendentes(escola_id, opcoes = {}) {
+  const padrao = dataLocalISO(new Date(Date.now() + ANTECEDENCIA_GERACAO_DIAS * 24 * 60 * 60 * 1000));
+  const limiteGeracao = opcoes.ate && opcoes.ate > padrao ? opcoes.ate : padrao;
 
-  const assinaturas = await AssinaturaAluno.findAll({
+  let assinaturas = await AssinaturaAluno.findAll({
     where: { escola_id, status: 'ativa' },
     include: [{ model: PlanoMensalidade, as: 'Plano' }],
   });
+  if (opcoes.instituicao_id) {
+    assinaturas = assinaturas.filter((a) => (a.instituicao_id || a.Plano?.instituicao_id) === opcoes.instituicao_id);
+  }
 
   if (!assinaturas.length) return;
   const instituicoesPorId = await carregarInstituicoes(escola_id);

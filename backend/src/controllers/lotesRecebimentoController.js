@@ -64,6 +64,7 @@ function tipoDoArquivo(buf) {
 
 const mesValido = (m) => /^\d{4}-\d{2}$/.test(String(m || ''));
 const dataValida = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
+const mesSeguinte = (mes) => { const [a, m] = mes.split('-').map(Number); return dataLocalISO(new Date(a, m, 1)).slice(0, 7); };
 const fimDoMes = (mes) => { const [a, m] = mes.split('-').map(Number); return dataLocalISO(new Date(a, m, 0)); };
 
 const INCLUDE_MENSALIDADE = [
@@ -96,6 +97,11 @@ const linhaMensalidade = (m) => {
 
 async function mensalidadesEmAberto(escola_id, instituicao_id, mes) {
   await gerarFaturasPendentes(escola_id);
+  // Depósito adiantado: o mês escolhido pode ser o próximo (no máximo), e
+  // as mensalidades dele são geradas agora, só desta instituição
+  const limite = fimDoMes(mesSeguinte(dataLocalISO(new Date()).slice(0, 7)));
+  const ate = fimDoMes(mes) < limite ? fimDoMes(mes) : limite;
+  await gerarFaturasPendentes(escola_id, { ate, instituicao_id });
   const mensalidades = await Mensalidade.findAll({
     where: { instituicao_id, status: 'pendente', mes_referencia: { [Op.lte]: fimDoMes(mes) } },
     include: [{ ...INCLUDE_MENSALIDADE[0], where: { escola_id } }, INCLUDE_MENSALIDADE[1]],

@@ -214,7 +214,7 @@ export function ModalReceberLote({ onFechar, onConfirmado }) {
     );
     return (
       <>
-        <option value="">{l.confianca === 'nenhuma' ? 'Não encontrado: escolha o aluno...' : 'Escolha o aluno...'}</option>
+        <option value="">{todas.length === 0 ? 'Nenhuma mensalidade em aberto' : l.confianca === 'nenhuma' ? 'Não encontrado: escolha o aluno...' : 'Escolha o aluno...'}</option>
         <option value="nao">— Não baixar esta linha —</option>
         {sugeridas.length > 0 && <optgroup label="Sugeridos">{sugeridas.map(op)}</optgroup>}
         <optgroup label="Todos em aberto nesta instituição">{resto.map(op)}</optgroup>
@@ -299,6 +299,7 @@ export function ModalReceberLote({ onFechar, onConfirmado }) {
             <div>
               <label style={rotulo}>Mês de referência</label>
               <input type="month" value={mes} onChange={e => e.target.value && setMes(e.target.value)} style={estiloInput} />
+              <div style={dica}>O das mensalidades pagas. Depósito adiantado (ex.: em dezembro, as de janeiro): escolha o mês seguinte, e as mensalidades dele são geradas na hora.</div>
             </div>
             <div>
               <label style={rotulo}>Data do depósito</label>
@@ -356,6 +357,13 @@ export function ModalReceberLote({ onFechar, onConfirmado }) {
                 {naoPagos.length > 0 && <span style={{ color: '#c62828' }}>✖ {naoPagos.length} em vermelho (não pagaram)</span>}
                 <span style={{ color: '#666' }}>○ {foraDoDocumento.length} em aberto fora do documento</span>
               </div>
+              {todas.length === 0 && (
+                <div style={{ background: '#ffebee', color: '#b71c1c', padding: '8px 10px', borderRadius: 6, fontSize: 13, marginBottom: 6 }}>
+                  Não há nenhuma mensalidade em aberto desta instituição até {mesBR(mes)}, por isso a lista de alunos está vazia.
+                  Se o depósito é adiantado (as do mês seguinte), troque o mês de referência. Se essas mensalidades já foram
+                  baixadas uma a uma em Faturas, não há o que baixar aqui. Dá para escolher até o mês seguinte ao atual.
+                </div>
+              )}
               {leitura.avisos.map(a => <div key={a} style={{ background: '#fff8e1', color: '#8a5a00', padding: '6px 10px', borderRadius: 6, fontSize: 13, marginBottom: 6 }}>{a}</div>)}
               <div style={{ ...cardEstilo, boxShadow: 'none', border: '1px solid #eee', maxHeight: '44vh', overflow: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
