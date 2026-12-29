@@ -53,6 +53,8 @@ const ExamePedidoFaixa = require('./ExamePedidoFaixa');
 const ExameHistorico = require('./ExameHistorico');
 const Instituicao = require('./Instituicao');
 const AssinaturaValor = require('./AssinaturaValor');
+const LoteRecebimento = require('./LoteRecebimento');
+const DemonstrativoRelacao = require('./DemonstrativoRelacao');
 
 // Escola
 Escola.hasMany(Usuario, { foreignKey: 'escola_id' });
@@ -336,6 +338,12 @@ AssinaturaAluno.belongsTo(Instituicao, { foreignKey: 'instituicao_id', as: 'Inst
 Mensalidade.belongsTo(Instituicao, { foreignKey: 'instituicao_id', as: 'Instituicao', constraints: false });
 AssinaturaAluno.hasMany(AssinaturaValor, { foreignKey: 'assinatura_id', as: 'Valores', constraints: false });
 AssinaturaValor.belongsTo(AssinaturaAluno, { foreignKey: 'assinatura_id', constraints: false });
+LoteRecebimento.belongsTo(Instituicao, { foreignKey: 'instituicao_id', as: 'Instituicao', constraints: false });
+LoteRecebimento.belongsTo(Usuario, { foreignKey: 'registrado_por', as: 'RegistradoPor', constraints: false });
+LoteRecebimento.belongsTo(Usuario, { foreignKey: 'desfeito_por', as: 'DesfeitoPor', constraints: false });
+LoteRecebimento.hasMany(Pagamento, { foreignKey: 'lote_id', as: 'Pagamentos', constraints: false });
+Pagamento.belongsTo(LoteRecebimento, { foreignKey: 'lote_id', as: 'Lote', constraints: false });
+DemonstrativoRelacao.belongsTo(Usuario, { foreignKey: 'aluno_id', as: 'Aluno', constraints: false });
 
 module.exports = {
   Escola, Usuario, ArteMarcial, Faixa, CriterioGraduacao,
@@ -352,5 +360,5 @@ module.exports = {
   FichaEvolucaoInfantil, IndicacaoExame,
   ExamePagamento, ExamePedidoFaixa, ExameHistorico,
   Tecnica, TecnicaFaixa, BlocoTecnica, BlocoTecnicaItem, AulaTecnica, CicloPedagogico,
-  Instituicao, AssinaturaValor,
+  Instituicao, AssinaturaValor, LoteRecebimento, DemonstrativoRelacao,
 };

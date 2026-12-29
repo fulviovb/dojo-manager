@@ -6,10 +6,38 @@ const { recalcularEmAberto, historicoPorAssinatura, carregarInstituicoes, campos
 const { erroRegraDivisao, valoresDaAssinaturaNoMes, cent, real, parteInstituicaoCent, resolverDivisao } = require('../utils/divisaoFinanceira');
 const { dataLocalISO } = require('../utils/data');
 
-const CAMPOS = ['nome', 'forma_recebimento', 'tipo_divisao', 'valor_divisao', 'valor_divisao_matricula', 'dia_previsto', 'ativa'];
-const pick = (obj) => Object.fromEntries(CAMPOS.filter((c) => obj[c] !== undefined).map((c) => [c, obj[c] === '' ? null : obj[c]]));
+const CAMPOS = ['nome', 'forma_recebimento', 'tipo_divisao', 'valor_divisao', 'valor_divisao_matricula', 'dia_previsto', 'ativa', 'modelo_demonstrativo'];
+const pickBruto = (obj) => Object.fromEntries(CAMPOS.filter((c) => obj[c] !== undefined).map((c) => [c, obj[c] === '' ? null : obj[c]]));
+// Campos aceitos; o modelo do demonstrativo passa pela whitelist abaixo
+function pick(obj) {
+  const d = pickBruto(obj || {});
+  if (d.modelo_demonstrativo !== undefined) {
+    const { modelo, erro } = limparModelo(d.modelo_demonstrativo);
+    if (erro) d.__erro = erro; else d.modelo_demonstrativo = modelo;
+  }
+  return d;
+}
+
+// Como ler o demonstrativo (RE-28, RE-37): colunas por letra (A, B…), vazio
+// = o sistema descobre; cores: true (verde pago, vermelho não), false
+// (todas pagas) ou null (automático). Só esses campos são guardados.
+const COLUNAS_MODELO = ['aluno', 'responsavel', 'valor_cheio', 'repasse', 'data'];
+function limparModelo(m) {
+  if (m === null || m === undefined) return { modelo: null };
+  if (typeof m !== 'object' || Array.isArray(m)) return { erro: 'Modelo do demonstrativo inválido' };
+  const colunas = {};
+  for (const k of COLUNAS_MODELO) {
+    const v = String(m.colunas?.[k] ?? '').trim().toUpperCase();
+    if (!v) continue;
+    if (!/^[A-Z]{1,2}$/.test(v)) return { erro: `Coluna "${v}" inválida: use a letra da coluna (A, B, C…)` };
+    colunas[k] = v;
+  }
+  const usa_cores = m.usa_cores === true || m.usa_cores === false ? m.usa_cores : null;
+  return { modelo: Object.keys(colunas).length || usa_cores !== null ? { colunas, usa_cores } : null };
+}
 
 function validar(dados, atual = {}) {
+  if (dados.__erro) return dados.__erro;
   const v = { ...atual, ...dados };
   if (!String(v.nome || '').trim()) return 'Informe o nome';
   if (!['repasse', 'liquido'].includes(v.forma_recebimento)) return 'Forma de recebimento inválida';

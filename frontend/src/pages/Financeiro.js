@@ -4,6 +4,7 @@ import GraficoArea from '../components/GraficoArea';
 import Avatar from '../components/Avatar';
 
 import ListaInstituicoes from '../components/financeiro/Instituicoes';
+import { ModalReceberLote, ModalDetalheLote } from '../components/financeiro/Lotes';
 import {
   estiloInput, btnPrimario, btnVerde, btnAzul, btnPerigo, btnCinza, cardEstilo, thEstilo, rotulo, dica,
   hojeISO, formatData, formatarMoeda, descreverRegra, Modal, CampoRegra, PerguntaAplicarEmAberto,
@@ -610,6 +611,9 @@ function ListaFaturas({ onVerAluno }) {
   const [pagina, setPagina] = useState(1);
   const [modalPagar, setModalPagar] = useState(null);
   const [modalGerar, setModalGerar] = useState(false);
+  const [modalLote, setModalLote] = useState(false);
+  const [loteAberto, setLoteAberto] = useState(null);
+  const [aviso, setAviso] = useState('');
   const [sortCol, setSortCol] = useState('status');
   const [sortDir, setSortDir] = useState('asc');
   const POR_PAG = 10;
@@ -714,8 +718,12 @@ function ListaFaturas({ onVerAluno }) {
             </select>
           )}
         </div>
-        <button style={btnVerde} onClick={() => setModalGerar(true)}>+ Gerar Antecipada</button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button style={btnPrimario} onClick={() => setModalLote(true)}>Receber em lote</button>
+          <button style={btnVerde} onClick={() => setModalGerar(true)}>+ Gerar Antecipada</button>
+        </div>
       </div>
+      {aviso && <p style={{ color: '#2e7d32', fontSize: 13, marginTop: -6 }}>{aviso}</p>}
 
       <div style={cardEstilo}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -767,7 +775,7 @@ function ListaFaturas({ onVerAluno }) {
                       {f.status === 'pendente' && <button onClick={() => cancelar(f)} style={btnPerigo}>✕ Cancelar</button>}
                       {f.status === 'pago' && <button onClick={() => abrirReciboEmNovaAba(f)} style={btnAzul}>Recibo</button>}
                       {f.status === 'pago' && !pagamento?.lote_id && !pagamento?.repasse_id && <button onClick={() => desfazerPagamento(f)} style={btnPerigo}>↺ Desfazer</button>}
-                      {f.status === 'pago' && pagamento?.lote_id && <span title="Pago em lote: para desfazer, desfaça o lote inteiro" style={{ fontSize: 11, color: '#6a1b9a', alignSelf: 'center' }}>em lote</span>}
+                      {f.status === 'pago' && pagamento?.lote_id && <button onClick={() => setLoteAberto(pagamento.lote_id)} title="Pago em lote: para desfazer, desfaça o lote inteiro" style={{ ...btnCinza, color: '#6a1b9a', borderColor: '#ce93d8' }}>Ver lote</button>}
                       {f.status === 'pago' && !pagamento?.lote_id && pagamento?.repasse_id && <span title="Já repassado à instituição: desfaça o repasse antes" style={{ fontSize: 11, color: '#888', alignSelf: 'center' }}>repassado</span>}
                     </div>
                   </td>
@@ -790,6 +798,11 @@ function ListaFaturas({ onVerAluno }) {
         <ModalPagarFatura fatura={modalPagar} onFechar={() => setModalPagar(null)} onPago={() => { setModalPagar(null); carregar(); }} />
       )}
       {modalGerar && <ModalGerarAntecipada onFechar={() => setModalGerar(false)} onGerada={carregar} />}
+      {modalLote && (
+        <ModalReceberLote onFechar={() => setModalLote(false)}
+          onConfirmado={(l) => { setModalLote(false); setAviso(`Lote confirmado: ${l.quantidade} mensalidade(s) baixada(s), ${formatarMoeda(l.valor_recebido)} recebidos.`); carregar(); }} />
+      )}
+      {loteAberto && <ModalDetalheLote loteId={loteAberto} onFechar={() => setLoteAberto(null)} onDesfeito={carregar} />}
     </div>
   );
 }

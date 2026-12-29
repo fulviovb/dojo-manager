@@ -4,6 +4,7 @@ import {
   estiloInput, btnPrimario, btnVerde, btnAzul, btnPerigo, btnCinza, cardEstilo, thEstilo, tdEstilo, rotulo, dica,
   FORMA_RECEBIMENTO_LABEL, formatarMoeda, formatData, descreverRegra, hojeISO, Modal, CampoRegra, PerguntaAplicarEmAberto,
 } from './comum';
+import { ModalHistoricoLotes } from './Lotes';
 
 const MESES_PERIODICIDADE = { mensal: 1, trimestral: 3, semestral: 6, anual: 12 };
 const formVazio = { nome: '', forma_recebimento: 'repasse', tipo_divisao: 'percentual', valor_divisao: '', valor_divisao_matricula: '', dia_previsto: '' };
@@ -30,6 +31,11 @@ function ModalInstituicao({ instituicao, onFechar, onSalva }) {
   const [salvando, setSalvando] = useState(false);
   const [matricula, setMatricula] = useState(modoMatricula(instituicao?.valor_divisao_matricula));
   const [informa, setInforma] = useState(soRepasse(instituicao) ? 'repasse' : 'cheia');
+  // Leitura do demonstrativo (RE-28, RE-37): colunas por letra e cores
+  const modeloAtual = instituicao?.modelo_demonstrativo || {};
+  const [colunasDoc, setColunasDoc] = useState({ aluno: '', responsavel: '', valor_cheio: '', repasse: '', data: '', ...(modeloAtual.colunas || {}) });
+  const [cores, setCores] = useState(modeloAtual.usa_cores === true ? 'sim' : modeloAtual.usa_cores === false ? 'nao' : 'auto');
+  const [verLeitura, setVerLeitura] = useState(!!instituicao?.modelo_demonstrativo);
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
   const salvar = async (e) => {
@@ -39,6 +45,9 @@ function ModalInstituicao({ instituicao, onFechar, onSalva }) {
       ...form,
       ...(apenasRepasse ? { tipo_divisao: 'percentual', valor_divisao: 0 } : {}),
       valor_divisao_matricula: matricula === 'igual' ? '' : matricula === 'sem' ? 0 : form.valor_divisao_matricula,
+      ...(form.forma_recebimento === 'liquido' ? {
+        modelo_demonstrativo: { colunas: colunasDoc, usa_cores: cores === 'sim' ? true : cores === 'nao' ? false : null },
+      } : {}),
     };
     try {
       const r = instituicao
@@ -116,6 +125,34 @@ function ModalInstituicao({ instituicao, onFechar, onSalva }) {
           </div>
           <div style={dica}>O valor da taxa de matrícula continua sendo o cadastrado na turma.</div>
         </div>
+        {formaB && (
+          <div style={{ marginBottom: 12, border: '1px solid #eee', borderRadius: 6, padding: 10 }}>
+            <button type="button" onClick={() => setVerLeitura(v => !v)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontWeight: 600, fontSize: 13, color: '#333' }}>
+              {verLeitura ? '▾' : '▸'} Leitura do demonstrativo (opcional)
+            </button>
+            {verLeitura && (
+              <div style={{ marginTop: 8 }}>
+                <div style={dica}>Deixe em branco para o sistema descobrir sozinho. Preencha só se a leitura errar de coluna: use a letra da coluna na planilha (no print, A é a primeira coluna da tabela).</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6, marginTop: 8 }}>
+                  {[['aluno', 'Aluno'], ['responsavel', 'Responsável'], ['valor_cheio', 'Valor cheio'], ['repasse', 'Repasse'], ['data', 'Data']].map(([k, l]) => (
+                    <div key={k}>
+                      <label style={{ ...rotulo, fontSize: 11 }}>{l}</label>
+                      <input value={colunasDoc[k] || ''} maxLength={2} placeholder="auto"
+                        onChange={e => setColunasDoc(c => ({ ...c, [k]: e.target.value.toUpperCase().replace(/[^A-Z]/g, '') }))}
+                        style={{ ...estiloInput, textAlign: 'center' }} />
+                    </div>
+                  ))}
+                </div>
+                <label style={{ ...rotulo, marginTop: 8 }}>Cor das linhas</label>
+                <select value={cores} onChange={e => setCores(e.target.value)} style={estiloInput}>
+                  <option value="auto">Automático: usa cores se o documento tiver verde ou vermelho</option>
+                  <option value="sim">Verde é pago, vermelho não pagou, outra cor pergunta (ex.: Associação Copel)</option>
+                  <option value="nao">Não usa cores: toda linha do documento é paga</option>
+                </select>
+              </div>
+            )}
+          </div>
+        )}
         {erro && <p style={{ color: 'red', fontSize: 13 }}>{erro}</p>}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 16 }}>
           <button type="button" onClick={onFechar} style={btnCinza}>Cancelar</button>
@@ -261,6 +298,7 @@ export default function ListaInstituicoes() {
   const [editando, setEditando] = useState(null); // null | 'nova' | instituição
   const [valores, setValores] = useState(null);
   const [perguntar, setPerguntar] = useState(null); // { instituicao, quantidade }
+  const [lotes, setLotes] = useState(null);
 
   const carregar = () => { axios.get(`/instituicoes?todas=${mostrarTodas}`).then(r => setLista(r.data)); };
   useEffect(carregar, [mostrarTodas]);
@@ -314,6 +352,7 @@ export default function ListaInstituicoes() {
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     <button onClick={() => setEditando(i)} style={btnAzul}>Editar</button>
                     <button onClick={() => setValores(i)} style={btnCinza}>Valores por aluno</button>
+                    {i.forma_recebimento === 'liquido' && <button onClick={() => setLotes(i)} style={btnCinza}>Lotes</button>}
                     {i.ativa
                       ? <button onClick={() => desativar(i)} style={btnPerigo}>Desativar</button>
                       : <button onClick={() => ativar(i)} style={btnVerde}>Ativar</button>}
@@ -336,6 +375,7 @@ export default function ListaInstituicoes() {
           }} />
       )}
       {valores && <ModalValoresAlunos instituicao={valores} onFechar={() => setValores(null)} />}
+      {lotes && <ModalHistoricoLotes instituicao={lotes} onFechar={() => setLotes(null)} />}
       {perguntar && (
         <PerguntaAplicarEmAberto quantidade={perguntar.quantidade} onFechar={() => setPerguntar(null)}
           onAplicar={() => axios.post(`/instituicoes/${perguntar.instituicao.id}/aplicar-em-aberto`, {})} />

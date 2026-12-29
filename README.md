@@ -507,6 +507,7 @@ Prefixo base: `/api`. Todas as rotas exigem `Authorization: Bearer <token>` exce
 | Chamadas              | `GET,POST /chamadas`, `PUT /chamadas/:id/validar`, `POST /chamadas/fechar/:aula_id`, `DELETE /chamadas/:id` (admin) | admin/professor dono |
 | Matrículas            | `GET /matriculas`, `POST,PUT` (admin/professor), `DELETE` (admin)                     | autenticado             |
 | Planos                | `GET /planos` (`?todos=true` inclui inativos), `POST,PUT,DELETE`, `POST /:id/aplicar-em-aberto` | autenticado / admin     |
+| Lotes de recebimento  | `GET /lotes-recebimento/em-aberto` (`?instituicao_id=&mes=AAAA-MM`), `POST /ler-demonstrativo` (multipart `instituicao_id`, `mes`, `anexos[]`), `POST /simular`, `POST /` (JSON ou multipart `dados` + `anexos[]`), `GET /`, `GET /:id`, `GET /:id/anexo/:indice`, `POST /:id/desfazer` (`motivo`) | admin |
 | Instituições          | `GET,POST /instituicoes`, `GET,PUT,DELETE /:id` (DELETE desativa), `POST /:id/aplicar-em-aberto` (`simular`), `GET,PUT /:id/valores-alunos` (`?mes=AAAA-MM` / `{ mes_inicio, itens }`) | admin |
 | Assinaturas           | `GET /assinaturas` (`?status=`, `?aluno_id=`), `POST`, `PUT /:id`, `PUT /:id/pausar\|reativar\|finalizar`, `POST /:id/gerar-fatura`, `POST /:id/aplicar-em-aberto` | autenticado / admin |
 | Mensalidades ("Faturas")| `GET /mensalidades` (`?aluno_id=`, `?status=`, `?ano=`, `?vencida=`, `?instituicao_id=`), `POST,PUT`, `PUT /:id/cancelar`, `GET /:id/recibo` | admin (recibo: autenticado) |
@@ -644,6 +645,27 @@ B ela aparece como "Aguardando instituição" até o depósito previsto. Cada
 pagamento grava `valor_pago` (bruto, o do recibo) = `valor_instituicao` +
 `valor_liquido`. Histórico anterior a 29/12/2026 fica sem divisão
 (líquido = bruto). Testes: `docker compose exec backend npm test`.
+
+**Receber em lote** (Faturas → "Receber em lote", só instituições da forma
+B): escolhe instituição e mês, informa data, forma e valor depositado; as
+mensalidades em aberto do mês vêm marcadas (atrasadas de meses anteriores
+podem ser incluídas). O servidor recalcula esperado e diferença; com
+diferença, só confirma com motivo, e a diferença é distribuída na proporção
+do bruto. Tudo ou nada, em transação com lock. Pagamento de lote só sai
+desfazendo o lote inteiro (o lote fica no histórico como desfeito). O
+demonstrativo anexado fica em `backend/arquivos-privados/` (fora de
+`/uploads`, que é público, e fora do Git) e é baixado só pela rota
+autenticada.
+
+**Leitura do demonstrativo**: na mesma tela, anexe o Excel ou cole os
+prints (Ctrl+V) e clique em "Ler demonstrativo". A leitura é local (Excel
+pelos valores das células; imagem e PDF por OCR célula a célula, com
+tesseract). O sistema relaciona cada linha a um aluno em aberto da
+instituição — e memoriza a relação para os meses seguintes —, aponta
+divergências (repasse fora da regra, valor cheio diferente do cadastro,
+data fora do mês, leitura incerta) e confere linhas = documento = baixas =
+depósito. Em Instituições → editar, "Leitura do demonstrativo" fixa
+colunas e o uso das cores (verde pago, vermelho não pagou).
 
 ### Exames
 

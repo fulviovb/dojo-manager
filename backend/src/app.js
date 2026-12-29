@@ -43,6 +43,7 @@ app.use('/api/mensalidades', require('./routes/mensalidades'));
 app.use('/api/pagamentos', require('./routes/pagamentos'));
 app.use('/api/financeiro', require('./routes/financeiro'));
 app.use('/api/instituicoes', require('./routes/instituicoes'));
+app.use('/api/lotes-recebimento', require('./routes/lotesRecebimento'));
 
 // Graduações e Ocorrências
 app.use('/api/graduacoes', require('./routes/graduacoes'));

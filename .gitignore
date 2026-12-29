@@ -66,3 +66,6 @@ controle-pedagogico/
 
 # Recibos pessoais do incentivo (nomes de alunos)
 modulo-incentivo-esporte/isa2026/
+
+# Demonstrativos e comprovantes financeiros (nomes de alunos) — pasta privada
+backend/arquivos-privados/

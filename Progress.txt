@@ -2075,7 +2075,49 @@ Requisitos: gestao-financeira/escola-lote-e-repasse.md (29/12/2026).
     - PENDENTE do usuário: cadastrar Criança em Foco, Associação Copel e
       Grande Aprendiz (percentual e dia previsto), vincular aos planos e
       preencher os valores da ACC em Valores por aluno.
-[ ] Etapa 2 — Recebimento em lote (RE-05 a RE-12)
-[ ] Etapa 2B — Leitura do demonstrativo (RE-26 a RE-33, RE-37)
+[x] Etapa 2 — Recebimento em lote (RE-05 a RE-12) (29/12/2026)
+    - Model LoteRecebimento (lotes_recebimento, criada pelo sync); nunca é
+      apagado, só desfeito (desfeito_em/por/motivo); itens JSON guarda as
+      mensalidades, bruto, parte da instituição e líquido de cada uma.
+    - Rotas /api/lotes-recebimento: em-aberto (do mês + atrasadas), simular,
+      confirmar (JSON ou multipart com demonstrativo), listar, detalhe,
+      anexo (download autenticado/ticket), desfazer (motivo obrigatório).
+    - Cálculo em utils/loteRecebimento.js (seção 3.3): diferença distribuída
+      na proporção do bruto, sobra na última, soma dos líquidos = recebido;
+      aviso "falta o equivalente a N mensalidades" (menor subconjunto que
+      soma a diferença — conta, não escolhe quem).
+    - Confirmar em transação com lock UPDATE: 422 diferença sem motivo, 409
+      mensalidade já paga/cancelada ou mesmo documento (hash) na mesma
+      instituição e mês, 404 de outra escola/instituição, 400 valor zero ou
+      acima do bruto. Só instituição da forma B. valor_pago continua o bruto.
+    - Demonstrativo em backend/arquivos-privados/lotes/<escola>/ (fora de
+      /uploads e do Git), tipo conferido pelo conteúdo, até 10 MB.
+    - Frontend: Faturas → "Receber em lote" (recalcula no servidor a cada
+      mudança), "Ver lote" no lugar de Desfazer em pagamento de lote,
+      Instituições → "Lotes" (histórico, detalhe, desfazer, ver demonstrativo).
+    - Testes: npm test (23 casos) + e2e com 26 checagens em cópia do banco.
+[x] Etapa 2B — Leitura do demonstrativo (RE-26 a RE-33, RE-37) (29/12/2026)
+    - POST /api/lotes-recebimento/ler-demonstrativo: Excel (valores das
+      células e cor de preenchimento, sem executar fórmula), PDF ou vários
+      prints (Ctrl+V). Leitura 100% local: grade da tabela achada na imagem,
+      OCR (tesseract) CÉLULA A CÉLULA, cor pelo fundo da célula.
+    - utils/demonstrativo.js (puro): colunas pelo cabeçalho ou pelo
+      conteúdo (ou fixas na instituição, RE-28), blocos, subtotais, total
+      geral, linhas repetidas entre prints, data fora do mês, cores (verde
+      pago, vermelho não pago, outra pergunta — RN-17).
+    - Leitura incerta do OCR (95 x 35, 73,95 x 13,95): alternativas usadas
+      só quando fecham o subtotal do bloco, a proporção das outras linhas
+      ou a regra do aluno; sempre marcadas na tela.
+    - Relação nome → aluno só entre os alunos em aberto da instituição:
+      memorizada (tabela demonstrativo_relacoes) > exata > aproximada >
+      ambígua > não encontrada. Nunca cria aluno.
+    - Conferência: quatro totais (linhas, documento, depósito, baixas),
+      divergências por linha, em aberto fora do documento (seguem em
+      aberto). Confirmar com total do documento diferente exige motivo.
+    - Lote guarda vários anexos (coluna anexos JSON); mesmo arquivo na
+      mesma instituição e mês recusado já na leitura (RE-33).
+    - Testes: 35 unitários + e2e com 36 checagens em cópia do banco, com os
+      prints reais (ACC 11/11, Criança em Foco 6/7 — o 7º é a anomalia
+      real de 95/95, apontada pela conferência).
 [ ] Etapa 3 — Repasse e painel líquido (RE-13 a RE-15, RE-17, RE-18, RE-20)
 [ ] Etapa 4 — Integração Finanças Familiar (RE-21 a RE-25)

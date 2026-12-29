@@ -8,7 +8,7 @@
 // Histórico: pagamentos antigos ficam SEM divisão (valor_liquido = valor_pago,
 // valor_instituicao = 0) e mensalidades antigas com data prevista = vencimento.
 const sequelize = require('../config/database');
-const { Instituicao, AssinaturaValor, Pagamento, Mensalidade } = require('../models');
+const { Instituicao, AssinaturaValor, LoteRecebimento, DemonstrativoRelacao, Pagamento, Mensalidade } = require('../models');
 
 const COLUNA_JA_EXISTE = 'ER_DUP_FIELDNAME';
 const UUID = 'CHAR(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL';
@@ -28,6 +28,20 @@ async function main() {
   await sequelize.authenticate();
   await Instituicao.sync();
   await AssinaturaValor.sync();
+  await LoteRecebimento.sync();
+  await DemonstrativoRelacao.sync();
+
+  // Etapa 2B: vários anexos por lote (JSON) no lugar de um só. As colunas
+  // antigas saem apenas se a tabela não tem lote com anexo (não perde nada).
+  await adicionar('lotes_recebimento', 'anexos', 'JSON NULL');
+  const qi = sequelize.getQueryInterface();
+  const colunasLote = await qi.describeTable('lotes_recebimento');
+  if (colunasLote.anexo_hash) {
+    const comAnexo = await LoteRecebimento.count({ where: sequelize.where(sequelize.col('anexo_hash'), { [require('sequelize').Op.ne]: null }) });
+    if (comAnexo) throw new Error(`${comAnexo} lote(s) com anexo no formato antigo: migre antes de remover as colunas`);
+    await qi.removeIndex('lotes_recebimento', ['anexo_hash']).catch(() => {});
+    for (const c of ['anexo', 'anexo_nome', 'anexo_hash']) { await qi.removeColumn('lotes_recebimento', c); console.log('✓ removida:', 'lotes_recebimento', c); }
+  }
 
   await adicionar('planos_mensalidade', 'instituicao_id', UUID);
   await adicionar('planos_mensalidade', 'tipo_divisao', DIVISAO);
